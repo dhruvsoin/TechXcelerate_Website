@@ -6,12 +6,15 @@ import { detectMotionMode } from "../SmoothScroll";
 /**
  * Brings the Concept 1 northern citadel hero photograph (/hero/castle.jpg) to life in photo coordinates:
  *
- *  - Wind in the pines: gentle sway and rustle across the evergreen slopes while the stone citadel,
- *    mountains, and parapet stay completely anchored.
- *  - Rolling valley mist & dusk clouds: subtle FBM churn in the silver-blue river mist and slow drift
- *    across the upper dusk cloud layer.
- *  - Parapet brazier (0.205, 0.610): irregular organic flame flicker, subtle heat shimmer directly
- *    above the fire, warm flickering glow onto the nearby battlements, and rising golden embers.
+ *  - Wind-driven pines: localized branch-tip sway across evergreen slopes (trunks & ground stay still).
+ *  - Volumetric mountain & valley fog: animated mist in the left mountains, around the castle's rocky
+ *    foundation, and rolling slowly across the river valley.
+ *  - Flowing valley river: exact curve-matched mask along the meandering river with directional water
+ *    flow, ripples, and subtle silver reflections (surrounding banks & forest remain stationary).
+ *  - Moving sky clouds & twilight light: two-speed cloud drift and gentle atmospheric light breathing
+ *    behind the citadel and mountain ridges.
+ *  - Live parapet brazier (0.205, 0.606): irregular flame flicker, heat shimmer above the flames,
+ *    warm firelight bouncing onto the stone battlements, and rising golden embers.
  */
 
 const gust = (t: number) => 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.42) * Math.sin(t * 0.17 + 1.1), 2);
@@ -46,6 +49,40 @@ float box(vec2 uv, vec4 r, float e) {
        * smoothstep(r.y - e, r.y + e, uv.y) * (1.0 - smoothstep(r.w - e, r.w + e, uv.y));
 }
 
+// Closest point info on segment a->b: returns (distance, local t 0..1)
+vec2 segDist(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  float l2 = dot(ab, ab);
+  float u = clamp(dot(p - a, ab) / max(l2, 0.00001), 0.0, 1.0);
+  return vec2(length(p - (a + ab * u)), u);
+}
+
+// Winding valley river mask & tangent flow vector
+void riverInfo(vec2 uv, out float mask, out vec2 flowDir) {
+  vec2 pts[8];
+  pts[0] = vec2(0.340, 0.618);
+  pts[1] = vec2(0.382, 0.635);
+  pts[2] = vec2(0.320, 0.660);
+  pts[3] = vec2(0.372, 0.692);
+  pts[4] = vec2(0.338, 0.715);
+  pts[5] = vec2(0.480, 0.752);
+  pts[6] = vec2(0.452, 0.788);
+  pts[7] = vec2(0.528, 0.835);
+
+  float minD = 9.0;
+  vec2 bestDir = vec2(0.0, 1.0);
+  for (int i = 0; i < 7; i++) {
+    vec2 sd = segDist(uv, pts[i], pts[i + 1]);
+    if (sd.x < minD) {
+      minD = sd.x;
+      bestDir = normalize(pts[i + 1] - pts[i]);
+    }
+  }
+  float width = mix(0.0085, 0.023, clamp((uv.y - 0.615) / 0.22, 0.0, 1.0));
+  mask = 1.0 - smoothstep(width * 0.55, width * 1.35, minD);
+  flowDir = bestDir;
+}
+
 void main() {
   vec2 uv = v_uv;
   vec3 c0 = texture2D(u_tex, uv).rgb;
@@ -53,52 +90,77 @@ void main() {
   float lum = dot(c0, vec3(0.299, 0.587, 0.114));
   float sat = (mx - mn) / (mx + 0.001);
 
-  // Keep the northern citadel keep stationary
+  // Keep the castle architecture anchored
   float castle = box(uv, vec4(0.48, 0.05, 0.79, 0.45), 0.02);
 
-  // Evergreen pine slopes (left edge, valley floor, and right cliff)
+  // 1. Pine slopes: branch sway weighted upward away from lower trunks
   float pineZone = max(
-    max(box(uv, vec4(0.0, 0.40, 0.17, 0.65), 0.025), box(uv, vec4(0.24, 0.65, 0.70, 0.98), 0.03)),
-    box(uv, vec4(0.70, 0.39, 1.0, 0.98), 0.03)
+    max(box(uv, vec4(0.0, 0.40, 0.16, 0.65), 0.025), box(uv, vec4(0.24, 0.68, 0.70, 0.98), 0.03)),
+    box(uv, vec4(0.70, 0.40, 1.0, 0.98), 0.03)
   );
-  float fol = clamp(pineZone * (1.0 - smoothstep(0.32, 0.52, lum)), 0.0, 1.0) * (1.0 - castle);
+  float branchCrown = smoothstep(0.95, 0.44, uv.y);
+  float fol = clamp(pineZone * (1.0 - smoothstep(0.28, 0.48, lum)) * (0.45 + 0.55 * branchCrown), 0.0, 1.0) * (1.0 - castle);
 
-  // Rolling mist across the river valley and mountain bases
-  float valleyBox = box(uv, vec4(0.22, 0.52, 0.96, 0.88), 0.04);
-  float fog = valleyBox * smoothstep(0.22, 0.52, lum) * (1.0 - smoothstep(0.18, 0.36, sat)) * (1.0 - castle);
+  // 2. Multi-zone mountain & valley fog (left mountains, castle rocky foundation, and river valley)
+  float leftMtFog = box(uv, vec4(0.02, 0.26, 0.44, 0.54), 0.04) * smoothstep(0.22, 0.50, lum) * (1.0 - smoothstep(0.16, 0.34, sat));
+  float castleBaseFog = box(uv, vec4(0.44, 0.40, 0.84, 0.57), 0.035) * smoothstep(0.18, 0.46, lum) * (1.0 - smoothstep(0.16, 0.34, sat));
+  float valleyFog = box(uv, vec4(0.22, 0.52, 0.96, 0.88), 0.04) * smoothstep(0.20, 0.50, lum) * (1.0 - smoothstep(0.18, 0.36, sat));
+  float fog = clamp(max(leftMtFog * 0.85, max(castleBaseFog, valleyFog)), 0.0, 1.0) * (1.0 - castle);
 
-  // Upper dusk clouds
-  float sky = (1.0 - smoothstep(0.22, 0.38, uv.y)) * (1.0 - smoothstep(0.38, 0.68, lum)) * (1.0 - castle);
+  // 3. Upper sky clouds (two-speed layers, masked cleanly around citadel towers & snowy peaks)
+  float cloudNear = (1.0 - smoothstep(0.12, 0.28, uv.y)) * (1.0 - smoothstep(0.36, 0.64, lum)) * (1.0 - castle);
+  float cloudFar = smoothstep(0.14, 0.24, uv.y) * (1.0 - smoothstep(0.28, 0.40, uv.y)) * (1.0 - smoothstep(0.36, 0.66, lum)) * (1.0 - castle);
 
-  // Brazier heat shimmer directly above the parapet fire (0.205, 0.605)
-  vec2 heatD = (uv - vec2(0.205, 0.552)) / vec2(0.026, 0.075);
-  float heatMask = exp(-dot(heatD, heatD) * 1.6) * smoothstep(0.63, 0.56, uv.y);
+  // 4. Exact river curve mask (water pixels only — bright/cool reflectance along the riverbed)
+  float rCurve;
+  vec2 rDir;
+  riverInfo(uv, rCurve, rDir);
+  float waterTone = smoothstep(0.13, 0.27, lum) * smoothstep(-0.02, 0.04, c0.b - c0.r);
+  float river = clamp(rCurve * waterTone, 0.0, 1.0);
+
+  // 5. Brazier heat shimmer directly above the parapet fire (0.205, 0.606)
+  vec2 heatD = (uv - vec2(0.205, 0.548)) / vec2(0.025, 0.075);
+  float heatMask = exp(-dot(heatD, heatD) * 1.6) * smoothstep(0.63, 0.555, uv.y);
 
   float t = u_t, g = u_g, flk = u_f;
   vec2 dF = vec2(
-    sin(t * 1.2 + uv.y * 14.0 + uv.x * 6.0) * 0.0009 + (n(uv * vec2(68.0, 44.0) + vec2(t * 2.0, t * 0.6)) - 0.5) * 0.0018,
-    (n(uv * vec2(58.0, 38.0) + vec2(-t * 1.5, t * 1.0)) - 0.5) * 0.0009
+    sin(t * 1.15 + uv.y * 15.0 + uv.x * 6.0) * 0.0008 + (n(uv * vec2(72.0, 46.0) + vec2(t * 1.9, t * 0.6)) - 0.5) * 0.0016,
+    (n(uv * vec2(60.0, 38.0) + vec2(-t * 1.4, t * 0.9)) - 0.5) * 0.0008
   ) * (0.45 + g);
   vec2 q = uv * vec2(5.2, 8.2);
   vec2 dM = (vec2(fbm(q + vec2(t * 0.045, t * 0.01)), fbm(q + vec2(4.1 - t * 0.02, 1.9 + t * 0.03))) - 0.5) * (0.010 + 0.004 * g);
-  vec2 dS = vec2((fbm(uv * vec2(4.5, 16.0) + vec2(t * 0.02, 0.0)) - 0.5) * 0.009, 0.0);
-  vec2 dH = vec2(sin(uv.y * 110.0 - t * 9.0 + n(uv * 24.0 + t * 2.0) * 3.5), cos(uv.x * 120.0 - t * 6.0) * 0.4) * 0.0018 * heatMask * (0.65 + 0.5 * flk);
+  vec2 dS = vec2((fbm(uv * vec2(4.2, 15.0) + vec2(t * 0.022, 0.0)) - 0.5) * 0.011, 0.0) * cloudNear
+          + vec2((fbm(uv * vec2(5.5, 18.0) + vec2(t * 0.011, 0.0)) - 0.5) * 0.007, 0.0) * cloudFar;
+  vec2 dH = vec2(sin(uv.y * 112.0 - t * 9.2 + n(uv * 24.0 + t * 2.0) * 3.5), cos(uv.x * 120.0 - t * 6.0) * 0.4) * 0.0018 * heatMask * (0.65 + 0.5 * flk);
 
-  vec2 sampleUv = clamp(uv + dF * fol + dM * fog + dS * sky + dH, vec2(0.001), vec2(0.999));
+  // Flowing river UV displacement along tangent
+  float rWave = fbm(uv * vec2(95.0, 145.0) - rDir * t * 0.55) - 0.5;
+  vec2 dR = (rDir * 0.0032 + vec2(-rDir.y, rDir.x) * rWave * 0.0042) * river;
+
+  vec2 sampleUv = clamp(uv + dF * fol + dM * fog + dS + dH + dR, vec2(0.001), vec2(0.999));
   vec3 c = texture2D(u_tex, sampleUv).rgb;
 
-  // Soft light drifting through valley mist
+  // Moving silver reflections along the river surface
+  float glint = smoothstep(0.56, 0.86, n(uv * vec2(120.0, 180.0) - rDir * t * 0.72));
+  c += vec3(0.58, 0.68, 0.82) * river * glint * 0.11;
+
+  // Soft light drifting through valley & mountain mist
   c += fog * (fbm(uv * vec2(3.2, 6.2) + vec2(-t * 0.025, t * 0.008)) - 0.45) * 0.065;
 
-  // Brazier flame flicker & warm bounce onto the stone parapet
+  // Subtle twilight glow breathing behind the castle & right peaks (no sudden flashes)
+  vec2 twiD = (uv - vec2(0.75, 0.28)) / vec2(0.22, 0.16);
+  float twi = exp(-dot(twiD, twiD) * 1.4) * (1.0 - castle) * smoothstep(0.20, 0.58, lum);
+  c += vec3(0.86, 0.66, 0.36) * twi * (0.5 + 0.5 * sin(t * 0.21 + 0.4)) * 0.045;
+
+  // Brazier flame flicker & warm bounce onto the stone parapet wall
   vec2 flameD = (uv - vec2(0.205, 0.606)) / vec2(0.019, 0.045);
   float flameShape = exp(-dot(flameD, flameD) * 1.9);
   float tongue = fbm(vec2(uv.x * 48.0, uv.y * 32.0 + t * 5.0));
   c += vec3(1.0, 0.60, 0.18) * flameShape * (0.55 + 0.7 * tongue) * (0.65 + 0.55 * flk) * 0.28;
 
-  vec2 stoneD = (uv - vec2(0.185, 0.655)) / vec2(0.11, 0.14);
-  float stoneReach = exp(-dot(stoneD, stoneD) * 1.6) * box(uv, vec4(0.02, 0.56, 0.27, 0.82), 0.03);
-  c += vec3(1.0, 0.56, 0.18) * stoneReach * (0.04 + (flk - 0.56) * 0.14) * (0.35 + 0.65 * lum);
+  vec2 stoneD = (uv - vec2(0.185, 0.655)) / vec2(0.125, 0.155);
+  float stoneReach = exp(-dot(stoneD, stoneD) * 1.5) * box(uv, vec4(0.01, 0.55, 0.27, 0.85), 0.03);
+  c += vec3(1.0, 0.56, 0.18) * stoneReach * (0.042 + (flk - 0.56) * 0.15) * (0.35 + 0.65 * lum);
 
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
@@ -123,7 +185,7 @@ export default function LivingPhoto() {
     let visible = true, disposed = false, raf = 0, last = performance.now(), spawnAcc = 0;
     const embers: Ember[] = [];
     const mobile = window.matchMedia("(max-width: 1023px)").matches;
-    const maxEmbers = mobile || lite ? 5 : 11;
+    const maxEmbers = mobile || lite ? 5 : 12;
 
     // ---------- WebGL ----------
     const gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: "low-power" });
@@ -240,7 +302,7 @@ export default function LivingPhoto() {
     const drawEmbers = (dt: number, t: number) => {
       if (!ctx2d || !W || !H) return;
       const g = gust(t);
-      spawnAcc += dt * (mobile || lite ? 2.2 : 4.2);
+      spawnAcc += dt * (mobile || lite ? 2.2 : 4.4);
       while (spawnAcc > 1) {
         spawnAcc -= 1;
         if (embers.length < maxEmbers) spawn();

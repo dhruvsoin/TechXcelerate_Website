@@ -446,7 +446,7 @@ class RealmAudio {
   // ---------------------------------------------------------------- beds
   private heroBed() {
     return this.voice((out, own, every) => {
-      // wind through high pines: moving band-pass with slow gusts
+      // Wind through high pines: moving band-pass with slow gusts
       const bp = this.filter("bandpass", 420, 0.6);
       const wind = this.layer(own, out, "brown", [bp], 0.42);
       const c = this.ctx!;
@@ -462,8 +462,39 @@ class RealmAudio {
       gust.start();
       own(() => lfo.stop());
       own(() => gust.stop());
-      every(3500, 9000, () => this.chirp(out));
-      every(18000, 34000, () => this.eagle(out));
+
+      // Quiet parapet brazier hearth & sporadic ember crackles
+      this.layer(own, out, "brown", [this.filter("lowpass", 155)], 0.09);
+      every(280, 1100, () => {
+        const now = this.ctx!.currentTime + rand(0, 0.1);
+        const f = this.filter("bandpass", rand(2300, 5200), 1.4);
+        this.burst("white", now, rand(0.012, 0.032), rand(0.018, 0.048), f, out, 0.002);
+      });
+
+      // Distant flowing valley river
+      const riverBp = this.filter("bandpass", 480, 0.55);
+      const riverGain = this.layer(own, out, "pink", [riverBp], 0.08);
+      every(3200, 6800, () => {
+        const now = this.ctx!.currentTime;
+        riverBp.frequency.setTargetAtTime(rand(380, 620), now, 1.8);
+        riverGain.gain.setTargetAtTime(rand(0.06, 0.11), now, 1.5);
+      });
+
+      // Whisper-quiet atmospheric medieval fifth drone (D2 + A2)
+      const droneLp = this.filter("lowpass", 200, 0.6);
+      const droneGain = this.gain(0.018);
+      droneLp.connect(droneGain).connect(out);
+      [73.42, 110].forEach((freq) => {
+        const o = c.createOscillator();
+        o.type = "triangle";
+        o.frequency.value = freq;
+        o.connect(droneLp);
+        o.start();
+        own(() => o.stop());
+      });
+
+      every(4000, 9500, () => this.chirp(out));
+      every(16000, 30000, () => this.eagle(out));
     });
   }
 
