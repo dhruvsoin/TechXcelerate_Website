@@ -3,7 +3,8 @@ type Cell = string | number;
 function toCell(value: Cell) {
   let text = String(value);
   // Public form text could start with "=" and be run as a formula by Excel. The quote stops that.
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  // The list covers = + - @, a tab or line break, and the full-width forms ＝ ＋ － ＠.
+  if (/^[=+\-@\t\r\n＝＋－＠]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 }
 

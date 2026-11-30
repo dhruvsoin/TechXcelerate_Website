@@ -9,10 +9,12 @@ import {
   addAdminEmail,
   deleteRecord,
   findRole,
+  isBlockedEmail,
   removeAdminEmail,
   setRegistrationOpen,
 } from "@/components/admin/data/sample-data";
 import type { RecordKind } from "@/components/admin/types";
+import { cleanEmail, cleanId } from "@/components/admin/validate";
 
 export type AddAdminState = { ok: boolean; message: string };
 
@@ -32,9 +34,12 @@ export async function addAdminAction(
 ): Promise<AddAdminState> {
   await requireSuperAdmin();
 
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) {
+  const email = cleanEmail(formData.get("email"));
+  if (!email) {
     return { ok: false, message: "Enter a full email address, like name@example.com." };
+  }
+  if (isBlockedEmail(email)) {
+    return { ok: false, message: "Made-up example addresses cannot be admins." };
   }
   if (await findRole(email)) {
     return { ok: false, message: `${email} already has access.` };
@@ -49,7 +54,10 @@ export async function removeAdminAction(formData: FormData) {
   await requireSuperAdmin();
 
   // This only removes Admins. The SuperAdmin is not in that list.
-  await removeAdminEmail(String(formData.get("email") ?? ""));
+  const email = cleanEmail(formData.get("email"));
+  if (!email) return;
+
+  await removeAdminEmail(email);
   revalidatePath("/admin", "layout");
 }
 
@@ -58,8 +66,9 @@ export async function deleteRecordAction(formData: FormData) {
 
   const kinds: RecordKind[] = ["registration", "accommodation", "query"];
   const kind = kinds.find((item) => item === formData.get("kind"));
-  if (!kind) return;
+  const id = cleanId(formData.get("id"));
+  if (!kind || !id) return;
 
-  await deleteRecord(kind, String(formData.get("id") ?? ""));
+  await deleteRecord(kind, id);
   revalidatePath("/admin", "layout");
 }

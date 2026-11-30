@@ -4,8 +4,8 @@ import { Suspense, type ReactNode } from "react";
 export function PageSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold text-(--navy)">{title}</h1>
-      <Suspense fallback={<p className="text-sm">Loading…</p>}>{children}</Suspense>
+      <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
+      <Suspense fallback={<p className="text-(--muted)">Loading…</p>}>{children}</Suspense>
     </>
   );
 }

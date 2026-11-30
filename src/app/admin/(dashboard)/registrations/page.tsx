@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/components/admin/auth/session";
-import { listEvents, listRegistrations } from "@/components/admin/data/sample-data";
+import { getRegistration, listEvents, listRegistrations } from "@/components/admin/data/sample-data";
 import { DataTable } from "@/components/admin/DataTable";
+import { Drawer } from "@/components/admin/Drawer";
+import { ExportButton } from "@/components/admin/ExportButton";
 import { filtersToQuery, parseFilters } from "@/components/admin/filters";
 import { formatDateTime } from "@/components/admin/format";
 import { PageSection } from "@/components/admin/PageSection";
+import { RegistrationDetails } from "@/components/admin/RegistrationDetails";
+import { StatusLabel } from "@/components/admin/StatusLabel";
 import { styles } from "@/components/admin/styles";
+import { cleanId, maxLength } from "@/components/admin/validate";
 
 export const metadata: Metadata = { title: "Registrations" };
 
@@ -23,81 +28,111 @@ export default function RegistrationsPage({ searchParams }: { searchParams: Sear
 async function Results({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
 
-  const filters = parseFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseFilters(params);
   const [events, registrations] = await Promise.all([listEvents(), listRegistrations(filters)]);
   const eventNames = new Map(events.map((event) => [event.slug, event.name]));
+  const query = filtersToQuery(filters);
+
+  // The side panel is open when the address has ?view=<registration ID>.
+  const viewId = cleanId(params.view);
+  const viewed = viewId ? await getRegistration(viewId) : null;
+  const listHref = `/admin/registrations${query ? `?${query}` : ""}`;
+  const viewHref = (id: string) => `${listHref}${query ? "&" : "?"}view=${encodeURIComponent(id)}`;
+
+  // A plain form: it puts the values in the web address and reloads the page.
+  const searchForm = (
+    <form
+      key={query}
+      method="get"
+      action="/admin/registrations"
+      role="search"
+      className="flex min-w-0 flex-wrap items-end gap-2"
+    >
+      <label className={`${styles.field} w-full sm:w-72`}>
+        Search name, email, phone, college or ID
+        <input
+          type="search"
+          name="q"
+          maxLength={maxLength.search}
+          defaultValue={filters.search}
+          className={`${styles.input} ${styles.fieldControl} w-full`}
+        />
+      </label>
+      <label className={styles.field}>
+        Event
+        <select name="event" defaultValue={filters.eventSlug} className={`${styles.input} ${styles.fieldControl}`}>
+          <option value="">All events</option>
+          {events.map((event) => (
+            <option key={event.slug} value={event.slug}>
+              {event.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={styles.field}>
+        Accommodation
+        <select name="stay" defaultValue={filters.accommodation} className={`${styles.input} ${styles.fieldControl}`}>
+          <option value="">Any accommodation</option>
+          <option value="yes">Needs accommodation</option>
+          <option value="no">No accommodation</option>
+        </select>
+      </label>
+      <button type="submit" className={styles.primaryButton}>
+        Search
+      </button>
+      {/* A full page load on purpose, so anything typed in the boxes is emptied too. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/admin/registrations" className={`${styles.link} flex h-8 items-center px-2`}>
+        Clear
+      </a>
+    </form>
+  );
 
   return (
     <>
-      {/* A plain form: it puts the values in the web address and reloads the page. */}
-      <form
-        key={filtersToQuery(filters)}
-        method="get"
-        action="/admin/registrations"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3"
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          Search name, email, phone, college or ID
-          <input type="search" name="q" defaultValue={filters.search} className={`${styles.input} w-72 max-w-full`} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Event
-          <select name="event" defaultValue={filters.eventSlug} className={styles.input}>
-            <option value="">All events</option>
-            {events.map((event) => (
-              <option key={event.slug} value={event.slug}>
-                {event.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Accommodation
-          <select name="stay" defaultValue={filters.accommodation} className={styles.input}>
-            <option value="">All</option>
-            <option value="yes">Needed</option>
-            <option value="no">Not needed</option>
-          </select>
-        </label>
-        <button type="submit" className={styles.primaryButton}>
-          Search
-        </button>
-        {/* A full page load on purpose, so anything typed in the boxes is emptied too. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/admin/registrations" className={`${styles.link} py-1.5 text-sm`}>
-          Clear
-        </a>
-      </form>
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p role="status">
-          {registrations.length} {registrations.length === 1 ? "registration" : "registrations"}
-        </p>
-        <a href={`/admin/export/registrations?${filtersToQuery(filters)}`} className={styles.link} download>
-          Export these results as CSV
-        </a>
-      </div>
-
       <DataTable
         label="Registrations"
+        toolbar={searchForm}
+        actions={
+          <>
+            <p role="status" className="text-(--muted)">
+              {registrations.length} {registrations.length === 1 ? "registration" : "registrations"}
+            </p>
+            <ExportButton type="registrations" query={query} />
+          </>
+        }
         emptyMessage="No registrations match your search."
         headers={["ID", "Team lead", "College", "Event", "Team size", "Accommodation", "Received"]}
+        numeric={["Team size"]}
         rows={registrations.map((item) => ({
           key: item.id,
+          href: viewHref(item.id),
           cells: [
-            <Link key="id" href={`/admin/registrations/${item.id}`} className={`${styles.link} whitespace-nowrap`}>
+            <Link key="id" id={`open-${item.id}`} href={viewHref(item.id)} scroll={false} className={`${styles.link} whitespace-nowrap`}>
               {item.id}
             </Link>,
-            item.leadName,
-            item.college,
-            eventNames.get(item.eventSlug) ?? item.eventSlug,
+            <span key="lead" className="whitespace-nowrap">{item.leadName}</span>,
+            <span key="college" className="block min-w-48">{item.college}</span>,
+            <span key="event" className="whitespace-nowrap">{eventNames.get(item.eventSlug) ?? item.eventSlug}</span>,
             item.members.length + 1,
-            item.needsAccommodation ? "Needed" : "No",
-            formatDateTime(item.createdAt),
+            <StatusLabel key="stay" tone={item.needsAccommodation ? "amber" : "grey"}>
+              {item.needsAccommodation ? "Yes" : "No"}
+            </StatusLabel>,
+            <span key="received" className="whitespace-nowrap">{formatDateTime(item.createdAt)}</span>,
           ],
         }))}
       />
+
+      {viewId && (
+        <Drawer key={viewId} title="Registration details" closeHref={listHref} returnFocusId={`open-${viewId}`}>
+          {viewed ? (
+            <RegistrationDetails registration={viewed} />
+          ) : (
+            <p>No registration has this ID. It may have been deleted.</p>
+          )}
+        </Drawer>
+      )}
     </>
   );
 }

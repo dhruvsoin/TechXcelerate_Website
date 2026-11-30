@@ -1,4 +1,5 @@
 import type { RegistrationFilters } from "./types";
+import { cleanId, cleanSearch } from "./validate";
 
 /** Reads the search and filter values from the web address (?q=…&event=…&stay=…). */
 export function parseFilters(params: Record<string, string | string[] | undefined>): RegistrationFilters {
@@ -9,8 +10,8 @@ export function parseFilters(params: Record<string, string | string[] | undefine
   const stay = text("stay");
 
   return {
-    search: text("q"),
-    eventSlug: text("event"),
+    search: cleanSearch(text("q")),
+    eventSlug: cleanId(text("event")),
     accommodation: stay === "yes" || stay === "no" ? stay : "",
   };
 }

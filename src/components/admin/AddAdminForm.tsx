@@ -3,20 +3,28 @@
 import { useActionState } from "react";
 import { addAdminAction } from "@/app/admin/(dashboard)/settings/actions";
 import { styles } from "./styles";
+import { maxLength } from "./validate";
 
 export function AddAdminForm() {
   const [state, formAction, pending] = useActionState(addAdminAction, { ok: true, message: "" });
 
   return (
-    <form action={formAction} className="mt-3 flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1 text-sm">
+    <form action={formAction} className="flex flex-wrap items-end gap-2">
+      <label className="flex w-full flex-col gap-2 font-medium sm:w-72">
         New admin&apos;s Google email
-        <input type="email" name="email" required className={`${styles.input} w-72 max-w-full`} />
+        <input
+          type="email"
+          name="email"
+          required
+          maxLength={maxLength.email}
+          className={`${styles.input} w-full min-w-0 font-normal`}
+        />
       </label>
       <button type="submit" disabled={pending} className={styles.primaryButton}>
         Add admin
       </button>
-      <p role="status" className={`w-full text-sm ${state.ok ? "" : "text-red-800"}`}>
+      {/* Always on the page, even when empty, so screen readers notice new messages. */}
+      <p role="status" className={`w-full ${state.ok ? "" : "text-red-800"}`}>
         {state.message}
       </p>
     </form>

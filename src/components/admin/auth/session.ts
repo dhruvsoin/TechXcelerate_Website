@@ -9,7 +9,7 @@ import { cache } from "react";
 import { findRole } from "../data/sample-data";
 import type { Role } from "../types";
 import { DEMO_COOKIE, isDemoMode, isSupabaseConfigured } from "./config";
-import { createSupabaseServerClient, getGoogleEmail } from "./supabase-server";
+import { createSupabaseServerClient, getGoogleSessionEmail } from "./supabase-server";
 
 async function getSignedInEmail(): Promise<string | null> {
   const cookieStore = await cookies();
@@ -17,10 +17,7 @@ async function getSignedInEmail(): Promise<string | null> {
   if (isDemoMode) return cookieStore.get(DEMO_COOKIE)?.value ?? null;
   if (!isSupabaseConfigured) return null;
 
-  const supabase = await createSupabaseServerClient();
-  // getUser() asks Supabase to confirm the sign-in; it does not just trust the cookie.
-  const { data } = await supabase.auth.getUser();
-  return data.user ? getGoogleEmail(data.user) : null;
+  return getGoogleSessionEmail(await createSupabaseServerClient());
 }
 
 /** Who is making this request, and what role (if any) they have. */

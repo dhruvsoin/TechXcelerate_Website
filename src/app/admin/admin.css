@@ -1,16 +1,29 @@
-/* Plain look for the admin area only: cream background, one navy accent, system font. */
+/* Look of the admin area only. The font is set in layout.tsx. */
 .admin {
-  --navy: #1b2a4a;
-  --cream: #fbf7ee;
-  --line: #d9d1bf;
+  --navy: #1d2b4f; /* the one accent: buttons, active tab, links */
+  --bg: #f6f7f9;
+  --text: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
   color-scheme: light;
-  background: var(--cream);
-  color: #1f1f1f;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* A clear outline on whatever the keyboard is on. */
 .admin :focus-visible {
-  outline: 3px solid var(--navy);
+  outline: 2px solid var(--navy);
   outline-offset: 2px;
+}
+
+/* Drawn inside the table, so the card edge cannot cut it off. */
+.admin [role="region"]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Stops the sticky header from covering the item the keyboard just moved to. */
+html:has(.admin) {
+  scroll-padding-top: 11rem;
 }

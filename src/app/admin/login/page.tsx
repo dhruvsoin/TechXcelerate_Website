@@ -22,10 +22,10 @@ const demoAccounts = [
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="mx-auto w-full max-w-sm px-4 py-16">
-      <div className={styles.panel}>
-        <h1 className="mb-1 text-xl font-semibold text-(--navy)">Admin sign in</h1>
-        <p className="mb-4 text-sm">TechXcelerate dashboard. Approved emails only.</p>
-        <Suspense fallback={<p className="text-sm">Loading…</p>}>
+      <div className={`${styles.card} p-6`}>
+        <h1 className="mb-2 text-2xl font-semibold">Admin sign in</h1>
+        <p className="mb-4 text-(--muted)">TechXcelerate dashboard. Approved emails only.</p>
+        <Suspense fallback={<p className="text-(--muted)">Loading…</p>}>
           <SignInOptions searchParams={searchParams} />
         </Suspense>
       </div>
@@ -35,12 +35,16 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
 
 async function SignInOptions({ searchParams }: { searchParams: SearchParams }) {
   const { error } = await searchParams;
-  const message = typeof error === "string" ? errorMessages[error] : undefined;
+  // Only our own two messages: words like "constructor" in the address are ignored.
+  const message =
+    typeof error === "string" && Object.hasOwn(errorMessages, error)
+      ? errorMessages[error]
+      : undefined;
 
   return (
     <div className="flex flex-col gap-4">
       {message && (
-        <p role="alert" className="rounded border border-red-800 p-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-2 text-red-800">
           {message}
         </p>
       )}
@@ -55,9 +59,9 @@ async function SignInOptions({ searchParams }: { searchParams: SearchParams }) {
 
       {isDemoMode && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm">
-            <strong>Demo mode:</strong> Supabase keys are not set, so you can test with
-            fake accounts.
+          <p className="text-(--muted)">
+            <strong className="text-(--text)">Demo mode:</strong> Supabase keys are not set, so
+            you can test with fake accounts.
           </p>
           {demoAccounts.map((account) => (
             <form key={account.email} method="post" action="/admin/auth/demo">
@@ -70,9 +74,7 @@ async function SignInOptions({ searchParams }: { searchParams: SearchParams }) {
         </div>
       )}
 
-      {!isSupabaseConfigured && !isDemoMode && (
-        <p className="text-sm">Google sign-in is not set up yet.</p>
-      )}
+      {!isSupabaseConfigured && !isDemoMode && <p>Google sign-in is not set up yet.</p>}
     </div>
   );
 }

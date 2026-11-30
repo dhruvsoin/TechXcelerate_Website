@@ -5,15 +5,17 @@
  * bodies of the exported functions with Supabase queries and keep their names.
  * The pages do not need to change.
  *
- * Changes (delete, add admin, open/close) are kept in memory only, so they reset
+ * Changes (status, delete, add admin, open/close) are kept in memory only, so they reset
  * when you restart the app.
  */
 
 import { isDemoMode } from "../auth/config";
 import type {
   AccommodationRequest,
+  AccommodationStatus,
   FestEvent,
   Query,
+  QueryStatus,
   RecordKind,
   Registration,
   RegistrationFilters,
@@ -83,6 +85,7 @@ function sampleAccommodation(): AccommodationRequest[] {
       nights: 2,
       foodNeeds: "Vegetarian",
       specialRequests: "Rooms close to each other, if possible.",
+      status: "handled",
     },
     {
       id: "ACC-0002",
@@ -97,6 +100,7 @@ function sampleAccommodation(): AccommodationRequest[] {
       nights: 1,
       foodNeeds: "",
       specialRequests: "",
+      status: "new",
     },
     {
       id: "ACC-0003",
@@ -111,6 +115,7 @@ function sampleAccommodation(): AccommodationRequest[] {
       nights: 3,
       foodNeeds: "One person has a nut allergy.",
       specialRequests: "Arriving late at night.",
+      status: "new",
     },
   ];
 }
@@ -124,6 +129,7 @@ function sampleQueries(): Query[] {
       name: "Pooja Hegde",
       email: "pooja.hegde@example.com",
       message: "Can two students from different years be in one team?",
+      status: "answered",
     },
     {
       id: "QRY-0002",
@@ -132,6 +138,7 @@ function sampleQueries(): Query[] {
       name: "Sameer Ali",
       email: "sameer.ali@example.com",
       message: "Is accommodation available on the night of 3 February?",
+      status: "open",
     },
     {
       id: "QRY-0003",
@@ -140,8 +147,17 @@ function sampleQueries(): Query[] {
       name: "Ritu Sharma",
       email: "ritu.sharma@example.com",
       message: "Do we need to bring our own laptops for the Hackathon?",
+      status: "open",
     },
   ];
+}
+
+/** True for made-up addresses (example.com, example.org, …) in a production build. */
+export function isBlockedEmail(email: string): boolean {
+  return (
+    process.env.NODE_ENV === "production" &&
+    /@([a-z0-9-]+\.)*example(\.(com|net|org|edu))?\.?$/i.test(email.trim())
+  );
 }
 
 // Test emails for real Google sign-in can be listed in ADMIN_EMAILS (see .env.local).
@@ -150,7 +166,7 @@ function sampleAdminEmails(): string[] {
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-  return ["admin@example.com", ...fromEnv];
+  return ["admin@example.com", ...fromEnv].filter((email) => !isBlockedEmail(email));
 }
 
 function createStore() {
@@ -178,7 +194,8 @@ function newestFirst<T extends { createdAt: string }>(items: T[]): T[] {
 // There is exactly one SuperAdmin (PRD section 3).
 export async function getSuperAdminEmail(): Promise<string> {
   if (isDemoMode) return "superadmin@example.com";
-  return (process.env.SUPERADMIN_EMAIL ?? "").trim().toLowerCase();
+  const email = (process.env.SUPERADMIN_EMAIL ?? "").trim().toLowerCase();
+  return isBlockedEmail(email) ? "" : email;
 }
 
 export async function listAdminEmails(): Promise<string[]> {
@@ -189,7 +206,8 @@ export async function listAdminEmails(): Promise<string[]> {
 /** Returns null for anyone who is not on the allowlist. */
 export async function findRole(email: string): Promise<Role | null> {
   const wanted = email.trim().toLowerCase();
-  if (!wanted) return null;
+  // Checked here too, so it holds wherever the address came from.
+  if (!wanted || isBlockedEmail(wanted)) return null;
   if (wanted === (await getSuperAdminEmail())) return "superadmin";
   return store.adminEmails.includes(wanted) ? "admin" : null;
 }
@@ -250,6 +268,16 @@ export async function listAccommodationRequests(): Promise<AccommodationRequest[
 
 export async function listQueries(): Promise<Query[]> {
   return newestFirst(store.queries);
+}
+
+export async function setAccommodationStatus(id: string, status: AccommodationStatus): Promise<void> {
+  const request = store.accommodation.find((item) => item.id === id);
+  if (request) request.status = status;
+}
+
+export async function setQueryStatus(id: string, status: QueryStatus): Promise<void> {
+  const query = store.queries.find((item) => item.id === id);
+  if (query) query.status = status;
 }
 
 // ---------- SuperAdmin ----------

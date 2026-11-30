@@ -32,6 +32,9 @@ export type RegistrationFilters = {
   accommodation: "" | "yes" | "no";
 };
 
+export type AccommodationStatus = "new" | "handled";
+export type QueryStatus = "open" | "answered";
+
 export type AccommodationRequest = {
   id: string;
   createdAt: string;
@@ -45,6 +48,7 @@ export type AccommodationRequest = {
   nights: number;
   foodNeeds: string;
   specialRequests: string;
+  status: AccommodationStatus;
 };
 
 export type Query = {
@@ -54,6 +58,7 @@ export type Query = {
   name: string;
   email: string;
   message: string;
+  status: QueryStatus;
 };
 
 export type RecordKind = "registration" | "accommodation" | "query";

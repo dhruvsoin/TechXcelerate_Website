@@ -38,7 +38,7 @@ export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
   if (type === "accommodation") {
     const requests = await listAccommodationRequests();
     return toCsv(
-      ["Request ID", "Received", "Registration ID", "Contact name", "Email", "Phone", "People", "Arrival", "Departure", "Nights", "Food or other needs", "Special requests"],
+      ["Request ID", "Received", "Registration ID", "Contact name", "Email", "Phone", "People", "Arrival", "Departure", "Nights", "Food or other needs", "Special requests", "Status"],
       requests.map((item) => [
         item.id,
         item.createdAt,
@@ -52,13 +52,22 @@ export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
         item.nights,
         item.foodNeeds,
         item.specialRequests,
+        item.status === "handled" ? "Handled" : "New",
       ]),
     );
   }
 
   const queries = await listQueries();
   return toCsv(
-    ["Query ID", "Received", "Category", "Name", "Email", "Message"],
-    queries.map((item) => [item.id, item.createdAt, item.category, item.name, item.email, item.message]),
+    ["Query ID", "Received", "Category", "Name", "Email", "Message", "Status"],
+    queries.map((item) => [
+      item.id,
+      item.createdAt,
+      item.category,
+      item.name,
+      item.email,
+      item.message,
+      item.status === "answered" ? "Answered" : "Open",
+    ]),
   );
 }
