@@ -417,20 +417,29 @@ function makeSprites(canvas: HTMLCanvasElement) {
 /** Compile the WebGL effects pass; returns null if WebGL or the shader isn't available. */
 function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false, powerPreference: "low-power" });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const sh = (type: number, src: string) => {
-    const s = gl.createShader(type)!;
+    const s = gl.createShader(type);
+    if (!s) return null;
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    if (gl.getShaderParameter(s, gl.COMPILE_STATUS)) return s;
+    gl.deleteShader(s);
+    return null;
   };
   const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
   if (!vs || !fs) return null;
-  const prog = gl.createProgram()!;
+  const prog = gl.createProgram();
+  if (!prog) return null;
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    gl.deleteProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
   gl.useProgram(prog);
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -448,12 +457,14 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   let ready = false, scale = 1, lastMaskTry = 0;
+  let tex: WebGLTexture | null = null;
   const tryMask = () => {
+    if (gl.isContextLost()) return;
     const img = stage.querySelector<HTMLImageElement>(".realm-world-img");
     if (!img || !img.complete || !img.naturalWidth) return;
     const data = buildMask(img);
     if (!data) return;
-    const tex = gl.createTexture();
+    tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -467,6 +478,7 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
 
   return {
     resize(w: number, h: number) {
+      if (gl.isContextLost()) return;
       // soft effects don't need full retina resolution; lower-power devices draw them at 3/4 size
       scale = lite ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(w * scale);
@@ -474,6 +486,7 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
       gl.viewport(0, 0, canvas.width, canvas.height);
     },
     draw(now: number, w: number, h: number) {
+      if (gl.isContextLost()) return;
       if (!ready) {
         if (now - lastMaskTry > 500) {
           lastMaskTry = now;
@@ -490,7 +503,15 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     dispose() {
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      canvas.classList.remove("is-live");
+      // Delete GL objects instead of calling loseContext(), which permanently poisons the canvas across React Strict Mode remounts.
+      if (!gl.isContextLost()) {
+        if (tex) gl.deleteTexture(tex);
+        if (buf) gl.deleteBuffer(buf);
+        gl.deleteProgram(prog);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+      }
     },
   };
 }

@@ -120,24 +120,40 @@ export default function LivingPhoto() {
 
     // ---------- WebGL: the photo, redrawn with wind and mist ----------
     const gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: "low-power" });
-    let uT: WebGLUniformLocation | null = null, uG: WebGLUniformLocation | null = null, glReady = false;
-    if (gl) {
+    let uT: WebGLUniformLocation | null = null, uG: WebGLUniformLocation | null = null, glReady = false, disposed = false;
+    let vs: WebGLShader | null = null, fs: WebGLShader | null = null, prog: WebGLProgram | null = null;
+    let buf: WebGLBuffer | null = null, tex: WebGLTexture | null = null;
+    const photo = frame.querySelector("img");
+    let onPhotoLoad: (() => void) | null = null;
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      glReady = false;
+      glCanvas.classList.remove("is-live");
+    };
+    glCanvas.addEventListener("webglcontextlost", onContextLost);
+
+    if (gl && !gl.isContextLost()) {
       const sh = (type: number, src: string) => {
-        const s = gl.createShader(type)!;
+        const s = gl.createShader(type);
+        if (!s) return null;
         gl.shaderSource(s, src);
         gl.compileShader(s);
-        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        if (gl.getShaderParameter(s, gl.COMPILE_STATUS)) return s;
+        gl.deleteShader(s);
+        return null;
       };
-      const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
-      const prog = gl.createProgram()!;
-      if (vs && fs) {
+      vs = sh(gl.VERTEX_SHADER, VERT);
+      fs = sh(gl.FRAGMENT_SHADER, FRAG);
+      prog = gl.createProgram();
+      if (vs && fs && prog) {
         gl.attachShader(prog, vs);
         gl.attachShader(prog, fs);
         gl.linkProgram(prog);
       }
-      if (vs && fs && gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      if (vs && fs && prog && gl.getProgramParameter(prog, gl.LINK_STATUS)) {
         gl.useProgram(prog);
-        const buf = gl.createBuffer();
+        buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         const loc = gl.getAttribLocation(prog, "p");
@@ -146,15 +162,15 @@ export default function LivingPhoto() {
         uT = gl.getUniformLocation(prog, "u_t");
         uG = gl.getUniformLocation(prog, "u_g");
         // Use the exact image the page already loaded (same URL, so it comes from the cache).
-        const photo = frame.querySelector("img");
-        const load = () => {
+        onPhotoLoad = () => {
           const src = photo?.currentSrc || photo?.src;
-          if (!src) return;
+          if (!src || disposed || gl.isContextLost()) return;
           const img = new Image();
           img.decoding = "async";
           img.onload = () => {
+            if (disposed || gl.isContextLost()) return;
             texW = img.naturalWidth;
-            const tex = gl.createTexture();
+            tex = gl.createTexture();
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -164,12 +180,12 @@ export default function LivingPhoto() {
             glReady = true;
             resize();
             draw(performance.now() / 1000);
-            glCanvas.classList.add("is-live"); // fade in over the identical still photo
+            if (!gl.isContextLost()) glCanvas.classList.add("is-live"); // fade in over the identical still photo
           };
           img.src = src;
         };
-        if (photo?.complete && photo.naturalWidth) load();
-        else photo?.addEventListener("load", load, { once: true });
+        if (photo?.complete && photo.naturalWidth) onPhotoLoad();
+        else if (photo) photo.addEventListener("load", onPhotoLoad, { once: true });
       }
     }
 
@@ -183,11 +199,14 @@ export default function LivingPhoto() {
       const s = Math.min(lite ? 0.75 : dpr, texW / Math.max(1, W));
       glCanvas.width = Math.round(W * s);
       glCanvas.height = Math.round(H * s);
-      if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      if (gl && !gl.isContextLost()) {
+        gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        draw(performance.now() / 1000);
+      }
     };
 
     const draw = (t: number) => {
-      if (!gl || !glReady) return;
+      if (!gl || !glReady || gl.isContextLost()) return;
       gl.uniform1f(uT, t);
       gl.uniform1f(uG, gust(t));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -284,10 +303,21 @@ export default function LivingPhoto() {
     raf = requestAnimationFrame(frameLoop);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      glCanvas.removeEventListener("webglcontextlost", onContextLost);
+      if (photo && onPhotoLoad) photo.removeEventListener("load", onPhotoLoad);
+      glCanvas.classList.remove("is-live");
+      // Delete GL objects instead of calling loseContext(), which permanently poisons the canvas across React Strict Mode remounts.
+      if (gl && !gl.isContextLost()) {
+        if (tex) gl.deleteTexture(tex);
+        if (buf) gl.deleteBuffer(buf);
+        if (prog) gl.deleteProgram(prog);
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+      }
     };
   }, []);
 
