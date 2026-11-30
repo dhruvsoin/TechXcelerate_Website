@@ -43,11 +43,13 @@ class RealmAudio {
   private hero: Voice | null = null;
   private sky: Voice | null = null;
   private mist: { voice: Voice; lp: BiquadFilterNode } | null = null;
+  private ascentVoice: Voice | null = null;
   private ambience: { key: LandmarkKey; voice: Voice } | null = null;
   private unsub: (() => void) | null = null;
   private prev: RealmState | null = null;
   private enabled = false;
   private t = 0;
+  private ascentLvl = 0;
   private lastPath = 0;
   private sparkleAcc = 0;
   private lastSparkle = 0;
@@ -120,6 +122,7 @@ class RealmAudio {
     this.hero = this.heroBed();
     this.sky = this.skyBed();
     this.mist = this.mistBed();
+    this.ascentVoice = this.ascentBed();
 
     document.addEventListener("visibilitychange", () => {
       if (!this.ctx) return;
@@ -145,6 +148,13 @@ class RealmAudio {
       this.chord(0.7);
     }
     if (t < 90) this.finaleArmed = true;
+  }
+
+  /** Chapter II — The Ascent presence 0–1: crossfades to mountain wind, brazier crackle & medieval drone. */
+  ascent(level: number) {
+    this.ascentLvl = Math.max(0, Math.min(1, level));
+    if (!this.enabled) return;
+    this.mix(0.45);
   }
 
   /** Golden path progress 0–1: a glassy shimmer follows the line while it draws. */
@@ -189,13 +199,14 @@ class RealmAudio {
   private mix(tc: number) {
     const c = this.ctx;
     if (!c) return;
-    const now = c.currentTime, t = this.t;
+    const now = c.currentTime, t = this.t, a = this.ascentLvl;
     // the valley fades as the camera pushes in; the swell peaks at the cut (7.5) as the glow fills the screen
-    const heroLvl = 1 - smooth(3, 8, t);
-    const skyLvl = smooth(7.5, 14, t);
-    const mistLvl = smooth(2, 7.5, t) * (1 - smooth(7.5, 12, t));
+    const heroLvl = (1 - smooth(3, 8, t)) * (1 - a);
+    const skyLvl = smooth(7.5, 14, t) * (1 - a * 0.85);
+    const mistLvl = smooth(2, 7.5, t) * (1 - smooth(7.5, 12, t)) * (1 - a);
     this.hero?.out.gain.setTargetAtTime(heroLvl * 0.9, now, tc);
     this.sky?.out.gain.setTargetAtTime(skyLvl * (this.ambience ? 0.45 : 0.8), now, tc);
+    this.ascentVoice?.out.gain.setTargetAtTime(a * 0.85, now, tc);
     if (this.mist) {
       this.mist.voice.out.gain.setTargetAtTime(mistLvl * 0.42, now, tc * 0.6);
       this.mist.lp.frequency.setTargetAtTime(280 + 2600 * mistLvl, now, tc * 0.6);
@@ -488,6 +499,46 @@ class RealmAudio {
       this.layer(own, out, "white", [air], 0.05);
     });
     return { voice, lp };
+  }
+
+  /** Chapter II — gentle mountain ridge wind, quiet brazier crackle, distant birds, soft drone. */
+  private ascentBed() {
+    return this.voice((out, own, every) => {
+      // Mountain ridge wind
+      const bp = this.filter("bandpass", 520, 0.55);
+      const wind = this.layer(own, out, "pink", [bp], 0.28);
+      every(2800, 6200, () => {
+        const c = this.ctx!;
+        wind.gain.setTargetAtTime(rand(0.18, 0.42), c.currentTime, 1.5);
+        bp.frequency.setTargetAtTime(rand(360, 780), c.currentTime, 1.8);
+      });
+
+      // Quiet brazier hearth rumble + subtle irregular ember crackles
+      this.layer(own, out, "brown", [this.filter("lowpass", 170)], 0.16);
+      every(220, 950, () => {
+        const c = this.ctx!;
+        const when = c.currentTime + rand(0, 0.12);
+        const f = this.filter("bandpass", rand(2200, 5200), 1.4);
+        this.burst("white", when, rand(0.012, 0.036), rand(0.025, 0.065), f, out, 0.002);
+      });
+
+      // Soft medieval harmonic fifth drone (D2 + A2, whisper quiet, no copyrighted melody)
+      const c = this.ctx!;
+      const droneLp = this.filter("lowpass", 230, 0.6);
+      const droneGain = this.gain(0.024);
+      droneLp.connect(droneGain).connect(out);
+      [73.42, 110].forEach((freq) => {
+        const o = c.createOscillator();
+        o.type = "triangle";
+        o.frequency.value = freq;
+        o.connect(droneLp);
+        o.start();
+        own(() => o.stop());
+      });
+
+      // Distant birds across the valley
+      every(5500, 12000, () => this.chirp(out));
+    });
   }
 
   /** Waves: swelling brown noise whose filter opens at each crest, with a fizz as it breaks. */

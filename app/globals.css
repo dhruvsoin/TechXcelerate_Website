@@ -995,7 +995,7 @@ html[data-realm]:not([data-realm=""]) .realm-intro .castle-window {
 }
 
 /* ============================================================
-   Chapter II — The Ascent
+   Chapter II — The Ascent (Living Environment)
    ============================================================ */
 .ascent-section {
   position: relative;
@@ -1009,56 +1009,179 @@ html[data-realm]:not([data-realm=""]) .realm-intro .castle-window {
 }
 .ascent-parallax {
   position: absolute;
-  inset: -12% 0;
+  inset: -6% 0;
   pointer-events: none;
   will-change: transform;
 }
-.ascent-zoom {
+.ascent-camera-push {
   width: 100%;
   height: 100%;
-  transform-origin: 68% 46%;
-  animation: ascent-zoom 44s ease-in-out infinite alternate;
+  transform-origin: 76% 45%;
   will-change: transform;
 }
-@keyframes ascent-zoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.07); }
+.ascent-photo-stage {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
 }
-.ascent-bg {
-  width: 100%;
-  height: 100%;
-  background-image: url("/images/the-ascent.webp");
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
+.ascent-photo-frame {
+  --r: 2.08554; /* 1024 / 491 */
+  --px: 0.30;
+  --py: 0.50;
+  --z: 1;
+  position: absolute;
+  width: calc(max(100cqw, 100cqh * var(--r)) * var(--z));
+  height: calc(max(100cqh, 100cqw / var(--r)) * var(--z));
+  left: calc((100cqw - max(100cqw, 100cqh * var(--r)) * var(--z)) * var(--px));
+  top: calc((100cqh - max(100cqh, 100cqw / var(--r)) * var(--z)) * var(--py));
 }
 @media (max-width: 1023px) {
-  .ascent-bg {
-    background-position: 68% center;
-  }
+  .ascent-photo-frame { --px: 0.68; }
 }
 @media (max-width: 639px) {
-  .ascent-bg {
-    background-position: 75% center;
-  }
+  .ascent-photo-frame { --px: 0.76; }
 }
+.ascent-living-photo,
+.ascent-living-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ascent-living-photo {
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.ascent-living-photo.is-live {
+  opacity: 1;
+}
+
+/* Volumetric golden sunset rays near the top-right horizon */
+.ascent-sunbeams {
+  position: absolute;
+  inset: -12% -10% 20% 25%;
+  background:
+    conic-gradient(
+      from 215deg at 88% 36%,
+      transparent 0deg,
+      rgb(230 185 110 / 0.08) 12deg,
+      transparent 24deg,
+      rgb(245 205 135 / 0.06) 36deg,
+      transparent 52deg
+    ),
+    radial-gradient(48% 42% at 86% 36%, rgb(230 180 105 / 0.14), transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0.65;
+  animation: ascent-rays 18s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+@keyframes ascent-rays {
+  from { opacity: 0.42; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0.78; transform: translate3d(-1.5%, 0.8%, 0) scale(1.03); }
+}
+
+/* Multi-layer volumetric valley fog (kept strictly in the lower valley & mountain bases) */
+.ascent-mist {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
+  mask: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
+}
+.ascent-mist-valley {
+  top: 56%;
+  height: 26%;
+  opacity: 0.28;
+}
+.ascent-mist-castle {
+  top: 52%;
+  left: 42%;
+  height: 24%;
+  opacity: 0.24;
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 22%, #000 92%, transparent),
+    linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent);
+  mask:
+    linear-gradient(90deg, transparent, #000 22%, #000 92%, transparent),
+    linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.ascent-mist-low {
+  top: 72%;
+  height: 26%;
+  opacity: 0.34;
+}
+
+/* Distant birds gliding across the upper valley sky */
+.ascent-bird {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  opacity: 0.55;
+  will-change: transform;
+}
+.ascent-bird-a { animation: ascent-fly-a 62s linear infinite; animation-delay: -16s; }
+.ascent-bird-b { width: 10px; opacity: 0.42; animation: ascent-fly-b 78s linear infinite; animation-delay: -48s; }
+@keyframes ascent-fly-a {
+  0% { transform: translate(22vw, 24vh) rotate(-2deg); opacity: 0; }
+  8% { opacity: 0.55; }
+  50% { transform: translate(58vw, 17vh) rotate(2deg); opacity: 0.55; }
+  92% { opacity: 0.45; }
+  100% { transform: translate(104vw, 21vh) rotate(-1deg); opacity: 0; }
+}
+@keyframes ascent-fly-b {
+  0% { transform: translate(96vw, 15vh) scaleX(-1); opacity: 0; }
+  10% { opacity: 0.42; }
+  55% { transform: translate(56vw, 22vh) scaleX(-1); opacity: 0.42; }
+  90% { opacity: 0.35; }
+  100% { transform: translate(18vw, 18vh) scaleX(-1); opacity: 0; }
+}
+
 .ascent-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(56% 42% at 50% 50%, rgb(14 17 24 / 0.36), transparent 78%),
+    radial-gradient(56% 42% at 50% 50%, rgb(14 17 24 / 0.38), transparent 78%),
     linear-gradient(
       to bottom,
       var(--color-navy-950) 0%,
       rgba(14, 17, 24, 0.65) 8%,
-      rgba(14, 17, 24, 0.15) 28%,
+      rgba(14, 17, 24, 0.15) 26%,
       rgba(14, 17, 24, 0.15) 75%,
       #0e1118 100%
     );
 }
+.ascent-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #0e1118;
+  opacity: 0;
+  will-change: opacity;
+}
 .ascent-content {
   text-shadow: 0 2px 18px rgb(0 0 0 / 0.72);
+  will-change: transform, opacity;
+}
+.ascent-title-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    rgb(230 207 156 / 0.52) 48%,
+    rgb(255 244 214 / 0.7) 50%,
+    rgb(230 207 156 / 0.52) 52%,
+    transparent 72%
+  );
   will-change: transform, opacity;
 }
 
@@ -1069,7 +1192,7 @@ html[data-motion="lite"] .lite-hide {
   display: none;
 }
 html[data-motion="lite"] .camera-push,
-html[data-motion="lite"] .ascent-zoom {
+html[data-motion="lite"] .ascent-sunbeams {
   animation: none;
 }
 
@@ -1084,6 +1207,8 @@ html[data-motion="lite"] .ascent-zoom {
     scroll-behavior: auto !important;
   }
   .bird,
+  .ascent-bird,
+  .ascent-sunbeams,
   .mote,
   .firefly,
   .hero-scroll-cue {
