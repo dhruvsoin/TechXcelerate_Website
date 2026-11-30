@@ -1,11 +1,12 @@
 import CinematicRealmExperience from "@/components/realm/CinematicRealmExperience";
+import AscentSection from "@/components/scroll/AscentSection";
 import ChapterSlot from "@/components/scroll/ChapterSlot";
 
 export default function Home() {
   return (
     <main>
       <CinematicRealmExperience />
-      <ChapterSlot id="ascent" />
+      <AscentSection />
       <ChapterSlot id="banners" />
       <ChapterSlot id="great-hall" />
       <ChapterSlot id="courtyard" />
