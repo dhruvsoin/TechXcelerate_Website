@@ -143,7 +143,7 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
               fill
               priority
               sizes="(max-aspect-ratio: 3/4) 160vw, 100vw"
-              quality={85}
+              quality={75}
               placeholder="blur"
               blurDataURL={CASTLE_BLUR}
               className="object-cover"

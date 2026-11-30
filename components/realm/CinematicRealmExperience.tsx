@@ -32,7 +32,7 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
  * the photo frame: the main keep's lit windows), the window glow fills the screen, and the map
  * opens close on its own castle at the same spot on screen before pulling back to the whole realm.
  */
-const HERO_CASTLE = { x: 0.566, y: 0.27 } as const;
+const HERO_CASTLE = { x: 0.635, y: 0.31 } as const;
 const MAP_CASTLE = LANDMARKS.castle;
 const CUT = { push: 3.4, zDesktop: 4, zMobile: 3.2, at: T.fade + 7.5 } as const;
 

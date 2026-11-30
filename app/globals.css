@@ -559,7 +559,7 @@ body {
   overflow: hidden;
 }
 .photo-frame {
-  --r: 1.3554; /* 2048 / 1511 */
+  --r: 1.339286; /* 1200 / 896 */
   --px: 0.5;
   --py: 0.22;
   --z: 1;
@@ -569,12 +569,12 @@ body {
   left: calc((100cqw - max(100cqw, 100cqh * var(--r)) * var(--z)) * var(--px));
   top: calc((100cqh - max(100cqh, 100cqw / var(--r)) * var(--z)) * var(--py));
 }
-/* Phone crop: closer on the castle and set high, so its towers sit above the title */
+/* Phone crop: closer on the northern citadel and set high, so its towers sit above the title */
 @media (max-aspect-ratio: 4/5) {
-  .photo-frame { --px: 0.565; --py: 0.06; --z: 1.14; }
+  .photo-frame { --px: 0.64; --py: 0.08; --z: 1.12; }
 }
 @media (min-aspect-ratio: 4/5) and (max-width: 1023px) {
-  .photo-frame { --px: 0.56; --py: 0.2; }
+  .photo-frame { --px: 0.6; --py: 0.2; }
 }
 
 /* Living photo: wind in the trees and rolling mist (WebGL, fades in over the identical still photo once
