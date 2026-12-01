@@ -115,9 +115,9 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
 
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || !scrollParallax) return;
     const mm = gsap.matchMedia();
-    if (scrollParallax) mm.add("(prefers-reduced-motion: no-preference)", () => {
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       const q = gsap.utils.selector(el);
       gsap
         .timeline({
@@ -131,27 +131,6 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
         .to(q("[data-l=eagles]"), { yPercent: -22 }, 0)
         .to(q("[data-l=near]"), { yPercent: -34, scale: 1.08 }, 0)
         .to(q("[data-l=content]"), { yPercent: -22, opacity: 0 }, 0);
-    });
-
-    // Mouse parallax (desktop pointer only): nearer layers move further.
-    mm.add("(prefers-reduced-motion: no-preference) and (pointer: fine) and (min-width: 1024px)", () => {
-      if (document.documentElement.dataset.motion === "lite") return;
-      const depth: [string, number][] = [["bg", 5], ["far", 10], ["mid", 16], ["mist", 14], ["eagles", 20], ["near", 28], ["content", -5]];
-      const movers = depth.map(([name, px]) => {
-        const node = el.querySelector(`[data-l=${name}]`);
-        return node ? { x: gsap.quickTo(node, "x", { duration: 1.4, ease: "power3" }), y: gsap.quickTo(node, "y", { duration: 1.4, ease: "power3" }), px } : null;
-      });
-      const onMove = (e: PointerEvent) => {
-        const nx = e.clientX / window.innerWidth - 0.5;
-        const ny = e.clientY / window.innerHeight - 0.5;
-        movers.forEach((m) => {
-          if (!m) return;
-          m.x(-nx * m.px * 1.8);
-          m.y(-ny * m.px * 1.1);
-        });
-      };
-      window.addEventListener("pointermove", onMove, { passive: true });
-      return () => window.removeEventListener("pointermove", onMove);
     });
     return () => mm.revert();
   }, [scrollParallax]);
