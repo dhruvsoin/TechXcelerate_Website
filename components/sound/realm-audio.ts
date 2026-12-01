@@ -62,10 +62,9 @@ class RealmAudio {
   }
 
   // ---------------------------------------------------------------- lifecycle
-  async enable() {
+  async enable(): Promise<boolean> {
     if (!this.ctx) this.build();
     const ctx = this.ctx!;
-    await ctx.resume();
     this.enabled = true;
     this.master.gain.cancelScheduledValues(ctx.currentTime);
     this.master.gain.setTargetAtTime(0.55, ctx.currentTime, 0.6);
@@ -74,6 +73,17 @@ class RealmAudio {
     this.mix(0.4);
     const s = realmStore.get();
     if (s.arrived && s.active >= 0) this.setAmbience(EVENTS[s.active].landmark);
+    if (ctx.state !== "running") {
+      try {
+        await Promise.race([
+          ctx.resume(),
+          new Promise<void>((resolve) => setTimeout(resolve, 150)),
+        ]);
+      } catch {
+        /* Browser autoplay policy may require a user gesture before resuming. */
+      }
+    }
+    return ctx.state === "running";
   }
 
   disable() {
