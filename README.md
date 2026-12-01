@@ -10,9 +10,11 @@ The requirements are in `docs/PRD.pdf`, which is not stored in git.
 
 **State in December 2026:** this branch (`feature/admin-dashboard`) holds the admin
 dashboard. The public site is on `main`, and the forms are on
-`feature/registration-backend`. When merging, note that `main` keeps pages in `app/`
-and the dashboard is in `src/app/`. Next.js ignores `src/app/` if `app/` exists, so
-move the dashboard into `app/` and check its `@/...` imports still resolve.
+`feature/registration-backend`. Like `main`, this branch keeps pages in `app/` and shared
+code in `components/`, with `@/` pointing at the project root. The dashboard is in
+`app/admin/`, `components/admin/` and `proxy.ts`. `main`'s root layout (public header,
+smooth scroll) would also wrap `/admin` after a merge, so give the public pages their own
+layout group first.
 
 ## Run it on your computer
 

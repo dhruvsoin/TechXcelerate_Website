@@ -15,7 +15,7 @@ export async function createSupabaseServerClient() {
             cookieStore.set(name, value, options),
           );
         } catch {
-          // Pages are not allowed to set cookies. src/proxy.ts refreshes them instead.
+          // Pages are not allowed to set cookies. proxy.ts refreshes them instead.
         }
       },
     },
