@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { EVENTS, isTBA, type RealmEvent } from "@/content/events";
 import { LANDMARKS } from "@/content/realm-map";
 import { useScroll } from "@/components/scroll/SmoothScroll";
@@ -66,8 +67,11 @@ export default function EventDetailsPanel() {
           <a href={ev.registerHref} onClick={register(ev)} className="realm-btn-gold">
             Register Now
           </a>
+          <Link href={`/events/${ev.slug}`} className="realm-btn-line">
+            Event Page
+          </Link>
           <button type="button" className="realm-btn-line" onClick={realmActions.openDetails}>
-            Event Details
+            Details
           </button>
         </div>
       </section>
@@ -109,6 +113,9 @@ export default function EventDetailsPanel() {
               <a href={ev.registerHref} onClick={register(ev)} className="realm-btn-gold">
                 Register Now
               </a>
+              <Link href={`/events/${ev.slug}`} className="realm-btn-line">
+                Open Full Event Page &rarr;
+              </Link>
             </div>
           </div>
         </div>
