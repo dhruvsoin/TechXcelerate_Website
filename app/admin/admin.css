@@ -1,4 +1,6 @@
 /* Look of the admin area only. The font is set in layout.tsx. */
+@import "tailwindcss"; /* the admin has its own root layout, so it loads Tailwind itself */
+
 .admin {
   --navy: #1d2b4f; /* the one accent: buttons, active tab, links, focus ring */
   --navy-dark: #0b1226;
