@@ -10,7 +10,7 @@ export function AddAdminForm() {
 
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-2">
-      <label className="flex w-full flex-col gap-2 font-medium sm:w-72">
+      <label className="flex w-full flex-col gap-2 font-medium md:w-72">
         New admin&apos;s Google email
         <input
           type="email"
@@ -20,7 +20,7 @@ export function AddAdminForm() {
           className={`${styles.input} w-full min-w-0 font-normal`}
         />
       </label>
-      <button type="submit" disabled={pending} className={styles.primaryButton}>
+      <button type="submit" disabled={pending} className={`${styles.primaryButton} w-full md:w-auto`}>
         Add admin
       </button>
       {/* Always on the page, even when empty, so screen readers notice new messages. */}

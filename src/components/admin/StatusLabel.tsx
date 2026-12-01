@@ -1,7 +1,7 @@
 const tones = {
-  green: "bg-green-100 text-green-800", // handled, answered
-  amber: "bg-amber-100 text-amber-800", // new, open
-  grey: "bg-gray-100 text-gray-600", // no
+  green: "bg-green-100 text-green-800", // approved, resolved
+  amber: "bg-amber-100 text-amber-800", // pending, open, in progress, yes
+  grey: "bg-gray-100 text-gray-600", // rejected, no
 };
 
 // A small rounded word. The colour only supports the word; it never replaces it.

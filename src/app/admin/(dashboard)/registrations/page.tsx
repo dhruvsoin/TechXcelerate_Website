@@ -31,7 +31,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const filters = parseFilters(params);
   const [events, registrations] = await Promise.all([listEvents(), listRegistrations(filters)]);
-  const eventNames = new Map(events.map((event) => [event.slug, event.name]));
+  const eventNames = new Map(events.map((event) => [event.id, event.name]));
   const query = filtersToQuery(filters);
 
   // The side panel is open when the address has ?view=<registration ID>.
@@ -47,24 +47,24 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       method="get"
       action="/admin/registrations"
       role="search"
-      className="flex min-w-0 flex-wrap items-end gap-2"
+      className="flex w-full min-w-0 flex-wrap items-end gap-2 md:w-auto"
     >
-      <label className={`${styles.field} w-full sm:w-72`}>
+      <label className={`${styles.field} md:w-72`}>
         Search name, email, phone, college or ID
         <input
           type="search"
           name="q"
           maxLength={maxLength.search}
           defaultValue={filters.search}
-          className={`${styles.input} ${styles.fieldControl} w-full`}
+          className={`${styles.input} ${styles.fieldControl}`}
         />
       </label>
       <label className={styles.field}>
         Event
-        <select name="event" defaultValue={filters.eventSlug} className={`${styles.input} ${styles.fieldControl}`}>
+        <select name="event" defaultValue={filters.eventId} className={`${styles.input} ${styles.fieldControl}`}>
           <option value="">All events</option>
           {events.map((event) => (
-            <option key={event.slug} value={event.slug}>
+            <option key={event.id} value={event.id}>
               {event.name}
             </option>
           ))}
@@ -78,12 +78,12 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <option value="no">No accommodation</option>
         </select>
       </label>
-      <button type="submit" className={styles.primaryButton}>
+      <button type="submit" className={`${styles.primaryButton} w-full md:w-auto`}>
         Search
       </button>
       {/* A full page load on purpose, so anything typed in the boxes is emptied too. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/admin/registrations" className={`${styles.link} flex h-8 items-center px-2`}>
+      <a href="/admin/registrations" className={`${styles.link} flex h-(--control-height) w-full items-center justify-center px-2 md:w-auto`}>
         Clear
       </a>
     </form>
@@ -102,22 +102,25 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             <ExportButton type="registrations" query={query} />
           </>
         }
-        emptyMessage="No registrations match your search."
+        emptyMessage={query ? "No registrations match your search." : "No registrations yet."}
         headers={["ID", "Team lead", "College", "Event", "Team size", "Accommodation", "Received"]}
         numeric={["Team size"]}
         rows={registrations.map((item) => ({
           key: item.id,
-          href: viewHref(item.id),
+          href: viewHref(item.code),
           cells: [
-            <Link key="id" id={`open-${item.id}`} href={viewHref(item.id)} scroll={false} className={`${styles.link} whitespace-nowrap`}>
-              {item.id}
+            <Link key="id" id={`open-${item.code}`} href={viewHref(item.code)} scroll={false} className={`${styles.link} whitespace-nowrap`}>
+              {item.code}
             </Link>,
-            <span key="lead" className="whitespace-nowrap">{item.leadName}</span>,
+            <div key="lead" className="whitespace-nowrap">
+              {item.leadName}
+              {item.teamName && <div className={styles.subtle}>{item.teamName}</div>}
+            </div>,
             <span key="college" className="block min-w-48">{item.college}</span>,
-            <span key="event" className="whitespace-nowrap">{eventNames.get(item.eventSlug) ?? item.eventSlug}</span>,
-            item.members.length + 1,
-            <StatusLabel key="stay" tone={item.needsAccommodation ? "amber" : "grey"}>
-              {item.needsAccommodation ? "Yes" : "No"}
+            <span key="event" className="whitespace-nowrap">{eventNames.get(item.eventId) ?? item.eventId}</span>,
+            item.teamSize,
+            <StatusLabel key="stay" tone={item.hasAccommodation ? "amber" : "grey"}>
+              {item.hasAccommodation ? "Yes" : "No"}
             </StatusLabel>,
             <span key="received" className="whitespace-nowrap">{formatDateTime(item.createdAt)}</span>,
           ],

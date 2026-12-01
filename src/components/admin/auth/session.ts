@@ -8,23 +8,28 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { findRole } from "../data/sample-data";
 import type { Role } from "../types";
-import { DEMO_COOKIE, isDemoMode, isSupabaseConfigured } from "./config";
+import { DEMO_COOKIE, demoAccounts, isDemoMode, isSupabaseConfigured } from "./config";
 import { createSupabaseServerClient, getGoogleSessionEmail } from "./supabase-server";
 
-async function getSignedInEmail(): Promise<string | null> {
-  const cookieStore = await cookies();
-
-  if (isDemoMode) return cookieStore.get(DEMO_COOKIE)?.value ?? null;
-  if (!isSupabaseConfigured) return null;
-
-  return getGoogleSessionEmail(await createSupabaseServerClient());
-}
+type CurrentUser = { email: string | null; role: Role | null };
 
 /** Who is making this request, and what role (if any) they have. */
-export const getCurrentUser = cache(async () => {
-  const email = await getSignedInEmail();
-  const role: Role | null = email ? await findRole(email) : null;
-  return { email, role };
+export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
+  const cookieStore = await cookies();
+
+  // The demo cookie is only ever looked at in development.
+  if (isDemoMode) {
+    const demo = cookieStore.get(DEMO_COOKIE)?.value;
+    if (demo === "admin" || demo === "superadmin") {
+      return { email: demoAccounts[demo], role: demo };
+    }
+  }
+
+  if (!isSupabaseConfigured) return { email: null, role: null };
+
+  const email = await getGoogleSessionEmail(await createSupabaseServerClient());
+  // The role always comes from the "admins" table.
+  return { email, role: email ? await findRole(email) : null };
 });
 
 /** For pages: sends away anyone who is not an Admin or the SuperAdmin. */

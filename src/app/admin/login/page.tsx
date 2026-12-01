@@ -13,16 +13,15 @@ const errorMessages: Record<string, string> = {
   failed: "Sign-in did not work. Please try again.",
 };
 
-const demoAccounts = [
-  { email: "admin@example.com", label: "Enter as demo Admin" },
-  { email: "superadmin@example.com", label: "Enter as demo SuperAdmin" },
-  { email: "eventhead@example.com", label: "Try an email that is not on the list" },
+const demoButtons = [
+  { role: "admin", label: "Enter as demo Admin" },
+  { role: "superadmin", label: "Enter as demo SuperAdmin" },
 ];
 
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="mx-auto w-full max-w-sm px-4 py-16">
-      <div className={`${styles.card} p-6`}>
+      <div className={`${styles.card} p-6.5`}>
         <h1 className="mb-2 text-2xl font-semibold">Admin sign in</h1>
         <p className="mb-4 text-(--muted)">TechXcelerate dashboard. Approved emails only.</p>
         <Suspense fallback={<p className="text-(--muted)">Loading…</p>}>
@@ -57,17 +56,18 @@ async function SignInOptions({ searchParams }: { searchParams: SearchParams }) {
         </form>
       )}
 
+      {/* Development only: this block is never shown by a production build. */}
       {isDemoMode && (
         <div className="flex flex-col gap-2">
           <p className="text-(--muted)">
-            <strong className="text-(--text)">Demo mode:</strong> Supabase keys are not set, so
-            you can test with fake accounts.
+            <strong className="text-(--text)">Local testing only:</strong> demo sign-in skips
+            Google. The data you see and change is the real database.
           </p>
-          {demoAccounts.map((account) => (
-            <form key={account.email} method="post" action="/admin/auth/demo">
-              <input type="hidden" name="email" value={account.email} />
+          {demoButtons.map((button) => (
+            <form key={button.role} method="post" action="/admin/auth/demo">
+              <input type="hidden" name="role" value={button.role} />
               <button type="submit" className={`${styles.button} w-full`}>
-                {account.label}
+                {button.label}
               </button>
             </form>
           ))}

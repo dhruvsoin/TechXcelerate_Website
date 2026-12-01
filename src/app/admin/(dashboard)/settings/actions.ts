@@ -7,25 +7,28 @@ import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/components/admin/auth/session";
 import {
   addAdminEmail,
-  deleteRecord,
+  deleteAccommodationRequest,
+  deleteQuery,
+  deleteRegistration,
   findRole,
   isBlockedEmail,
   removeAdminEmail,
   setRegistrationOpen,
 } from "@/components/admin/data/sample-data";
-import type { RecordKind } from "@/components/admin/types";
+import type { ActionResult } from "@/components/admin/types";
 import { cleanEmail, cleanId } from "@/components/admin/validate";
 
-export type AddAdminState = { ok: boolean; message: string };
+export type AddAdminState = ActionResult;
 
-export async function changeRegistrationAction(formData: FormData) {
+export async function changeRegistrationAction(formData: FormData): Promise<ActionResult> {
   await requireSuperAdmin();
 
   const open = formData.get("open");
-  if (open !== "true" && open !== "false") return;
+  if (open !== "true" && open !== "false") return { ok: false, message: "That change is not allowed." };
 
-  await setRegistrationOpen(open === "true");
+  const result = await setRegistrationOpen(open === "true");
   revalidatePath("/admin", "layout");
+  return result;
 }
 
 export async function addAdminAction(
@@ -45,30 +48,52 @@ export async function addAdminAction(
     return { ok: false, message: `${email} already has access.` };
   }
 
-  await addAdminEmail(email);
+  const result = await addAdminEmail(email);
   revalidatePath("/admin", "layout");
-  return { ok: true, message: `${email} is now an Admin.` };
+  return result;
 }
 
-export async function removeAdminAction(formData: FormData) {
+export async function removeAdminAction(formData: FormData): Promise<ActionResult> {
   await requireSuperAdmin();
 
   // This only removes Admins. The SuperAdmin is not in that list.
   const email = cleanEmail(formData.get("email"));
-  if (!email) return;
+  if (!email) return { ok: false, message: "That email address is not valid." };
 
-  await removeAdminEmail(email);
+  const result = await removeAdminEmail(email);
   revalidatePath("/admin", "layout");
+  return result;
 }
 
-export async function deleteRecordAction(formData: FormData) {
+export async function deleteRegistrationAction(formData: FormData): Promise<ActionResult> {
   await requireSuperAdmin();
 
-  const kinds: RecordKind[] = ["registration", "accommodation", "query"];
-  const kind = kinds.find((item) => item === formData.get("kind"));
   const id = cleanId(formData.get("id"));
-  if (!kind || !id) return;
+  if (!id) return { ok: false, message: "That registration was not found. Reload the page." };
 
-  await deleteRecord(kind, id);
+  const result = await deleteRegistration(id);
   revalidatePath("/admin", "layout");
+  return result;
+}
+
+export async function deleteAccommodationAction(formData: FormData): Promise<ActionResult> {
+  await requireSuperAdmin();
+
+  const id = cleanId(formData.get("id"));
+  if (!id) return { ok: false, message: "That request was not found. Reload the page." };
+
+  const result = await deleteAccommodationRequest(id);
+  revalidatePath("/admin", "layout");
+  return result;
+}
+
+export async function deleteQueryAction(formData: FormData): Promise<ActionResult> {
+  await requireSuperAdmin();
+
+  const id = cleanId(formData.get("id"));
+  if (!id) return { ok: false, message: "That query was not found. Reload the page." };
+
+  const result = await deleteQuery(id);
+  revalidatePath("/admin", "layout");
+  return result;
 }

@@ -1,18 +1,57 @@
 /* Look of the admin area only. The font is set in layout.tsx. */
 .admin {
-  --navy: #1d2b4f; /* the one accent: buttons, active tab, links */
+  --navy: #1d2b4f; /* the one accent: buttons, active tab, links, focus ring */
+  --navy-dark: #0b1226;
   --bg: #f6f7f9;
   --text: #111827;
   --muted: #6b7280;
-  --line: #e5e7eb;
+  --line: #e5e7eb; /* cards, buttons, table rows */
+  --line-hover: #c3c9d3;
+  --field: #858c99; /* edges of boxes you type or choose in: dark enough to see */
+  --field-hover: #5f6675;
+
+  /* Text sizes. These replace Tailwind's own sizes inside the admin area. */
+  --text-xs: 0.8125rem; /* 13px: labels and captions */
+  --text-xs--line-height: calc(18 / 13);
+  --text-base: 1.0625rem; /* 17px: section headings */
+  --text-base--line-height: calc(24 / 17);
+  --text-2xl: 1.625rem; /* 26px: page headings */
+  --text-2xl--line-height: calc(32 / 26);
+
+  /* Inputs, selects and buttons */
+  --control-height: 2.5rem; /* 40px */
+  --control-text: 0.9375rem; /* 15px */
+
   color-scheme: light;
   background: var(--bg);
   color: var(--text);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.9375rem; /* 15px: body and table text */
+  line-height: 22px;
 }
 
-/* A clear outline on whatever the keyboard is on. */
+/* Phones and touch screens: taller controls, and 16px text so iPhones do not zoom in. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .admin {
+    --control-height: 2.75rem; /* 44px */
+    --control-text: 1rem;
+  }
+
+  /* Links are as easy to tap as buttons. */
+  .admin a:not(.sr-only) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* The border is the only edge a control has: no shadows are added on top of it. */
+.admin :is(input, select, button) {
+  box-shadow: none;
+}
+
+/* A clear ring around whatever the keyboard is on. The border underneath is unchanged. */
 .admin :focus-visible {
   outline: 2px solid var(--navy);
   outline-offset: 2px;
@@ -20,10 +59,17 @@
 
 /* Drawn inside the table, so the card edge cannot cut it off. */
 .admin [role="region"]:focus-visible {
-  outline-offset: -2px;
+  outline-offset: -4px;
 }
 
-/* Stops the sticky header from covering the item the keyboard just moved to. */
-html:has(.admin) {
-  scroll-padding-top: 11rem;
+/* Keeps the item the keyboard moves to from hiding behind the fixed first column. */
+.admin [role="region"] {
+  scroll-padding-left: min(45vw, 12rem);
+}
+
+/* Stops the sticky header (wider screens only) from covering the focused item. */
+@media (min-width: 768px) {
+  html:has(.admin) {
+    scroll-padding-top: 9rem;
+  }
 }

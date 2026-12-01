@@ -24,20 +24,27 @@ export function ConfirmButton({
   children,
 }: Props) {
   const confirmed = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // The cleanup runs as this button disappears from the page. Without it, keyboard
   // focus would be dropped when a deleted row vanishes.
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    return () => {
       if (!confirmed.current || !focusAfterRemove) return;
-      document.getElementById(focusAfterRemove)?.focus();
-      if (removedMessage) announce(removedMessage);
-    },
-    [focusAfterRemove, removedMessage],
-  );
+      // The cleanup also runs when another page is opened, which only hides this one.
+      // A moment later, a button whose row was really deleted is gone from the document.
+      queueMicrotask(() => {
+        if (button?.isConnected) return;
+        document.getElementById(focusAfterRemove)?.focus();
+        if (removedMessage) announce(removedMessage);
+      });
+    };
+  }, [focusAfterRemove, removedMessage]);
 
   return (
     <button
+      ref={buttonRef}
       type="submit"
       className={small ? styles.smallButton : styles.button}
       aria-label={label}

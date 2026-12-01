@@ -9,16 +9,17 @@ export const maxLength = {
 };
 
 /**
- * Makes search text safe, including for a database query later.
- * Removes the characters that have a special meaning in Supabase filters:
- * , ( ) " \ and the wildcards % *, plus invisible control characters.
+ * Makes search text safe for a database query.
+ * Removes " and \ (they could break out of the quoted value in a Supabase filter),
+ * the wildcards % *, and invisible control characters.
+ * Commas and brackets are kept: inside the quoted value they are ordinary characters.
  * Note: "_" is kept because emails use it. In a database LIKE search it matches any
  * single character, which can only widen the results.
  */
 export function cleanSearch(value: string): string {
   return value
     .slice(0, maxLength.search)
-    .replace(/[\p{Cc},()"\\%*]/gu, " ")
+    .replace(/[\p{Cc}"\\%*]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/components/admin/auth/session";
-import {
-  countRegistrationsByEvent,
-  listAccommodationRequests,
-  listQueries,
-  listRegistrations,
-} from "@/components/admin/data/sample-data";
+import { getSummary } from "@/components/admin/data/sample-data";
 import { DataTable } from "@/components/admin/DataTable";
 import { PageSection } from "@/components/admin/PageSection";
 import { styles } from "@/components/admin/styles";
@@ -22,23 +17,20 @@ export default function OverviewPage() {
 
 async function Summary() {
   await requireAdmin();
-  const counts = await countRegistrationsByEvent();
-  const registrations = await listRegistrations({ search: "", eventSlug: "", accommodation: "" });
-  const stays = await listAccommodationRequests();
-  const queries = await listQueries();
+  const summary = await getSummary();
 
   const cards = [
-    { label: "Total registrations", value: registrations.length },
-    { label: "With accommodation", value: registrations.filter((item) => item.needsAccommodation).length },
-    { label: "Open accommodation requests", value: stays.filter((item) => item.status === "new").length },
-    { label: "Open queries", value: queries.filter((item) => item.status === "open").length },
+    { label: "Total registrations", value: summary.total },
+    { label: "With accommodation", value: summary.withAccommodation },
+    { label: "Open accommodation requests", value: summary.openStays },
+    { label: "Open queries", value: summary.openQueries },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className={`${styles.card} flex flex-col justify-between gap-2 p-4`}>
+          <div key={card.label} className={`${styles.card} ${styles.pad} flex flex-col justify-between gap-2`}>
             <dt className="text-xs font-medium text-(--muted)">{card.label}</dt>
             <dd className="text-2xl font-semibold tabular-nums">{card.value}</dd>
           </div>
@@ -50,8 +42,9 @@ async function Summary() {
         toolbar={<h2 className={styles.heading}>Registrations by event</h2>}
         headers={["Event", "Registrations"]}
         numeric={["Registrations"]}
-        rows={counts.map((event) => ({
-          key: event.slug,
+        emptyMessage="No events are set up in the database yet."
+        rows={summary.events.map((event) => ({
+          key: event.id,
           cells: [event.name, event.count],
         }))}
       />

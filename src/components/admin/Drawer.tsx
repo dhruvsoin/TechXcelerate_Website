@@ -49,7 +49,7 @@ export function Drawer({ title, closeHref, returnFocusId, children }: Props) {
       className="my-0 mr-0 ml-auto h-dvh max-h-none w-full max-w-xl border-l border-(--line) bg-(--bg) p-0 text-(--text) backdrop:bg-gray-900/40"
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-4 border-b border-(--line) bg-white p-4">
+        <div className={`flex items-center justify-between gap-4 border-b border-(--line) bg-white ${styles.pad}`}>
           <h2 id="drawer-title" className={styles.heading}>
             {title}
           </h2>
@@ -57,7 +57,7 @@ export function Drawer({ title, closeHref, returnFocusId, children }: Props) {
             Close
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
+        <div className={`flex-1 overflow-y-auto ${styles.pad}`}>{children}</div>
       </div>
     </dialog>
   );

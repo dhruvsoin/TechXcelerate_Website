@@ -1,27 +1,42 @@
-import { AnnounceChange } from "./Announcer";
-import { StatusLabel } from "./StatusLabel";
+import { ActionForm } from "./ActionForm";
+import { CurrentStatus } from "./CurrentStatus";
+import type { StatusWords } from "./status";
 import { styles } from "./styles";
+import type { ActionResult } from "./types";
 
 type Props = {
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<ActionResult>;
   id: string;
-  done: boolean; // handled or answered
-  label: string; // the current status
-  nextStatus: string; // what the button changes it to
-  buttonText: string;
+  reference: string; // short name for this record, used by screen readers
+  status: string;
+  words: StatusWords; // the allowed statuses, from status.ts
 };
 
-// The status label with the button that changes it.
-export function StatusCell({ action, id, done, label, nextStatus, buttonText }: Props) {
+// The current status, with one button for each other status.
+export function StatusCell({ action, id, reference, status, words }: Props) {
+  const current = Object.hasOwn(words, status) ? words[status] : undefined;
+
   return (
-    <form action={action} className="flex items-center justify-between gap-4">
+    <ActionForm action={action} className="flex flex-col items-start">
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={nextStatus} />
-      <StatusLabel tone={done ? "green" : "amber"}>{label}</StatusLabel>
-      <AnnounceChange message={`${id} is now ${label}`} />
-      <button type="submit" className={styles.smallButton} aria-label={`${buttonText}: ${id}`}>
-        {buttonText}
-      </button>
-    </form>
+      {/* A word that is not in the list is shown exactly as the database has it. */}
+      <CurrentStatus reference={reference} label={current?.label ?? status} tone={current?.tone ?? "grey"} />
+      <div className="flex gap-2 py-1">
+        {Object.entries(words)
+          .filter(([value]) => value !== status)
+          .map(([value, word]) => (
+            <button
+              key={value}
+              type="submit"
+              name="status"
+              value={value}
+              className={styles.smallButton}
+              aria-label={`${word.button}: ${reference}`}
+            >
+              {word.button}
+            </button>
+          ))}
+      </div>
+    </ActionForm>
   );
 }

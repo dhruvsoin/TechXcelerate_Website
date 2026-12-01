@@ -12,17 +12,18 @@ const links = [
 
 export function AdminHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-(--line) bg-white">
+    <header className="z-10 border-b border-(--line) bg-white md:sticky md:top-0">
       {/*
-        Name, tabs, then email and Sign out, wrapping onto new lines on narrow screens.
+        A top bar: name, tabs, then email and Sign out, wrapping onto new lines on narrow
+        screens. It stays on screen from 768px up; on phones it scrolls away to save room.
         They are never re-ordered, so the keyboard moves in the same order as the eye.
       */}
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 px-4 sm:px-6 min-[1100px]:gap-x-8">
-        <p className="flex h-10 items-center text-base font-semibold text-(--navy) sm:h-14">
+        <p className="flex h-11 items-center text-base font-semibold text-(--navy) md:h-14">
           TechXcelerate Admin
         </p>
 
-        <nav aria-label="Admin" className="w-full sm:w-auto">
+        <nav aria-label="Admin" className="w-full md:w-auto">
           <ul className="flex flex-wrap gap-x-2">
             {links.map((link) => (
               <li key={link.href}>
@@ -68,7 +69,7 @@ async function Account() {
   const signedInAs = `${email} (${role === "superadmin" ? "SuperAdmin" : "Admin"})`;
 
   return (
-    <div className="flex min-w-0 flex-1 basis-60 items-center justify-end gap-4 py-1 sm:py-2">
+    <div className="flex min-w-0 flex-1 basis-60 items-center justify-end gap-4 py-2">
       <span title={signedInAs} className="min-w-0 truncate text-(--muted)">
         {signedInAs}
       </span>

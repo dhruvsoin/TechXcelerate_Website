@@ -11,7 +11,7 @@ export function parseFilters(params: Record<string, string | string[] | undefine
 
   return {
     search: cleanSearch(text("q")),
-    eventSlug: cleanId(text("event")),
+    eventId: cleanId(text("event")),
     accommodation: stay === "yes" || stay === "no" ? stay : "",
   };
 }
@@ -20,7 +20,7 @@ export function parseFilters(params: Record<string, string | string[] | undefine
 export function filtersToQuery(filters: RegistrationFilters): string {
   const query = new URLSearchParams();
   if (filters.search) query.set("q", filters.search);
-  if (filters.eventSlug) query.set("event", filters.eventSlug);
+  if (filters.eventId) query.set("event", filters.eventId);
   if (filters.accommodation) query.set("stay", filters.accommodation);
   return query.toString();
 }

@@ -15,6 +15,11 @@ export function formatDateTime(value: string) {
   return dateTime.format(new Date(value));
 }
 
+/** The first part of a long database ID, short enough to read out. */
+export function shortId(id: string) {
+  return id.slice(0, 8);
+}
+
 export function formatDate(value: string) {
   return dateOnly.format(new Date(value));
 }
