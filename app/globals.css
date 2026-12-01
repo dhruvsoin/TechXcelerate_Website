@@ -598,28 +598,6 @@ body {
 .living-photo { opacity: 0; transition: opacity 1.2s ease; }
 .living-photo.is-live { opacity: 1; }
 
-/* Lit windows: warm candlelight flicker, soft and organic */
-.castle-lights { position: absolute; inset: 0; }
-.castle-window {
-  position: absolute;
-  width: 0.36%;
-  aspect-ratio: 3 / 4;
-  border-radius: 1px;
-  translate: -50% -50%;
-  background: #ffd38a;
-  box-shadow: 0 0 0.3vw 0.1vw rgb(255 190 90 / 0.65), 0 0 0.95vw 0.28vw rgb(255 150 60 / 0.26);
-  opacity: 0.78;
-  animation: window-flicker var(--t, 5.5s) ease-in-out infinite;
-  animation-delay: var(--d, 0s);
-}
-@keyframes window-flicker {
-  0%, 100% { opacity: 0.78; }
-  22% { opacity: 0.56; }
-  41% { opacity: 0.88; }
-  63% { opacity: 0.68; }
-  79% { opacity: 0.94; }
-}
-
 /* Fireflies drifting near the trees */
 .firefly {
   position: absolute;
@@ -802,8 +780,7 @@ body {
    lights ([data-l=atmos]) fade out instead. While the transition runs, the hero's small CSS loops are
    paused (nothing is re-layered, so coming back to the hero needs no big redraw). */
 html[data-realm]:not([data-realm=""]) .realm-intro [data-l="atmos"] *,
-html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage,
-html[data-realm]:not([data-realm=""]) .realm-intro .castle-window {
+html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   animation-play-state: paused !important;
 }
 /* Castle match-cut: the keep's window light blooms until it fills the screen (positioned on the castle by JS) */
@@ -1229,7 +1206,6 @@ html[data-motion="lite"] .ascent-sunbeams {
   .hero-scroll-cue {
     display: none;
   }
-  .castle-window { opacity: 0.85; }
   .wisp-track {
     animation: none !important;
   }
