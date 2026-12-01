@@ -8,7 +8,7 @@ import { site } from "@/content/site";
 import { useScroll } from "./SmoothScroll";
 import Eagle, { type Flight } from "./scene/Eagle";
 import { Wordmark, WordmarkDivider } from "./scene/Wordmark";
-import { CASTLE_BLUR, WINDOWS } from "./scene/castle-data";
+import { CASTLE_BLUR } from "./scene/castle-data";
 import Countdown from "./Countdown";
 import LivingPhoto from "./scene/LivingPhoto";
 import { playSfx } from "@/components/sound/realm-audio";
@@ -164,20 +164,6 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
               className="object-cover"
             />
             <LivingPhoto />
-            <div className="castle-lights">
-              {WINDOWS.map(([x, y], i) => (
-                <span
-                  key={i}
-                  className="castle-window"
-                  style={{
-                    left: `${x * 100}%`,
-                    top: `${y * 100}%`,
-                    "--d": `${(i * 0.91) % 6}s`,
-                    "--t": `${4.6 + (i % 5) * 0.95}s`,
-                  } as React.CSSProperties}
-                />
-              ))}
-            </div>
             <div className="absolute inset-0 pointer-events-none">
               <Eagle flight={EAGLE_MOUNTAIN} className="eagle-far lite-hide" />
               <Eagle flight={EAGLE_CASTLE} />

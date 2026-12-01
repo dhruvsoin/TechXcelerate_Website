@@ -162,6 +162,20 @@ void main() {
   float stoneReach = exp(-dot(stoneD, stoneD) * 1.5) * box(uv, vec4(0.01, 0.55, 0.27, 0.85), 0.03);
   c += vec3(1.0, 0.56, 0.18) * stoneReach * (0.042 + (flk - 0.56) * 0.15) * (0.35 + 0.65 * lum);
 
+  // Per-window candlelight blinking directly on the actual painted castle windows (zero extra overlays)
+  float winWarm = smoothstep(0.16, 0.34, c0.r - c0.b) * smoothstep(0.42, 0.68, c0.r) * smoothstep(0.28, 0.52, c0.g);
+  float winMask = castle * winWarm;
+  vec2 winCell = floor(uv * vec2(88.0, 64.0));
+  float seed = h(winCell);
+  float speed = 1.1 + seed * 2.2;
+  float phase = seed * 6.28318;
+  // Irregular candlelight rhythm: gentle wave + occasional deeper dim/blink on select chambers
+  float candle = 0.5 + 0.5 * sin(t * speed + phase) * cos(t * (speed * 0.43) + phase * 1.7);
+  float blinkDip = smoothstep(0.72, 0.96, sin(t * (0.55 + seed * 0.8) + seed * 19.0));
+  float winMod = mix(1.28, 0.32, blinkDip) * (0.78 + 0.42 * candle);
+  // Modulate luminance of the actual painted window pixels + add a soft golden micro-bloom
+  c = mix(c, c * winMod + vec3(0.24, 0.14, 0.04) * (1.0 - blinkDip) * candle, winMask);
+
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
