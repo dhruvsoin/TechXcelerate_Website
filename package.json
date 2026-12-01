@@ -9,8 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+<<<<<<< HEAD
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+=======
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.29",
+>>>>>>> origin/main
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
