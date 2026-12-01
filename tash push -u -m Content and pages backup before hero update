@@ -1,0 +1,16 @@
+ app/globals.css                               | 319 [32m+++++++[m[31m--------[m
+ app/layout.tsx                                |   4 [32m+[m[31m-[m
+ components/realm/CinematicRealmExperience.tsx | 246 [32m+++++++++[m[31m---[m
+ components/realm/MapLife.tsx                  | 549 [32m++++++++++++++++++++++++++[m
+ components/realm/RealmMap.tsx                 | 111 [32m+++++[m[31m-[m
+ components/realm/realm-store.ts               |  16 [32m+[m
+ components/scroll/ChapterRail.tsx             |  53 [31m---[m
+ components/scroll/Hero.tsx                    |  57 [32m+[m[31m--[m
+ components/scroll/SmoothScroll.tsx            |  89 [32m++++[m[31m-[m
+ components/scroll/scene/LivingPhoto.tsx       | 300 [32m++++++++++++++[m
+ components/scroll/scene/Wordmark.tsx          |  22 [32m++[m
+ components/scroll/scene/wordmark-letters.ts   |   4 [32m+[m
+ components/sound/realm-audio.ts               |  16 [32m+[m[31m-[m
+ content/events.ts                             |  51 [32m+[m[31m--[m
+ content/site.ts                               |   6 [32m+[m[31m-[m
+ 15 files changed, 1471 insertions(+), 372 deletions(-)
