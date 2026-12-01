@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { navLinks, site } from "@/content/site";
 import { useScroll } from "@/components/scroll/SmoothScroll";
 
 /** FR-01 — minimal transparent navigation that sits inside the landscape. */
 export default function Header() {
+  const pathname = usePathname();
+  const router = useRouter();
   const { scrollTo } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -38,16 +41,33 @@ export default function Header() {
     };
   }, [open]);
 
-  const go = (href: string) => (e: React.MouseEvent) => {
-    e.preventDefault();
+  const go = (targetId: string) => (e: React.MouseEvent) => {
     setOpen(false);
-    scrollTo(href);
+    const isHome = pathname === "/";
+
+    if (isHome) {
+      e.preventDefault();
+      scrollTo(`#${targetId}`);
+    } else {
+      e.preventDefault();
+      if (targetId === "valley") {
+        router.push("/");
+      } else if (targetId === "ascent") {
+        router.push("/about");
+      } else if (targetId === "schedule") {
+        router.push("/schedule");
+      } else if (targetId === "raven-tower") {
+        router.push("/contact");
+      } else {
+        router.push(`/#${targetId}`);
+      }
+    }
   };
 
   return (
     <header className={`site-nav ${scrolled ? "site-nav-scrolled" : ""}`}>
       <div className="flex h-20 items-center justify-between px-6 sm:px-10 lg:px-[5.5vw]">
-        <a href="#valley" onClick={go("#valley")} className="flex items-center gap-3" aria-label={`${site.name} — home`}>
+        <a href="#valley" onClick={go("valley")} className="flex items-center gap-3" aria-label={`${site.name} — home`}>
           <Logo />
           <span className="nav-wordmark max-sm:hidden">{site.name}</span>
         </a>
@@ -56,13 +76,13 @@ export default function Header() {
           <ul className="flex items-center gap-[clamp(1.5rem,2.6vw,3rem)]">
             {navLinks.map((c) => (
               <li key={c.id}>
-                <a href={`#${c.id}`} onClick={go(`#${c.id}`)} className="nav-link">
+                <a href={`#${c.id}`} onClick={go(c.id)} className="nav-link">
                   {c.menu}
                 </a>
               </li>
             ))}
             <li>
-              <a href={site.hero.register.href} onClick={go(site.hero.register.href)} className="nav-link nav-link-gold">
+              <a href={site.hero.register.href} onClick={go("throne-room")} className="nav-link nav-link-gold">
                 {site.hero.register.label}
               </a>
             </li>
@@ -95,7 +115,7 @@ export default function Header() {
         <ul className="flex flex-col items-center gap-6">
           {[...navLinks, { id: "throne-room", menu: site.hero.register.label, numeral: "✦" }].map((c) => (
             <li key={c.id}>
-              <a href={`#${c.id}`} onClick={go(`#${c.id}`)} className="mobile-link">
+              <a href={`#${c.id}`} onClick={go(c.id)} className="mobile-link">
                 <span className="mobile-link-num">{c.numeral}</span>
                 {c.menu}
               </a>
