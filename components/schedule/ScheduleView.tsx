@@ -3,12 +3,15 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
 import { isTBA } from "@/content/events";
 import { realmAudio } from "@/components/sound/realm-audio";
 import ScheduleLiving from "./ScheduleLiving";
 import ScheduleRaven from "./ScheduleRaven";
 import ScheduleInstruments from "./ScheduleInstruments";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const ONLINE_ORDER = ["hackathon", "promptathon", "ctf", "valorant", "tech-quiz"] as const;
 const OFFLINE_ORDER = ["data-forge", "it-manager", "architecture-pitch", "anime-design", "genesischain-quest"] as const;
@@ -98,10 +101,17 @@ function EventDomainGlyph({ id }: { id: string }) {
   }
 }
 
-export default function ScheduleView({ events }: { events: EventConfig[] }) {
+export default function ScheduleView({
+  events,
+  asChapter = false,
+}: {
+  events: EventConfig[];
+  asChapter?: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const hoverSideRef = useRef<0 | 1 | 2>(0);
+  const playedRef = useRef(false);
 
   const onlineEvents = sortByOrder(events, ONLINE_ORDER);
   const offlineEvents = sortByOrder(events, OFFLINE_ORDER);
@@ -111,31 +121,59 @@ export default function ScheduleView({ events }: { events: EventConfig[] }) {
     const stage = stageRef.current;
     if (!el || !stage) return;
 
-    realmAudio?.ascent(0.8);
+    const audioTrigger = asChapter
+      ? ScrollTrigger.create({
+          trigger: el,
+          start: "top bottom",
+          end: "bottom top",
+          onUpdate: (self) => {
+            const p = Math.sin(self.progress * Math.PI);
+            realmAudio?.ascent(p > 0.08 ? Math.min(1, p * 1.15) : 0);
+          },
+          onLeave: () => realmAudio?.ascent(0),
+          onLeaveBack: () => realmAudio?.ascent(0),
+        })
+      : null;
+    if (!asChapter) realmAudio?.ascent(0.8);
 
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const q = gsap.utils.selector(el);
-      const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+      const playEntrance = () => {
+        if (playedRef.current) return;
+        playedRef.current = true;
+        const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
 
-      // 0.0–0.5s: Dark citadel backdrop fades into view
-      tl.fromTo(q("[data-sc=veil]"), { autoAlpha: 0.9 }, { autoAlpha: 0, duration: 0.5 }, 0)
-        .fromTo(q("[data-sc=bg]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.5 }, 0)
-        // 0.2–0.8s: Brazier flame & environmental shader activate
-        .fromTo(q("[data-sc=env]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0.2)
-        // 0.4–1.1s: SCHEDULE metallic gold title illuminates
-        .fromTo(q("[data-sc=title]"), { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.4)
-        // 0.6–1.5s: Map routes, panel border sweeps, compass & central hourglass glow
-        .fromTo(q("[data-sc=instruments]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.85 }, 0.6)
-        // 1.0–1.7s: Online & Offline panel headings emerge
-        .fromTo(q("[data-sc=heading]"), { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 1.0)
-        // 1.2–2.0s: Staggered 5-event row reveal
-        .fromTo(
-          q("[data-sc=row]"),
-          { autoAlpha: 0, y: 8 },
-          { autoAlpha: 1, y: 0, duration: 0.48, stagger: 0.065 },
-          1.2,
-        );
+        // 0.0–0.5s: Dark citadel backdrop fades into view
+        tl.fromTo(q("[data-sc=veil]"), { autoAlpha: 0.9 }, { autoAlpha: 0, duration: 0.5 }, 0)
+          .fromTo(q("[data-sc=bg]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.5 }, 0)
+          // 0.2–0.8s: Brazier flame & environmental shader activate
+          .fromTo(q("[data-sc=env]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0.2)
+          // 0.4–1.1s: SCHEDULE metallic gold title illuminates
+          .fromTo(q("[data-sc=title]"), { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.4)
+          // 0.6–1.5s: Map routes, panel border sweeps, compass & central hourglass glow
+          .fromTo(q("[data-sc=instruments]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.85 }, 0.6)
+          // 1.0–1.7s: Online & Offline panel headings emerge
+          .fromTo(q("[data-sc=heading]"), { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 1.0)
+          // 1.2–2.0s: Staggered 5-event row reveal
+          .fromTo(
+            q("[data-sc=row]"),
+            { autoAlpha: 0, y: 8 },
+            { autoAlpha: 1, y: 0, duration: 0.48, stagger: 0.065 },
+            1.2,
+          );
+      };
+
+      if (!asChapter) {
+        playEntrance();
+      } else {
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 75%",
+          once: true,
+          onEnter: playEntrance,
+        });
+      }
 
       // Restrained desktop cursor parallax (3–7px), keeping titles, panels & event rows stationary
       const desktop = window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
@@ -173,10 +211,11 @@ export default function ScheduleView({ events }: { events: EventConfig[] }) {
     });
 
     return () => {
+      audioTrigger?.kill();
       mm.revert();
       realmAudio?.ascent(0);
     };
-  }, []);
+  }, [asChapter]);
 
   const renderPanelBody = (
     heading: string,
@@ -264,10 +303,13 @@ export default function ScheduleView({ events }: { events: EventConfig[] }) {
     </div>
   );
 
+  const TitleTag = asChapter ? "h2" : "h1";
+
   return (
     <section
       ref={sectionRef}
-      id="schedule-citadel"
+      id={asChapter ? "schedule" : "schedule-citadel"}
+      data-chapter={asChapter ? "schedule" : undefined}
       aria-labelledby="schedule-main-title"
       className="schedule-section bg-[#05090D] text-[#E9E1CF]"
     >
@@ -312,9 +354,9 @@ export default function ScheduleView({ events }: { events: EventConfig[] }) {
 
         {/* Digital Engraved Antique Gold SCHEDULE Title between Top Horizontal Rules */}
         <div data-sc="title" className="schedule-title-anchor">
-          <h1 id="schedule-main-title" className="schedule-title">
+          <TitleTag id="schedule-main-title" className="schedule-title">
             SCHEDULE
-          </h1>
+          </TitleTag>
           <span className="schedule-title-sweep" aria-hidden="true" />
         </div>
 
