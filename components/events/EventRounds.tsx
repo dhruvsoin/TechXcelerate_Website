@@ -96,7 +96,7 @@ export function EventRounds({ event }: { event: EventConfig }) {
             )}
 
             {round.advancementCriteria && (
-              <p className="decree-body-ink font-bold italic text-[#651E24] mt-3">
+              <p className="decree-body-ink font-bold text-[#651E24] mt-3">
                 Advancement Decree: {round.advancementCriteria}
               </p>
             )}

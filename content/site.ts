@@ -11,7 +11,7 @@ export const site = {
   shortName: "TXC",
   /** The fest's official tagline. */
   tagline: "Accelerating to Extraordinary",
-  label: "Inter-Institutional IT Fest",
+  label: "International IT Fest",
   dates: "4–5 February 2027",
   datesShort: "4–5 Feb 2027",
   organiser: {
@@ -43,7 +43,7 @@ export const chapters = [
   { id: "ascent", numeral: "II", title: "The Ascent", menu: "About" },
   { id: "banners", numeral: "III", title: "The Seven Banners", menu: "Domains" },
   { id: "realm-map", numeral: "IV", title: "The Realm of TechXcelerate", menu: "Events" },
-  { id: "courtyard", numeral: "V", title: "The Courtyard", menu: "College" },
+  { id: "courtyard", numeral: "V", title: "The Courtyard", menu: "University" },
   { id: "schedule", numeral: "VI", title: "The Schedule", menu: "Schedule" },
   { id: "throne-room", numeral: "VII", title: "The Throne Room", menu: "Register" },
   { id: "raven-tower", numeral: "VIII", title: "The Raven Tower", menu: "Contact" },

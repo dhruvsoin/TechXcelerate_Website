@@ -17,22 +17,26 @@ export const metadata: Metadata = {
 
 export default function SchedulePage() {
   return (
-    <main className="min-h-screen bg-navy-950 text-ivory pt-28 pb-20">
-      <section className="relative overflow-hidden border-b border-gold/15 py-16 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950 text-center">
-        <div className="mx-auto max-w-6xl px-6 sm:px-10">
-          <p className="label text-gold/80 mb-2">Chapter VI · The Schedule</p>
-          <h1 className="font-display text-4xl sm:text-6xl font-semibold tracking-tight text-ivory">
-            Fest Schedule &amp; Timeline
-          </h1>
-          <p className="mt-4 font-serif text-xl sm:text-2xl italic text-cream/90 max-w-2xl mx-auto leading-relaxed">
-            Two days of continuous innovation, hackathons, and high-intensity trials.
-          </p>
-        </div>
-      </section>
-
-      <section className="py-16">
-        <ScheduleView events={ALL_EVENTS} />
-      </section>
+    <main className="min-h-screen bg-[#05090D] text-[#E9E1CF]">
+      <link
+        rel="preload"
+        as="image"
+        href="/schedule/schedule-plate-4k.webp"
+        media="(min-width: 1280px)"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/schedule/schedule-plate-2k.webp"
+        media="(min-width: 640px) and (max-width: 1279.98px)"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/schedule/schedule-plate-mobile.webp"
+        media="(max-width: 639.98px)"
+      />
+      <ScheduleView events={ALL_EVENTS} />
     </main>
   );
 }

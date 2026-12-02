@@ -11,35 +11,47 @@ import LivingCollege from "./LivingCollege";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Two realistic 3D mountain eagles keeping strictly to distant peaks, away from title & logo. */
+/** Live 3D-projected soaring eagles gliding across left dusk sky & right golden sunset opening (no static frozen birds). */
 const COLLEGE_EAGLE_LEFT: Flight = {
-  cx: 0.19,
-  cy: 0.19,
-  radius: 0.068,
-  size: 0.014,
-  period: 34,
-  phase: 0.7,
-  haze: 0.32,
-  flapEvery: 9.5,
+  cx: 0.184,
+  cy: 0.185,
+  radius: 0.048,
+  size: 0.015,
+  period: 28,
+  phase: 0.9,
+  haze: 0.3,
+  flapEvery: 5.8,
   mode: "glide",
-  occlude: "college-left",
   scope: "college",
-  delay: 3.8,
+  delay: 0,
 };
 
 const COLLEGE_EAGLE_RIGHT: Flight = {
-  cx: 0.82,
-  cy: 0.19,
-  radius: 0.072,
-  size: 0.015,
-  period: -40,
-  phase: 2.8,
-  haze: 0.36,
-  flapEvery: 10.5,
+  cx: 0.822,
+  cy: 0.172,
+  radius: 0.052,
+  size: 0.016,
+  period: -24,
+  phase: 1.4,
+  haze: 0.24,
+  flapEvery: 5.2,
   mode: "circle",
-  occlude: "college-right",
   scope: "college",
-  delay: 4.3,
+  delay: 0,
+};
+
+const COLLEGE_EAGLE_RIGHT_COMPANION: Flight = {
+  cx: 0.798,
+  cy: 0.208,
+  radius: 0.042,
+  size: 0.0115,
+  period: 31,
+  phase: 3.1,
+  haze: 0.36,
+  flapEvery: 6.5,
+  mode: "glide",
+  scope: "college",
+  delay: 0,
 };
 
 const ACADEMIC_PILLARS = [
@@ -268,7 +280,8 @@ export default function CollegeSection({ standalone = false }: { standalone?: bo
 
         <div data-col="atmos" className="college-eagles-layer" aria-hidden="true">
           <Eagle flight={COLLEGE_EAGLE_LEFT} />
-          <Eagle flight={COLLEGE_EAGLE_RIGHT} className="lite-hide" />
+          <Eagle flight={COLLEGE_EAGLE_RIGHT} />
+          <Eagle flight={COLLEGE_EAGLE_RIGHT_COMPANION} />
         </div>
 
         <div className="academy-flag-emblem academy-flag-emblem-left" aria-hidden="true"><AcademicEmblem /></div>
