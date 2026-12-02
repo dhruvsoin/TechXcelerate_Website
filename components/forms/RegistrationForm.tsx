@@ -6,7 +6,6 @@ import { useId, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { v4 as uuidv4 } from 'uuid';
 import {
-  COURSE_OPTIONS,
   EVENTS_CONFIG,
   calculateRegistrationFeeInr,
   getEventById,
@@ -123,7 +122,7 @@ function emptyMember() {
   return {
     fullName: '',
     registerNumber: '',
-    course: COURSE_OPTIONS[0],
+    course: '',
     email: '',
     phone: '',
     riotId: '',
@@ -184,7 +183,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       country: 'India',
       leadName: '',
       leadRegisterNumber: '',
-      leadCourse: COURSE_OPTIONS[0],
+      leadCourse: '',
       leadSemesterSection: '',
       leadEmail: '',
       leadPhone: '',
@@ -594,17 +593,13 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
               <label htmlFor={`${formId}-course`} className="block text-sm font-medium text-cream">
                 Course / Program
               </label>
-              <select
+              <input
                 id={`${formId}-course`}
+                type="text"
+                placeholder="e.g. BSc Data Science"
                 className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
                 {...register('leadCourse')}
-              >
-                {COURSE_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              />
               {errors.leadCourse && (
                 <p className="mt-1 text-xs text-red-400">{errors.leadCourse.message}</p>
               )}
@@ -1000,16 +995,15 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
 
                       <div>
                         <label className="block text-xs text-cream">Course / Program</label>
-                        <select
+                        <input
+                          type="text"
+                          placeholder="e.g. BSc Data Science"
                           className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
                           {...register(`members.${index}.course`)}
-                        >
-                          {COURSE_OPTIONS.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
+                        />
+                        {memberErr?.course && (
+                          <p className="mt-1 text-xs text-red-400">{memberErr.course.message}</p>
+                        )}
                       </div>
                     </div>
 
