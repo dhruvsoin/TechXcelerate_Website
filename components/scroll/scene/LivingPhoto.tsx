@@ -164,7 +164,9 @@ void main() {
 
   // Per-window candlelight blinking directly on the actual painted castle windows (zero extra overlays)
   float winWarm = smoothstep(0.16, 0.34, c0.r - c0.b) * smoothstep(0.42, 0.68, c0.r) * smoothstep(0.28, 0.52, c0.g);
-  float winMask = castle * winWarm;
+  // The yellow sunset behind the right turrets is as warm as a lit window: leave it out, or it blinks in squares
+  float sunset = smoothstep(0.694, 0.702, uv.x) * (1.0 - smoothstep(0.332, 0.342, uv.y));
+  float winMask = castle * winWarm * (1.0 - sunset);
   vec2 winCell = floor(uv * vec2(88.0, 64.0));
   float seed = h(winCell);
   float speed = 1.1 + seed * 2.2;
@@ -349,9 +351,10 @@ export default function LivingPhoto() {
 
     const frameLoop = (now: number) => {
       raf = requestAnimationFrame(frameLoop);
+      // ~30 frames a second is plenty for drifting mist and swaying pines
+      if (!visible || document.hidden || html.dataset.realm || now - last < 30) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!visible || document.hidden || html.dataset.realm) return;
       const t = now / 1000;
       draw(t);
       drawEmbers(dt, t);

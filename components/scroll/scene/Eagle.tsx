@@ -306,6 +306,7 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
     let visible = true;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(box);
+    let due = 0;
     const tick = (_time: number, deltaMs: number) => {
       const r = html.dataset.realm;
       const wrongScope =
@@ -315,7 +316,11 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
             ? !r || r === "hero" || r === "fade"
             : Boolean(r);
       if (!visible || document.hidden || wrongScope) return;
-      t += Math.min(0.05, deltaMs / 1000);
+      // ~30 redraws a second: smooth for a gliding bird, at half the cost
+      due += Math.min(0.05, deltaMs / 1000);
+      if (due < 0.03) return;
+      t += due;
+      due = 0;
       draw(t);
     };
     gsap.ticker.add(tick);

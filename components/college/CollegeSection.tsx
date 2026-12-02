@@ -141,6 +141,7 @@ export default function CollegeSection({ standalone = false }: { standalone?: bo
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/college/university-wordmark.png"
+            loading={standalone ? "eager" : "lazy"}
             alt="Kristu Jayanti (Deemed to be University). Under Section 3 of UGC Act 1956. A CMI Institution, Bengaluru, India."
             width={1664}
             height={384}

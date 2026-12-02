@@ -143,8 +143,8 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
               src="/about/about-plate-mobile.webp"
               alt="Stormy midnight medieval stone hall with two burning iron fire braziers, a black royal banner bearing a silver wolf crest, a sunlit mountain castle keep, and an ornate silver-bordered obsidian panel"
               className="about-bg-img"
-              loading="eager"
-              fetchPriority="high"
+              loading={asChapter ? "lazy" : "eager"}
+              fetchPriority={asChapter ? "low" : "high"}
               decoding="async"
               draggable={false}
             />

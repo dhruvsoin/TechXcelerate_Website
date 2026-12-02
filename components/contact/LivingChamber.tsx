@@ -207,6 +207,7 @@ export default function LivingChamber({
 
     let raf = 0;
     let disposed = false;
+    let nearIo: IntersectionObserver | null = null;
     let prog: WebGLProgram | null = null;
     let tex: WebGLTexture | null = null;
     let readyTex = false;
@@ -253,13 +254,22 @@ export default function LivingChamber({
 
             const img = new Image();
             img.decoding = "async";
-            img.src = plateUrl;
             img.onload = () => {
               if (disposed || !gl || !tex) return;
               gl.bindTexture(gl.TEXTURE_2D, tex);
               gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
               readyTex = true;
             };
+            // Download the plate only once the section is close to the screen.
+            nearIo = new IntersectionObserver(
+              ([e]) => {
+                if (!e.isIntersecting) return;
+                nearIo?.disconnect();
+                img.src = plateUrl;
+              },
+              { rootMargin: "100% 0px" },
+            );
+            nearIo.observe(stage);
           }
         }
       }
@@ -500,6 +510,7 @@ export default function LivingChamber({
 
     return () => {
       disposed = true;
+      nearIo?.disconnect();
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

@@ -55,7 +55,7 @@ const EAGLE_FOREGROUND: Flight = {
 };
 
 type CloudLayer = { src: string; w: number; h: number; style: React.CSSProperties; drift: string; lite?: boolean };
-const cloud = (n: string, w: number, h: number) => ({ src: `/hero/clouds/${n}.webp`, w, h });
+const cloud = (n: string, w: number, h: number) => ({ src: `/hero/clouds/soft-${n}.webp`, w, h });
 const FAR_CLOUDS: CloudLayer[] = [
   { ...cloud("puff-2", 791, 570), style: { left: "2%", top: "24%", width: "28vw", opacity: 0.5 }, drift: "drift-a" },
   { ...cloud("puff-3", 749, 531), style: { left: "78%", top: "30%", width: "22vw", opacity: 0.42 }, drift: "drift-b", lite: true },
@@ -137,7 +137,7 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
 
   const go = (href: string) => (e: React.MouseEvent) => {
     e.preventDefault();
-    scrollTo(href);
+    scrollTo(href, { duration: 4, easing: (t) => 0.5 - Math.cos(Math.PI * t) / 2 });
   };
 
   return (
@@ -175,9 +175,6 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
       {/* ---------- Atmosphere (decorative, fades in 1–2s) ---------- */}
       <div data-l="atmos" aria-hidden="true" className="hero-atmos-in pointer-events-none absolute inset-0 -z-10">
         <div className="sunlight absolute inset-0" />
-        <div className="sky-wisps absolute inset-x-0 top-0 h-[24%]">
-          <div className="wisp-track wisp-track-slow" />
-        </div>
         <div data-l="far" className="absolute inset-0">
           <Clouds layers={FAR_CLOUDS} />
         </div>
