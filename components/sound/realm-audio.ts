@@ -22,7 +22,17 @@ import type { LandmarkKey } from "@/content/realm-map";
 
 type Voice = { out: GainNode; stop: () => void };
 type NoiseKind = "white" | "pink" | "brown";
-export type Sfx = "compass" | "seal" | "tick";
+export type Sfx =
+  | "compass"
+  | "seal"
+  | "tick"
+  | "chime"
+  | "clockwork"
+  | "parchment"
+  | "crowWings"
+  | "raven"
+  | "bannerAwaken"
+  | "plaqueReveal";
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -44,12 +54,19 @@ class RealmAudio {
   private sky: Voice | null = null;
   private mist: { voice: Voice; lp: BiquadFilterNode } | null = null;
   private ascentVoice: Voice | null = null;
+  private courtyardVoice: Voice | null = null;
+  private chamberVoice: Voice | null = null;
+  private bannersVoice: Voice | null = null;
   private ambience: { key: LandmarkKey; voice: Voice } | null = null;
   private unsub: (() => void) | null = null;
   private prev: RealmState | null = null;
   private enabled = false;
   private t = 0;
   private ascentLvl = 0;
+  private courtyardLvl = 0;
+  private chamberLvl = 0;
+  private bannersLvl = 0;
+  private lastBannerSfx = 0;
   private lastPath = 0;
   private sparkleAcc = 0;
   private lastSparkle = 0;
@@ -133,6 +150,9 @@ class RealmAudio {
     this.sky = this.skyBed();
     this.mist = this.mistBed();
     this.ascentVoice = this.ascentBed();
+    this.courtyardVoice = this.courtyardBed();
+    this.chamberVoice = this.chamberBed();
+    this.bannersVoice = this.bannersBed();
 
     document.addEventListener("visibilitychange", () => {
       if (!this.ctx) return;
@@ -167,6 +187,27 @@ class RealmAudio {
     this.mix(0.45);
   }
 
+  /** Chapter V — The Courtyard (College) presence 0–1: mountain ridge breeze, velvet banner flutter & distant eagles. */
+  courtyard(level: number) {
+    this.courtyardLvl = Math.max(0, Math.min(1, level));
+    if (!this.enabled) return;
+    this.mix(0.45);
+  }
+
+  /** Chapter VIII — Royal Messenger Chamber (Contact) presence 0–1: night wind, river, candle crackle & crow calls. */
+  chamber(level: number) {
+    this.chamberLvl = Math.max(0, Math.min(1, level));
+    if (!this.enabled) return;
+    this.mix(0.45);
+  }
+
+  /** Chapter III — Hall of the Seven Banners presence 0–1: cavern wind, velvet swish, hearth candles & nocturnal silence. */
+  banners(level: number) {
+    this.bannersLvl = Math.max(0, Math.min(1, level));
+    if (!this.enabled) return;
+    this.mix(0.45);
+  }
+
   /** Golden path progress 0–1: a glassy shimmer follows the line while it draws. */
   path(p: number) {
     const dp = p - this.lastPath;
@@ -188,6 +229,13 @@ class RealmAudio {
     if (name === "tick") this.tick();
     if (name === "compass") this.compass();
     if (name === "seal") this.seal();
+    if (name === "chime") this.royalChime();
+    if (name === "clockwork") this.clockwork();
+    if (name === "parchment") this.parchment(true);
+    if (name === "crowWings") this.crowWingsSfx();
+    if (name === "raven") this.ravenCall(this.master, 0.08);
+    if (name === "bannerAwaken") this.bannerAwakenSfx();
+    if (name === "plaqueReveal") this.plaqueRevealSfx();
   }
 
   private onState() {
@@ -209,14 +257,18 @@ class RealmAudio {
   private mix(tc: number) {
     const c = this.ctx;
     if (!c) return;
-    const now = c.currentTime, t = this.t, a = this.ascentLvl;
+    const now = c.currentTime, t = this.t, a = this.ascentLvl, cy = this.courtyardLvl, ch = this.chamberLvl, bn = this.bannersLvl;
+    const chapFade = Math.max(a, cy, ch, bn);
     // the valley fades as the camera pushes in; the swell peaks at the cut (7.5) as the glow fills the screen
-    const heroLvl = (1 - smooth(3, 8, t)) * (1 - a);
-    const skyLvl = smooth(7.5, 14, t) * (1 - a * 0.85);
-    const mistLvl = smooth(2, 7.5, t) * (1 - smooth(7.5, 12, t)) * (1 - a);
+    const heroLvl = (1 - smooth(3, 8, t)) * (1 - chapFade);
+    const skyLvl = smooth(7.5, 14, t) * (1 - chapFade * 0.85);
+    const mistLvl = smooth(2, 7.5, t) * (1 - smooth(7.5, 12, t)) * (1 - chapFade);
     this.hero?.out.gain.setTargetAtTime(heroLvl * 0.9, now, tc);
     this.sky?.out.gain.setTargetAtTime(skyLvl * (this.ambience ? 0.45 : 0.8), now, tc);
     this.ascentVoice?.out.gain.setTargetAtTime(a * 0.85, now, tc);
+    this.courtyardVoice?.out.gain.setTargetAtTime(cy * 0.82, now, tc);
+    this.chamberVoice?.out.gain.setTargetAtTime(ch * 0.85, now, tc);
+    this.bannersVoice?.out.gain.setTargetAtTime(bn * 0.85, now, tc);
     if (this.mist) {
       this.mist.voice.out.gain.setTargetAtTime(mistLvl * 0.42, now, tc * 0.6);
       this.mist.lp.frequency.setTargetAtTime(280 + 2600 * mistLvl, now, tc * 0.6);
@@ -582,6 +634,177 @@ class RealmAudio {
     });
   }
 
+  /** Chapter V — high mountain wind across stone arches, soft velvet banner flutter & distant eagle cries. */
+  private courtyardBed() {
+    return this.voice((out, own, every) => {
+      // Mountain courtyard wind
+      const bp = this.filter("bandpass", 460, 0.5);
+      const wind = this.layer(own, out, "pink", [bp], 0.24);
+      every(3200, 6800, () => {
+        const c = this.ctx!;
+        wind.gain.setTargetAtTime(rand(0.16, 0.36), c.currentTime, 1.7);
+        bp.frequency.setTargetAtTime(rand(320, 720), c.currentTime, 2.0);
+      });
+
+      // Soft heavy velvet banner rustle in mountain gusts
+      const clothBp = this.filter("bandpass", 240, 1.1);
+      const cloth = this.layer(own, out, "brown", [clothBp], 0.08);
+      every(1800, 4200, () => {
+        const c = this.ctx!;
+        cloth.gain.setTargetAtTime(rand(0.05, 0.14), c.currentTime, 0.55);
+      });
+
+      // Restrained medieval acoustic harmonic fifth (D2 + A2)
+      const c = this.ctx!;
+      const droneLp = this.filter("lowpass", 205, 0.65);
+      const droneGain = this.gain(0.02);
+      droneLp.connect(droneGain).connect(out);
+      [73.42, 110].forEach((freq) => {
+        const o = c.createOscillator();
+        o.type = "triangle";
+        o.frequency.value = freq;
+        o.connect(droneLp);
+        o.start();
+        own(() => o.stop());
+      });
+
+      // Occasional distant mountain eagle cry & serene academy courtyard birds
+      every(16000, 32000, () => this.eagle(out));
+      every(7500, 15000, () => this.chirp(out));
+    });
+  }
+
+  /** Chapter VIII — Royal Correspondence Chamber: night wind, river murmur, candle crackle & crow calls. */
+  private chamberBed() {
+    return this.voice((out, own, every) => {
+      // Gentle night valley wind outside the stone arch
+      const bp = this.filter("bandpass", 360, 0.55);
+      const wind = this.layer(own, out, "pink", [bp], 0.22);
+      every(3400, 7200, () => {
+        const c = this.ctx!;
+        wind.gain.setTargetAtTime(rand(0.14, 0.30), c.currentTime, 1.8);
+        bp.frequency.setTargetAtTime(rand(280, 580), c.currentTime, 2.0);
+      });
+
+      // Distant flowing moonlit river
+      const riverBp = this.filter("bandpass", 520, 0.5);
+      const river = this.layer(own, out, "pink", [riverBp], 0.085);
+      every(2800, 6200, () => {
+        const c = this.ctx!;
+        river.gain.setTargetAtTime(rand(0.06, 0.11), c.currentTime, 1.6);
+        riverBp.frequency.setTargetAtTime(rand(420, 680), c.currentTime, 1.8);
+      });
+
+      // Soft beeswax candle hearth crackle on writing desk
+      this.layer(own, out, "brown", [this.filter("lowpass", 150)], 0.09);
+      every(450, 1500, () => {
+        const now = this.ctx!.currentTime + rand(0, 0.1);
+        const f = this.filter("bandpass", rand(2200, 4400), 1.5);
+        this.burst("white", now, rand(0.01, 0.025), rand(0.015, 0.036), f, out, 0.002);
+      });
+
+      // Soft fabric rustle
+      const clothBp = this.filter("bandpass", 220, 1.1);
+      const cloth = this.layer(own, out, "brown", [clothBp], 0.06);
+      every(2400, 5400, () => cloth.gain.setTargetAtTime(rand(0.04, 0.10), this.ctx!.currentTime, 0.6));
+
+      // Occasional distant raven/crow call across the valley
+      every(18000, 34000, () => this.ravenCall(out, 0.055));
+    });
+  }
+
+  /** Chapter III — Hall of the Seven Banners: vaulted nocturnal wind, beeswax candle crackles & heavy velvet drapery motion. */
+  private bannersBed() {
+    return this.voice((out, own, every) => {
+      const windBp = this.filter("bandpass", 290, 0.62);
+      const wind = this.layer(own, out, "brown", [windBp], 0.24);
+      every(3600, 7800, () => {
+        const c = this.ctx!;
+        wind.gain.setTargetAtTime(rand(0.16, 0.31), c.currentTime, 1.9);
+        windBp.frequency.setTargetAtTime(rand(220, 420), c.currentTime, 2.2);
+      });
+
+      const clothBp = this.filter("bandpass", 190, 1.15);
+      const cloth = this.layer(own, out, "pink", [clothBp], 0.055);
+      every(2800, 5600, () => cloth.gain.setTargetAtTime(rand(0.035, 0.095), this.ctx!.currentTime, 0.75));
+
+      this.layer(own, out, "brown", [this.filter("lowpass", 135)], 0.075);
+      every(520, 1750, () => {
+        const now = this.ctx!.currentTime + rand(0, 0.12);
+        this.burst("white", now, rand(0.008, 0.022), rand(0.012, 0.032), this.filter("bandpass", rand(2300, 4600), 1.4), out, 0.002);
+      });
+
+      // Quiet cavernous cathedral harmonic (D2 + A2)
+      const c = this.ctx!;
+      const droneLp = this.filter("lowpass", 175, 0.7);
+      const droneGain = this.gain(0.016);
+      droneLp.connect(droneGain).connect(out);
+      [73.42, 110].forEach((freq) => {
+        const o = c.createOscillator();
+        o.type = "triangle";
+        o.frequency.value = freq;
+        o.connect(droneLp);
+        o.start();
+        own(() => o.stop());
+      });
+    });
+  }
+
+  /** Subtle velvet brush & antique metallic chime on banner hover (debounced to stay serene). */
+  private bannerAwakenSfx() {
+    const nowMs = performance.now();
+    if (nowMs - this.lastBannerSfx < 190) return;
+    this.lastBannerSfx = nowMs;
+    const c = this.ctx!;
+    const t = c.currentTime;
+    this.burst("pink", t, 0.14, 0.042, this.filter("bandpass", 520, 1.1), this.master, 0.04);
+    this.bell(659.26, t + 0.015, { gain: 0.034, decay: 1.5, ratios: [1, 2.76, 5.4], verb: 0.58 });
+  }
+
+  /** Delicate parchment whisper & soft crystal tone on plaque open. */
+  private plaqueRevealSfx() {
+    const nowMs = performance.now();
+    if (nowMs - this.lastBannerSfx < 190) return;
+    this.lastBannerSfx = nowMs;
+    const c = this.ctx!;
+    const t = c.currentTime;
+    this.burst("pink", t, 0.18, 0.038, this.filter("bandpass", 1250, 0.9), this.master, 0.05);
+    this.bell(880, t + 0.02, { gain: 0.025, decay: 1.8, verb: 0.65 });
+  }
+
+  private ravenCall(dest: AudioNode, peak = 0.065) {
+    const c = this.ctx!;
+    const now = c.currentTime + 0.04;
+    const f = this.filter("bandpass", 640, 2.2);
+    const g = this.gain(0);
+    f.connect(g);
+    g.connect(dest);
+    g.connect(this.gain(0.65)).connect(this.verbIn);
+    const osc = c.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(245, now);
+    osc.frequency.exponentialRampToValueAtTime(195, now + 0.28);
+    osc.connect(f);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(peak, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    osc.start(now);
+    osc.stop(now + 0.36);
+    setTimeout(() => g.disconnect(), 900);
+  }
+
+  private crowWingsSfx() {
+    const c = this.ctx!;
+    const t = c.currentTime;
+    [0, 0.18, 0.38, 0.60, 0.85].forEach((offset, i) => {
+      const vol = 0.14 * Math.pow(0.82, i);
+      const bp = this.filter("bandpass", 340 - i * 25, 0.8);
+      const pan = this.panner(Math.min(0.85, -0.5 + i * 0.32));
+      pan.connect(this.master);
+      this.burst("brown", t + offset, 0.13, vol, bp, pan, 0.03);
+    });
+  }
+
   /** Waves: swelling brown noise whose filter opens at each crest, with a fizz as it breaks. */
   private surf(dest: AudioNode, own: (s: () => void) => void, every: (a: number, b: number, fn: () => void) => void, level: number) {
     const lp = this.filter("lowpass", 380, 0.4);
@@ -803,6 +1026,34 @@ class RealmAudio {
     o.start(t);
     o.stop(t + 0.1);
     this.burst("white", t, 0.018, 0.12, this.filter("highpass", 3500), this.master, 0.001);
+  }
+
+  /** A gentle royal fifth chime on interactive event selection. */
+  private royalChime() {
+    const c = this.ctx!;
+    const t = c.currentTime;
+    this.bell(587.33, t, { gain: 0.06, decay: 2.6, verb: 0.65 });
+    this.bell(880, t + 0.08, { gain: 0.045, decay: 2.2, verb: 0.65 });
+  }
+
+  /** Soft brass mechanical clockwork settle as castles rise into place. */
+  private clockwork() {
+    const c = this.ctx!;
+    const t = c.currentTime;
+    [1680, 1920, 2140, 1780].forEach((f, i) => {
+      const s = t + i * 0.095;
+      const o = c.createOscillator();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f, s);
+      o.frequency.exponentialRampToValueAtTime(f * 0.68, s + 0.04);
+      const g = this.gain();
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(0.038, s + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.075);
+      o.connect(g).connect(this.master);
+      o.start(s);
+      o.stop(s + 0.09);
+    });
   }
 
   /** Turning the compass ring: a ratchet of brass clicks and a soft metallic ring. */

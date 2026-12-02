@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { EVENTS } from "@/content/events";
-import { LANDMARKS, PATHWAY, REALM_MAP } from "@/content/realm-map";
+import { buildSmoothPathD, LANDMARKS, PATHWAY, PATHWAY_STOPS, REALM_MAP } from "@/content/realm-map";
 import { realmActions, realmCamera, realmStore, useRealm } from "./realm-store";
-import Raven from "@/components/scroll/scene/Raven";
+import TiledRealmLayer, { preloadRealmRegion } from "./TiledRealmLayer";
+import Eagle, { type Flight } from "@/components/scroll/scene/Eagle";
 
 /** The world layer: map image, golden pathway and markers. Moved by the camera controller. */
 export function RealmWorld() {
@@ -19,26 +20,23 @@ export function RealmWorld() {
     };
   }, []);
 
-  // Path in a 1600×1000 space (same aspect as the map) so strokes scale evenly; the camera
-  // sets --stroke so the line keeps a constant on-screen width at any zoom.
-  const d = "M" + PATHWAY.map(([x, y]) => `${(x * 1600).toFixed(1)},${(y * 1000).toFixed(1)}`).join("L");
+  const hover = useRealm((s) => s.hover);
+  const transitionSlug = useRealm((s) => s.transitionSlug);
+  const hoverOffset = hover >= 0 ? Math.max(0, 1 - (PATHWAY_STOPS[hover] ?? 0)) : 1;
+
+  // Smooth cubic Bezier path in a 1792×1000 resolution-independent coordinate space
+  const d = buildSmoothPathD(PATHWAY, 1792, 1000);
   return (
     <div className="realm-world" style={{ backgroundImage: `url(${REALM_MAP.blur})` }}>
-      {load && (
-        // Plain <img> with a width-based srcset: phones get the 3600px map, large screens the 5760px one.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={REALM_MAP.src}
-          srcSet={`${REALM_MAP.srcMobile} 3600w, ${REALM_MAP.src} 5760w`}
-          sizes="(max-width: 1023px) 220vw, 250vw"
-          alt=""
-          decoding="async"
-          className="realm-world-img"
-          draggable={false}
-        />
-      )}
-      <svg className="realm-path" viewBox="0 0 1600 1000" aria-hidden="true">
+      <TiledRealmLayer load={load} />
+      <svg className="realm-path" viewBox="0 0 1792 1000" shapeRendering="geometricPrecision" aria-hidden="true">
         <path d={d} className="realm-path-base" />
+        <path
+          d={d}
+          className={`realm-path-hover ${hover >= 0 || transitionSlug ? "is-visible" : ""}`}
+          pathLength={1}
+          style={{ strokeDashoffset: hoverOffset }}
+        />
         <path d={d} className="realm-path-glow" pathLength={1} />
         <path d={d} className="realm-path-live" pathLength={1} />
       </svg>
@@ -54,37 +52,94 @@ function EventMarker({ index }: { index: number }) {
   const lm = LANDMARKS[ev.landmark];
   const active = useRealm((s) => s.active === index);
   const arrived = useRealm((s) => s.arrived && s.active === index);
-  const hover = useRealm((s) => s.hover === index);
-  const found = useRealm((s) => index < s.discovered);
-  const cls = ["realm-marker", active && "is-active", arrived && "is-arrived", hover && "is-hover", found && "is-found"].filter(Boolean).join(" ");
+  const hoverIdx = useRealm((s) => s.hover);
+  const hoverFromMap = useRealm((s) => s.hoverFromMap);
+  const awakened = useRealm((s) => s.awakened);
+  const discovered = useRealm((s) => s.discovered);
+
+  const hover = hoverIdx === index;
+  const found = index < discovered;
+  const dimmed = hoverIdx >= 0 && hoverIdx !== index && !active;
+
+  const cls = [
+    "realm-marker",
+    awakened && "is-awakened",
+    active && "is-active",
+    arrived && "is-arrived",
+    hover && "is-hover",
+    found && "is-found",
+    dimmed && "is-dimmed",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <button
       type="button"
       className={cls}
-      style={{ left: `${lm.x * 100}%`, top: `${lm.y * 100}%` }}
-      aria-label={`${ev.name} at the ${lm.label}`}
+      style={{
+        left: `${lm.x * 100}%`,
+        top: `${lm.y * 100}%`,
+        transitionDelay: awakened ? `${index * 95}ms` : "0ms",
+        animationDelay: `${(index * 0.7) % 4}s`,
+      }}
+      aria-label={`${ev.name} (${ev.category}) at ${lm.label}`}
       onClick={() => realmActions.goToEvent(index)}
-      onPointerEnter={() => realmStore.set({ hover: index })}
-      onPointerLeave={() => realmStore.set({ hover: -1 })}
+      onDoubleClick={() => realmActions.enterEventDecree(index, ev.slug)}
+      onPointerEnter={() => {
+        preloadRealmRegion(lm.gx, lm.gy);
+        realmStore.set({ hover: index, hoverFromMap: true });
+      }}
+      onPointerLeave={() => realmStore.set({ hover: -1, hoverFromMap: false })}
+      onFocus={() => {
+        preloadRealmRegion(lm.gx, lm.gy);
+        realmStore.set({ hover: index, hoverFromMap: true });
+      }}
+      onBlur={() => realmStore.set({ hover: -1, hoverFromMap: false })}
     >
+      {/* Mechanical antique-gold astrolabe gear ring beneath keep */}
+      <svg className="realm-marker-gear" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.55" strokeDasharray="3 4" />
+        <circle cx="32" cy="32" r="17" fill="none" stroke="currentColor" strokeWidth="0.7" strokeOpacity="0.4" />
+        <path d="M32 4V11M32 53V60M4 32H11M53 32H60" stroke="currentColor" strokeWidth="1" strokeOpacity="0.6" />
+      </svg>
+      <span className="realm-marker-pulse" aria-hidden="true" />
       <span className="realm-marker-glow" aria-hidden="true" />
       <span className="realm-marker-diamond" aria-hidden="true" />
-      <span className="realm-marker-label" aria-hidden="true">
-        <span className="realm-marker-name">{ev.name}</span>
-        <span className="realm-title-rule" />
-        <span className="realm-marker-place">{lm.label}</span>
-      </span>
+
+      {/* Direct medieval parchment tooltip on castle hover */}
+      {hover && hoverFromMap && !arrived && (
+        <span className="realm-marker-tooltip" role="tooltip">
+          <span className="realm-tooltip-name">{ev.name}</span>
+          <span className="realm-tooltip-cat">{ev.category}</span>
+        </span>
+      )}
+
+      {/* Existing arrived/sidebar-highlighted plaque */}
+      {!(hover && hoverFromMap && !arrived) && (
+        <span className="realm-marker-label" aria-hidden="true">
+          <span className="realm-marker-name">{ev.name}</span>
+          <span className="realm-title-rule" />
+          <span className="realm-marker-place">{lm.label}</span>
+        </span>
+      )}
     </button>
   );
 }
 
-/** Screen-space atmosphere above the map: drifting clouds, mist, passing light, birds, dust. */
+const MAP_EAGLES: Flight[] = [
+  { cx: 0.44, cy: 0.36, radius: 0.14, size: 0.022, period: 38, phase: 0.2, haze: 0.22, flapEvery: 4.5, mode: "circle", scope: "realm", shadow: true },
+  { cx: 0.62, cy: 0.44, radius: 0.18, size: 0.019, period: -48, phase: 2.3, haze: 0.28, flapEvery: 5.5, mode: "glide", scope: "realm", shadow: true },
+  { cx: 0.50, cy: 0.68, radius: 0.15, size: 0.020, period: 44, phase: 4.1, haze: 0.25, flapEvery: 5.0, mode: "circle", scope: "realm", shadow: true },
+];
+
+/** Screen-space atmosphere above the map: multi-layer drifting clouds/mist, realistic 3D eagles, passing light. */
 export function AtmosphericEffects() {
   const clouds: [string, React.CSSProperties, string][] = [
-    ["puff-2", { left: "4%", top: "8%", width: "26vw", opacity: 0.55 }, "drift-a"],
-    ["bank-2", { left: "58%", top: "2%", width: "40vw", opacity: 0.45 }, "drift-b"],
-    ["bank-1", { left: "-12%", top: "70%", width: "48vw", opacity: 0.5 }, "drift-b"],
-    ["puff-3", { left: "74%", top: "64%", width: "24vw", opacity: 0.5 }, "drift-a"],
+    ["puff-2", { left: "6%", top: "10%", width: "28vw", opacity: 0.48 }, "drift-a"],
+    ["bank-2", { left: "54%", top: "4%", width: "42vw", opacity: 0.40 }, "drift-b"],
+    ["bank-1", { left: "-10%", top: "68%", width: "46vw", opacity: 0.45 }, "drift-b"],
+    ["puff-3", { left: "70%", top: "62%", width: "26vw", opacity: 0.42 }, "drift-a"],
   ];
   return (
     <div className="realm-atmos" aria-hidden="true">
@@ -97,10 +152,13 @@ export function AtmosphericEffects() {
           </div>
         ))}
       </div>
+      <div className="realm-eagles">
+        <Eagle flight={MAP_EAGLES[0]} />
+        <Eagle flight={MAP_EAGLES[1]} className="lite-hide" />
+        <Eagle flight={MAP_EAGLES[2]} className="lite-hide" />
+      </div>
       <div className="realm-sunpass" />
       <div className="realm-mist" />
-      <Raven className="bird bird-a" />
-      <Raven className="bird bird-b lite-hide" />
       <div className="realm-vignette" />
     </div>
   );

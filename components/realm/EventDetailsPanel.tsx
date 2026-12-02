@@ -49,6 +49,11 @@ export default function EventDetailsPanel() {
 
   if (!ev) return null;
   const place = LANDMARKS[ev.landmark].label;
+  const handleEnterPage = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    realmActions.enterEventDecree(active, ev.slug);
+  };
 
   return (
     <>
@@ -67,7 +72,7 @@ export default function EventDetailsPanel() {
           <a href={ev.registerHref} onClick={register(ev)} className="realm-btn-gold">
             Register Now
           </a>
-          <Link href={`/events/${ev.slug}`} className="realm-btn-line">
+          <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
             Event Page
           </Link>
           <button type="button" className="realm-btn-line" onClick={realmActions.openDetails}>
@@ -113,7 +118,7 @@ export default function EventDetailsPanel() {
               <a href={ev.registerHref} onClick={register(ev)} className="realm-btn-gold">
                 Register Now
               </a>
-              <Link href={`/events/${ev.slug}`} className="realm-btn-line">
+              <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
                 Open Full Event Page &rarr;
               </Link>
             </div>

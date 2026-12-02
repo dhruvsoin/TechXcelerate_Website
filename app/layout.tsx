@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Cinzel_Decorative, Cormorant_Garamond, Geist } from "next/font/google";
+import { Cinzel, Cinzel_Decorative, Cormorant_Garamond, EB_Garamond, Geist, Spectral_SC, UnifrakturCook } from "next/font/google";
 import SmoothScroll from "@/components/scroll/SmoothScroll";
 import Header from "@/components/layout/Header";
 import SoundToggle from "@/components/scroll/SoundToggle";
@@ -18,6 +18,12 @@ const display = Cinzel({
   weight: ["400", "500", "600", "700"],
 });
 
+const spectralSc = Spectral_SC({
+  variable: "--font-spectral-sc",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+});
+
 const serif = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
@@ -25,9 +31,22 @@ const serif = Cormorant_Garamond({
   style: ["normal", "italic"],
 });
 
+const ebGaramond = EB_Garamond({
+  variable: "--font-eb-garamond",
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  style: ["normal", "italic"],
+});
+
 const sans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+const unifraktur = UnifrakturCook({
+  variable: "--font-unifraktur",
+  subsets: ["latin"],
+  weight: "700",
 });
 
 export const metadata: Metadata = {
@@ -43,7 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${decorative.variable} ${display.variable} ${serif.variable} ${sans.variable} antialiased`}
+      className={`${decorative.variable} ${display.variable} ${spectralSc.variable} ${serif.variable} ${ebGaramond.variable} ${unifraktur.variable} ${sans.variable} antialiased`}
     >
       <body className="min-h-full bg-navy-950 text-ivory">
         <a href="#valley" className="skip-link">

@@ -1,33 +1,78 @@
 /**
- * Realm map data — generated with the map image (/public/realm/realm-map.webp, 3600×2250).
- * Coordinates are fractions of the image (0–1). Replace the image and these points together
- * (for example with a real 3D scene's projected positions) without touching the components.
+ * Realm map data — Obsidian & Antique Gold War Table multi-LOD pyramid.
+ * Master original backup: /public/realm/realm-map-original.jpg (1376×768).
+ * Level 1: 1920×1072 (overview / low-memory fallback)
+ * Level 2: 3840×2144 (4K desktop base)
+ * Level 3: 7680×4290 sliced into an 8×5 grid of 960×858 tiles (public/realm/tiles/l3/)
  */
 export const REALM_MAP = {
-  src: "/realm/realm-map.webp", // 5760×3600, large screens
-  srcMobile: "/realm/realm-map-m.webp", // 3600×2250, phones and tablets
-  width: 5760,
-  height: 3600,
-  blur: "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAQBACdASogABQAPu1oq04ppiQiMAgBMB2JTGfKEeJD9JfueOLTu19QgAD+61mHOo7SieFXnZb2U/6DW0sfOfLlPex+cUFN6DUIQC50wAp945Evbsua1zMel8ptttqyUiC5oLYDTHrmcjAAAAA=",
+  srcOriginal: "/realm/realm-map-original.jpg",
+  src: "/realm/realm-map-l2.webp",
+  srcLow: "/realm/realm-map-l1.webp",
+  width: 7680,
+  height: 4290,
+  levels: {
+    l1: { src: "/realm/realm-map-l1.webp", width: 1920, height: 1072 },
+    l2: { src: "/realm/realm-map-l2.webp", width: 3840, height: 2144 },
+    l3: {
+      cols: 8,
+      rows: 5,
+      tileW: 960,
+      tileH: 858,
+      width: 7680,
+      height: 4290,
+      tileUrl: (col: number, row: number) => `/realm/tiles/l3/c${col}_r${row}.webp`,
+    },
+  },
+  /** Maximum usable zoom before source upscaling loses geological/architectural clarity. */
+  maxUsableZoom: { desktop: 2.8, mobile: 2.2 },
+  blur: "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAADQBACdASogABIAPp1Em0klpCKhMBgIALATiWUAvdARUwlkZmjyoSZsIKj81seOQAD+73pCAccOiI/T1zLm7fDN3r3mRBCdp862CLJnXslZ2zo5WUH3MyxkyvRIZR+CrqPrDWPYruc5Phc8ttROYIWClWM/2g2CF/C7VZebFpEAAA==",
 } as const;
 
 export type LandmarkKey = "citadel" | "observatory" | "workshop" | "castle" | "palace" | "exhibition" | "lighthouse" | "garden" | "village" | "library";
 
 /** Marker point (top of the landmark) and ground point (camera target) for each landmark. */
 export const LANDMARKS: Record<LandmarkKey, { x: number; y: number; gx: number; gy: number; label: string }> = {
-  citadel: { x: 0.1965, y: 0.6417, gx: 0.199, gy: 0.6534, label: "University Citadel" },
-  observatory: { x: 0.251, y: 0.4823, gx: 0.2529, gy: 0.4944, label: "Astronomical Observatory" },
-  workshop: { x: 0.378, y: 0.5813, gx: 0.379, gy: 0.5931, label: "Mechanical Workshop" },
-  castle: { x: 0.4547, y: 0.3166, gx: 0.4551, gy: 0.3295, label: "Mountain Castle" },
-  palace: { x: 0.5944, y: 0.4981, gx: 0.5936, gy: 0.5102, label: "Marble Palace" },
-  exhibition: { x: 0.7137, y: 0.4323, gx: 0.7121, gy: 0.4445, label: "Grand Exhibition Hall" },
-  lighthouse: { x: 0.8875, y: 0.6076, gx: 0.8843, gy: 0.6196, label: "Coastal Lighthouse" },
-  garden: { x: 0.7047, y: 0.6543, gx: 0.703, gy: 0.6658, label: "Royal Garden" },
-  village: { x: 0.4692, y: 0.7733, gx: 0.4695, gy: 0.7844, label: "Riverside Village" },
-  library: { x: 0.3104, y: 0.7097, gx: 0.312, gy: 0.7211, label: "Ancient Library" },
+  citadel: { x: 0.205, y: 0.148, gx: 0.205, gy: 0.158, label: "University Citadel" },
+  observatory: { x: 0.210, y: 0.415, gx: 0.210, gy: 0.425, label: "Astronomical Observatory" },
+  workshop: { x: 0.303, y: 0.500, gx: 0.303, gy: 0.510, label: "Mechanical Workshop" },
+  castle: { x: 0.448, y: 0.446, gx: 0.448, gy: 0.456, label: "Mountain Castle" },
+  palace: { x: 0.627, y: 0.416, gx: 0.627, gy: 0.426, label: "Marble Palace" },
+  exhibition: { x: 0.802, y: 0.334, gx: 0.802, gy: 0.344, label: "Grand Exhibition Hall" },
+  lighthouse: { x: 0.878, y: 0.452, gx: 0.878, gy: 0.462, label: "Coastal Lighthouse" },
+  garden: { x: 0.820, y: 0.652, gx: 0.820, gy: 0.662, label: "Royal Garden" },
+  village: { x: 0.352, y: 0.665, gx: 0.352, gy: 0.675, label: "Riverside Village" },
+  library: { x: 0.184, y: 0.592, gx: 0.184, gy: 0.602, label: "Ancient Library" },
 };
 
 /** The golden pathway through all ten landmarks, in event order. */
-export const PATHWAY: readonly [number, number][] = [[0.2014,  0.6645],  [0.2026,  0.6602],  [0.1992,  0.6331],  [0.2032,  0.6392],  [0.2066,  0.6418],  [0.2081,  0.6341],  [0.2096,  0.6258],  [0.2111,  0.6168],  [0.2129,  0.6078],  [0.2148,  0.5994],  [0.2169,  0.5916],  [0.219,  0.583],  [0.2211,  0.5739],  [0.2232,  0.5648],  [0.2254,  0.556],  [0.2278,  0.5475],  [0.2302,  0.5394],  [0.2327,  0.5318],  [0.2353,  0.5248],  [0.2377,  0.5163],  [0.2404,  0.5098],  [0.2434,  0.5049],  [0.2458,  0.4963],  [0.2483,  0.4885],  [0.2514,  0.4844],  [0.2552,  0.4849],  [0.2609,  0.4964],  [0.2651,  0.4983],  [0.2695,  0.5013],  [0.2741,  0.5046],  [0.2789,  0.5083],  [0.2839,  0.5132],  [0.2892,  0.5194],  [0.2947,  0.5263],  [0.3004,  0.5341],  [0.3062,  0.5417],  [0.3119,  0.5479],  [0.3177,  0.5545],  [0.3236,  0.561],  [0.3296,  0.5678],  [0.3356,  0.5746],  [0.3415,  0.5806],  [0.3474,  0.5856],  [0.3531,  0.5898],  [0.3587,  0.5931],  [0.3642,  0.5953],  [0.3694,  0.596],  [0.3743,  0.5955],  [0.379,  0.5934],  [0.383,  0.5846],  [0.3876,  0.5841],  [0.3915,  0.5771],  [0.3952,  0.5687],  [0.3986,  0.5587],  [0.4019,  0.5481],  [0.4052,  0.538],  [0.4081,  0.5256],  [0.4111,  0.5139],  [0.4138,  0.5],  [0.4165,  0.4882],  [0.4192,  0.4753],  [0.4219,  0.463],  [0.4245,  0.4515],  [0.4272,  0.4395],  [0.4299,  0.4279],  [0.4326,  0.4168],  [0.4355,  0.4065],  [0.4384,  0.3966],  [0.4414,  0.384],  [0.4442,  0.3604],  [0.4477,  0.3556],  [0.4513,  0.3433],  [0.4548,  0.321],  [0.4597,  0.3404],  [0.4645,  0.3551],  [0.4692,  0.3571],  [0.4742,  0.367],  [0.4794,  0.3802],  [0.4847,  0.3869],  [0.4901,  0.3931],  [0.4956,  0.3995],  [0.5013,  0.4072],  [0.5072,  0.4161],  [0.5131,  0.4252],  [0.5192,  0.4325],  [0.5254,  0.4412],  [0.5317,  0.45],  [0.5379,  0.4597],  [0.5443,  0.4678],  [0.5507,  0.4762],  [0.5571,  0.4834],  [0.5634,  0.4908],  [0.5696,  0.4972],  [0.5758,  0.503],  [0.5822,  0.5006],  [0.5882,  0.5036],  [0.594,  0.5038],  [0.5994,  0.5081],  [0.6048,  0.5081],  [0.6101,  0.5073],  [0.6148,  0.5121],  [0.6199,  0.5095],  [0.6249,  0.5061],  [0.6298,  0.5021],  [0.6346,  0.4977],  [0.6393,  0.4929],  [0.644,  0.488],  [0.6486,  0.4832],  [0.6532,  0.4781],  [0.6578,  0.4735],  [0.6623,  0.4688],  [0.6668,  0.4649],  [0.6714,  0.461],  [0.6761,  0.4567],  [0.6811,  0.4509],  [0.686,  0.4477],  [0.6921,  0.4354],  [0.6968,  0.4371],  [0.702,  0.4363],  [0.7075,  0.4361],  [0.7135,  0.4341],  [0.7189,  0.4414],  [0.7244,  0.4525],  [0.7316,  0.4574],  [0.7393,  0.4626],  [0.7479,  0.4658],  [0.7564,  0.4727],  [0.7653,  0.4796],  [0.7745,  0.4868],  [0.7836,  0.4959],  [0.7927,  0.5062],  [0.8005,  0.5234],  [0.8089,  0.5366],  [0.8179,  0.5466],  [0.8264,  0.5574],  [0.8365,  0.5596],  [0.8444,  0.5702],  [0.8519,  0.5798],  [0.8587,  0.5893],  [0.865,  0.5974],  [0.8705,  0.6051],  [0.8746,  0.6138],  [0.8775,  0.6224],  [0.8796,  0.6288],  [0.887,  0.6095],  [0.88,  0.6386],  [0.8785,  0.6423],  [0.876,  0.6453],  [0.8723,  0.6481],  [0.8681,  0.6489],  [0.863,  0.6497],  [0.8571,  0.6502],  [0.8503,  0.6508],  [0.8428,  0.6515],  [0.8347,  0.6519],  [0.8261,  0.6525],  [0.8175,  0.6516],  [0.8086,  0.6496],  [0.7996,  0.6473],  [0.79,  0.6468],  [0.7801,  0.6469],  [0.77,  0.6478],  [0.7599,  0.649],  [0.7498,  0.6515],  [0.7399,  0.6536],  [0.7301,  0.6565],  [0.7209,  0.6579],  [0.7121,  0.6598],  [0.7039,  0.66],  [0.6951,  0.6655],  [0.6863,  0.6692],  [0.6773,  0.6735],  [0.6677,  0.6814],  [0.6581,  0.6879],  [0.6485,  0.6934],  [0.6387,  0.6992],  [0.6287,  0.7052],  [0.6187,  0.7107],  [0.6085,  0.7163],  [0.5982,  0.7224],  [0.5878,  0.7294],  [0.5774,  0.7346],  [0.5671,  0.7393],  [0.5567,  0.745],  [0.5463,  0.7516],  [0.536,  0.7572],  [0.5258,  0.7624],  [0.5158,  0.7675],  [0.506,  0.7729],  [0.4964,  0.7773],  [0.4871,  0.7805],  [0.4781,  0.7829],  [0.4694,  0.7806],  [0.461,  0.7858],  [0.4526,  0.7857],  [0.444,  0.7813],  [0.4359,  0.7839],  [0.4277,  0.7823],  [0.4196,  0.7802],  [0.4117,  0.7783],  [0.4037,  0.7737],  [0.3961,  0.7707],  [0.3886,  0.767],  [0.3814,  0.7636],  [0.3744,  0.7601],  [0.3677,  0.7566],  [0.3612,  0.7527],  [0.355,  0.7494],  [0.349,  0.746],  [0.3434,  0.743],  [0.338,  0.7393],  [0.3329,  0.7358],  [0.3281,  0.7328],  [0.3237,  0.7301],  [0.3196,  0.7277],  [0.315,  0.7197],  [0.3115,  0.7173]];
+export const PATHWAY: readonly [number, number][] = [
+  [0.205, 0.148], [0.218, 0.220], [0.232, 0.285], [0.220, 0.352], [0.210, 0.415],
+  [0.242, 0.432], [0.275, 0.448], [0.294, 0.478], [0.303, 0.500],
+  [0.326, 0.512], [0.348, 0.476], [0.382, 0.456], [0.415, 0.464], [0.448, 0.446],
+  [0.486, 0.416], [0.528, 0.400], [0.576, 0.422], [0.627, 0.416],
+  [0.676, 0.392], [0.722, 0.356], [0.765, 0.342], [0.802, 0.334],
+  [0.824, 0.382], [0.848, 0.422], [0.878, 0.452],
+  [0.856, 0.478], [0.834, 0.535], [0.826, 0.595], [0.820, 0.652],
+  [0.770, 0.682], [0.715, 0.722], [0.640, 0.738], [0.570, 0.708], [0.515, 0.678], [0.450, 0.665], [0.395, 0.648], [0.352, 0.665],
+  [0.312, 0.672], [0.275, 0.658], [0.252, 0.620], [0.218, 0.602], [0.184, 0.592],
+];
+
 /** Fraction of the pathway length at which each landmark (in event order) is reached. */
-export const PATHWAY_STOPS: readonly number[] = [0.0,  0.0844,  0.1754,  0.2916,  0.4062,  0.4889,  0.6262,  0.7473,  0.8982,  1.0];
+export const PATHWAY_STOPS: readonly number[] = [0.0, 0.0932, 0.1573, 0.2507, 0.3606, 0.4686, 0.5291, 0.6073, 0.8936, 1.0];
+
+/** Convert normalized pathway waypoints into a smooth cubic Bezier SVG path so deep zoom curves stay crisp. */
+export function buildSmoothPathD(pts: readonly [number, number][], w: number, h: number): string {
+  if (pts.length < 2) return "";
+  const sx = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))][0] * w;
+  const sy = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))][1] * h;
+  let d = `M${sx(0).toFixed(1)},${sy(0).toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const c1x = sx(i) + (sx(i + 1) - sx(i - 1)) / 6;
+    const c1y = sy(i) + (sy(i + 1) - sy(i - 1)) / 6;
+    const c2x = sx(i + 1) - (sx(i + 2) - sx(i)) / 6;
+    const c2y = sy(i + 1) - (sy(i + 2) - sy(i)) / 6;
+    d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${sx(i + 1).toFixed(1)},${sy(i + 1).toFixed(1)}`;
+  }
+  return d;
+}

@@ -1,42 +1,38 @@
 import type { EventConfig } from "@/types/event";
+import { DecreeSectionHeader, toRoman } from "./DecreePrimitives";
 
-export default function EventGuidelines({ event }: { event: EventConfig }) {
-  const rules = event.generalGuidelines || [];
-
+export function EventGuidelines({ event }: { event: EventConfig }) {
   return (
-    <section id="guidelines" className="py-16 border-t border-gold/15 bg-navy-900/40">
-      <div className="mx-auto max-w-6xl px-6 sm:px-10">
-        <div className="mb-10">
-          <p className="label text-gold/80 mb-2">Section III</p>
-          <h2 className="font-display text-3xl sm:text-4xl text-ivory font-semibold">
-            Rules &amp; Regulations
-          </h2>
-          <p className="mt-2 font-serif text-lg italic text-cream/75">
-            Official guidelines enforced throughout the competition by presiding event heads.
+    <section>
+      <DecreeSectionHeader
+        eyebrow="Laws of the Tournament"
+        title="Rules & Regulations"
+      />
+
+      {event.generalGuidelines.length === 0 ? (
+        <div className="border-l-2 border-[#98702D]/65 pl-5 py-2">
+          <p className="decree-quote-ink">
+            The articles governing fair competition, conduct, and equipment are
+            being transcribed and will be proclaimed before opening convocation.
           </p>
         </div>
-
-        <div className="rounded-lg border border-gold/25 bg-navy-950/80 p-6 sm:p-8 backdrop-blur-sm relative overflow-hidden">
-          <span className="realm-corners" aria-hidden="true" />
-
-          {rules.length === 0 ? (
-            <p className="font-serif text-base italic realm-tba text-center">
-              Official competition guidelines are currently TBA.
-            </p>
-          ) : (
-            <ul className="space-y-3 font-sans text-sm sm:text-base text-cream/90">
-              {rules.map((rule, idx) => (
-                <li key={idx} className="flex items-start gap-3">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-gold/40 text-[0.65rem] font-mono text-gold-bright mt-0.5">
-                    {idx + 1}
-                  </span>
-                  <span className="leading-relaxed">{rule}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+      ) : (
+        <ol className="space-y-3.5">
+          {event.generalGuidelines.map((rule, i) => (
+            <li
+              key={i}
+              className="flex items-baseline gap-4 border-b decree-ink-rule pb-3.5 last:border-b-0 last:pb-0"
+            >
+              <span className="font-[family-name:var(--font-cinzel)] text-sm font-bold text-[#98702D] shrink-0 min-w-[2.2rem]">
+                {toRoman(i + 1)}.
+              </span>
+              <span className="decree-body-ink">
+                {rule}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

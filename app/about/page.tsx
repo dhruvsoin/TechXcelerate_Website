@@ -230,7 +230,7 @@ export default function AboutPage() {
               Explore all ten official competitions, inspect round guidelines, and prepare your team for {site.dates}.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link href="/#great-hall" className="realm-btn-gold px-8 py-3.5 text-xs uppercase tracking-widest font-display text-navy-950 font-semibold">
+              <Link href="/#realm-map" className="realm-btn-gold px-8 py-3.5 text-xs uppercase tracking-widest font-display text-navy-950 font-semibold">
                 Explore Competitions
               </Link>
               <Link href="/schedule" className="realm-btn-line px-8 py-3.5 text-xs uppercase tracking-widest font-display text-ivory/90">

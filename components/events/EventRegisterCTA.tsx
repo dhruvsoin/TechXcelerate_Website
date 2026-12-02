@@ -1,38 +1,42 @@
 "use client";
 
 import type { EventConfig } from "@/types/event";
+import { RoyalCrest, WaxSealButton } from "./DecreePrimitives";
 
-export default function EventRegisterCTA({ event, onRegister }: { event: EventConfig; onRegister: () => void }) {
+export function EventRegisterCTA({
+  event,
+  onRegister,
+}: {
+  event: EventConfig;
+  onRegister: () => void;
+}) {
   return (
-    <section className="py-20 border-t border-gold/20 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950 text-center relative overflow-hidden">
-      {/* Decorative center ring */}
-      <div
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-96 rounded-full border border-gold/10 opacity-40 blur-sm"
-        aria-hidden="true"
-      />
+    <section
+      data-decree="footer-cta"
+      className="py-6 sm:py-8 text-center"
+    >
+      <RoyalCrest className="mb-3 opacity-85 scale-90" />
 
-      <div className="relative mx-auto max-w-4xl px-6">
-        <p className="label text-gold-bright mb-3">Claim Your Place in the Realm</p>
+      <p className="decree-kicker text-[0.7rem] font-semibold mb-2">
+        By Royal Summons
+      </p>
 
-        <h2 className="font-display text-3xl sm:text-5xl font-semibold text-ivory">
-          Ready to Compete in {event.name}?
-        </h2>
+      <h2 className="decree-heading-ink mb-3">
+        Answer the Call to Compete
+      </h2>
 
-        <p className="mt-4 font-serif text-lg sm:text-xl italic text-cream/80 max-w-2xl mx-auto">
-          {event.status === "pending"
-            ? `Additional official specifications for ${event.name} will be published soon. Team participation: ${event.teamSize.text}.`
-            : `Participation format: ${event.teamSize.text}. ${event.fee}.`}
-        </p>
+      <p className="decree-body-ink max-w-xl mx-auto mb-7">
+        <strong>{event.teamSize.text}</strong> &middot;{" "}
+        <strong className="text-[#651E24]">{event.fee}</strong>
+        {event.status === "pending"
+          ? " · Further articles & schedule to be proclaimed soon."
+          : ""}
+      </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={onRegister}
-            className="realm-btn-gold px-10 py-4 text-xs uppercase tracking-widest font-display font-semibold transition-all text-navy-950 shadow-xl shadow-gold/10 hover:shadow-gold/25 cursor-pointer"
-          >
-            Register For This Event
-          </button>
-        </div>
+      <div className="flex justify-center">
+        <WaxSealButton size="lg" onClick={onRegister}>
+          Register for {event.name}
+        </WaxSealButton>
       </div>
     </section>
   );
