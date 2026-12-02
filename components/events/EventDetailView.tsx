@@ -25,15 +25,7 @@ export function EventDetailView({ event }: { event: EventConfig }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const handleRegister = () => {
-    try {
-      sessionStorage.setItem("txc:preselect-event", event.slug);
-    } catch {
-      // sessionStorage may be blocked in strict privacy modes
-    }
-    window.dispatchEvent(
-      new CustomEvent("txc:register", { detail: { event: event.slug } }),
-    );
-    router.push("/#throne-room");
+    router.push(`/register?event=${event.slug}`);
   };
 
   useEffect(() => {

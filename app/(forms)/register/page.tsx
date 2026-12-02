@@ -1,7 +1,17 @@
 import { Suspense } from 'react';
 import { RegistrationForm } from '@/components/forms/RegistrationForm';
+import { eventIdFromWebsite } from '@/config/events';
 
-export default function RegisterPage() {
+type Search = Promise<{ [key: string]: string | string[] | undefined }>;
+
+/** Chooses the event named in the address, for example /register?event=ctf */
+async function FormForEvent({ searchParams }: { searchParams: Search }) {
+  const { event } = await searchParams;
+  const id = typeof event === 'string' ? eventIdFromWebsite(event) : undefined;
+  return <RegistrationForm key={id} defaultEventId={id} />;
+}
+
+export default function RegisterPage({ searchParams }: { searchParams: Search }) {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 text-ivory">
       <h1 className="font-display text-3xl text-gold-bright">Event Registration</h1>
@@ -10,7 +20,7 @@ export default function RegisterPage() {
       </p>
       <div className="mt-8">
         <Suspense fallback={<div className="text-sm text-cream/70">Loading registration form...</div>}>
-          <RegistrationForm />
+          <FormForEvent searchParams={searchParams} />
         </Suspense>
       </div>
     </main>

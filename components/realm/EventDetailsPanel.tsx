@@ -2,31 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { EVENTS, isTBA, type RealmEvent } from "@/content/events";
+import { EVENTS, isTBA } from "@/content/events";
 import { LANDMARKS } from "@/content/realm-map";
-import { useScroll } from "@/components/scroll/SmoothScroll";
 import { realmActions, useRealm } from "./realm-store";
 import { playSfx } from "@/components/sound/realm-audio";
-
-/**
- * Registration uses the site's existing registration section. The chosen event is passed
- * along so the registration form (FR-04) can preselect it:
- *  - sessionStorage "txc:preselect-event" = event id
- *  - window event "txc:register" with detail { eventId }
- */
-function useRegister() {
-  const { scrollTo } = useScroll();
-  return (ev: RealmEvent) => (e: React.MouseEvent) => {
-    e.preventDefault();
-    playSfx("seal");
-    try {
-      sessionStorage.setItem("txc:preselect-event", ev.id);
-    } catch {}
-    window.dispatchEvent(new CustomEvent("txc:register", { detail: { eventId: ev.id } }));
-    realmActions.closeDetails();
-    scrollTo(ev.registerHref);
-  };
-}
 
 const Value = ({ v }: { v: string }) => (isTBA(v) ? <span className="realm-tba">{v}</span> : <>{v}</>);
 
@@ -35,7 +14,11 @@ export default function EventDetailsPanel() {
   const active = useRealm((s) => s.active);
   const arrived = useRealm((s) => s.arrived);
   const open = useRealm((s) => s.detailsOpen);
-  const register = useRegister();
+  // Each Register Now link opens the registration form with this event already chosen.
+  const onRegister = () => {
+    playSfx("seal");
+    realmActions.closeDetails();
+  };
   const dialogRef = useRef<HTMLDivElement>(null);
   const ev = active >= 0 ? EVENTS[active] : null;
 
@@ -69,7 +52,7 @@ export default function EventDetailsPanel() {
           <div><dt>Team</dt><dd><Value v={ev.teamSize} /></dd></div>
         </dl>
         <div className="realm-card-actions">
-          <a href={ev.registerHref} onClick={register(ev)} className="realm-btn-gold">
+          <a href={ev.registerHref} onClick={onRegister} className="realm-btn-gold">
             Register Now
           </a>
           <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
@@ -115,7 +98,7 @@ export default function EventDetailsPanel() {
               <p className="realm-details-desc"><span className="realm-tba">To be announced</span></p>
             )}
             <div className="realm-card-actions">
-              <a href={ev.registerHref} onClick={register(ev)} className="realm-btn-gold">
+              <a href={ev.registerHref} onClick={onRegister} className="realm-btn-gold">
                 Register Now
               </a>
               <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
