@@ -72,3 +72,20 @@ export type Query = {
   status: string; // see status.ts
 };
 
+/** An uploaded file kept in private storage. */
+export type PrivateFile = {
+  saved: boolean; // the record names a file
+  url: string | null; // a short-lived link to it, or null if one could not be made
+};
+
+/** Answers shown only on the details view: course information and payment (read only). */
+export type RegistrationExtras = {
+  registerNumber: string;
+  course: string;
+  semesterSection: string;
+  feeInr: number; // the total for the whole team; 0 means free
+  paymentSplit: string; // "free", "combined" or "per_member"
+  transactionId: string; // the team lead's payment reference, "" if none
+  screenshot: PrivateFile;
+  members: Record<string, { registerNumber: string; course: string; transactionId: string; screenshot: PrivateFile }>; // by member ID
+};

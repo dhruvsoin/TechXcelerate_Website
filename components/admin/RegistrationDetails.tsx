@@ -2,7 +2,12 @@
 // This runs on the server. The page that shows it must call requireAdmin() first.
 
 import { setVerificationStatusAction } from "@/app/admin/(dashboard)/status-actions";
-import { getStudentIdProofUrl, listAccommodationRequests, listEvents } from "./data/sample-data";
+import {
+  getRegistrationExtras,
+  getStudentIdProofUrl,
+  listAccommodationRequests,
+  listEvents,
+} from "./data/sample-data";
 import { DataTable } from "./DataTable";
 import { DetailList } from "./DetailList";
 import { formatDate, formatDateTime, shortId } from "./format";
@@ -10,7 +15,29 @@ import { verificationStatuses } from "./status";
 import { StatusCell } from "./StatusCell";
 import { StatusLabel } from "./StatusLabel";
 import { styles } from "./styles";
-import type { Registration } from "./types";
+import type { PrivateFile, Registration } from "./types";
+
+const splitWords: Record<string, string> = {
+  free: "No payment needed",
+  combined: "One payment for the whole team",
+  per_member: "Each member paid separately",
+};
+
+function Screenshot({ file, who }: { file: PrivateFile | undefined; who: string }) {
+  if (!file?.saved) return "None uploaded";
+  if (!file.url) return "A file is named, but it could not be opened. Check this payment by hand.";
+  return (
+    <a
+      href={file.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={styles.link}
+      aria-label={`Open payment screenshot of ${who}`}
+    >
+      Open screenshot
+    </a>
+  );
+}
 
 export async function RegistrationDetails({ registration }: { registration: Registration }) {
   const events = await listEvents();
@@ -18,6 +45,8 @@ export async function RegistrationDetails({ registration }: { registration: Regi
   const stays = await listAccommodationRequests(registration.code);
   const isInternational = registration.category === "international";
   const proofUrl = isInternational ? await getStudentIdProofUrl(registration.studentIdProofPath) : null;
+  const extras = await getRegistrationExtras(registration.id);
+  const paidSeparately = extras?.paymentSplit === "per_member";
 
   return (
     <div className="flex flex-col gap-4">
@@ -31,8 +60,9 @@ export async function RegistrationDetails({ registration }: { registration: Regi
           ["College", registration.college],
           ["Category", isInternational ? "International (free entry)" : "National"],
           ["Country of study", registration.country],
-          // PRD FR-10 asks for this and "Special requests", but the database has no columns yet.
-          ["Course and year", "Not collected yet"],
+          ["Register number", extras?.registerNumber],
+          ["Course", extras?.course],
+          ["Semester and section", extras?.semesterSection],
           ["Event", event?.name ?? registration.eventId],
           ["Team name", registration.teamName],
           ["Team size", registration.teamSize],
@@ -42,9 +72,36 @@ export async function RegistrationDetails({ registration }: { registration: Regi
               {registration.hasAccommodation ? "Yes" : "No"}
             </StatusLabel>,
           ],
+          // PRD FR-10 asks for this, but the database has no column for it yet.
           ["Special requests", "Not collected yet"],
         ]}
       />
+
+      {extras && (
+        <section aria-label="Payment" className="flex flex-col gap-2">
+          <h3 className={styles.heading}>Payment</h3>
+          {extras.feeInr === 0 ? (
+            <p>Free registration: no payment needed.</p>
+          ) : (
+            <>
+              <p className={styles.subtle}>
+                Sent in by the participant and not verified. Check it against the bank or UPI statement.
+              </p>
+              <DetailList
+                items={[
+                  ["Total fee", `₹${extras.feeInr.toLocaleString("en-IN")}`],
+                  ["How it was paid", splitWords[extras.paymentSplit] ?? extras.paymentSplit],
+                  [paidSeparately ? "Team lead's transaction ID" : "Transaction ID", extras.transactionId],
+                  [
+                    paidSeparately ? "Team lead's screenshot" : "Payment screenshot",
+                    <Screenshot key="shot" file={extras.screenshot} who={registration.leadName} />,
+                  ],
+                ]}
+              />
+            </>
+          )}
+        </section>
+      )}
 
       {isInternational && (
         <section aria-label="Student ID check" className="flex flex-col gap-2">
@@ -74,11 +131,31 @@ export async function RegistrationDetails({ registration }: { registration: Regi
         label="Team members"
         toolbar={<h3 className={styles.heading}>Other team members</h3>}
         emptyMessage="No other team members."
-        headers={["Name", "Email", "Phone"]}
-        rows={registration.members.map((member) => ({
-          key: member.id,
-          cells: [member.name, member.email, member.phone],
-        }))}
+        headers={[
+          "Name",
+          "Email",
+          "Phone",
+          "Register number",
+          "Course",
+          ...(paidSeparately ? ["Transaction ID", "Screenshot"] : []),
+        ]}
+        rows={registration.members.map((member) => {
+          const more = extras?.members[member.id];
+          const payment = paidSeparately
+            ? [more?.transactionId || "None", <Screenshot key="shot" file={more?.screenshot} who={member.name} />]
+            : [];
+          return {
+            key: member.id,
+            cells: [
+              member.name,
+              member.email,
+              member.phone,
+              more?.registerNumber || "None",
+              more?.course || "None",
+              ...payment,
+            ],
+          };
+        })}
       />
 
       <DataTable
