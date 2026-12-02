@@ -5,11 +5,16 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/components/admin/auth/session";
-import { setAccommodationStatus, setQueryStatus } from "@/components/admin/data/sample-data";
+import {
+  setAccommodationStatus,
+  setQueryStatus,
+  setVerificationStatus,
+} from "@/components/admin/data/sample-data";
 import {
   accommodationStatuses,
   allowedStatus,
   queryStatuses,
+  verificationStatuses,
   type StatusWords,
 } from "@/components/admin/status";
 import type { ActionResult } from "@/components/admin/types";
@@ -42,4 +47,9 @@ export async function setAccommodationStatusAction(formData: FormData): Promise<
 export async function setQueryStatusAction(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
   return changeStatus(formData, queryStatuses, setQueryStatus);
+}
+
+export async function setVerificationStatusAction(formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  return changeStatus(formData, verificationStatuses, setVerificationStatus);
 }

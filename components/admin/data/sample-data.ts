@@ -22,7 +22,12 @@ import type {
   RegistrationFilters,
   Role,
 } from "../types";
-import { type AccommodationStatus, type QueryStatus, unresolvedQueryStatuses } from "../status";
+import {
+  type AccommodationStatus,
+  type QueryStatus,
+  type VerificationStatus,
+  unresolvedQueryStatuses,
+} from "../status";
 import { cleanEmail, cleanId, cleanSearch } from "../validate";
 import { checkRead, getDatabase, readAll, readCount, writeFailure } from "./supabase-admin";
 
@@ -186,7 +191,7 @@ export async function getSummary() {
 // ---------- Registrations (real database: "registrations" and "team_members") ----------
 
 const REGISTRATION_COLUMNS =
-  "id, registration_code, created_at, event_id, team_name, lead_name, lead_email, lead_phone, college_name, team_size";
+  "id, registration_code, created_at, event_id, team_name, lead_name, lead_email, lead_phone, college_name, team_size, participant_category, country, verification_status, student_id_proof_path";
 const WITH_MEMBERS = `${REGISTRATION_COLUMNS}, team_members(id, full_name, email, phone)`;
 
 type RegistrationRow = {
@@ -200,6 +205,10 @@ type RegistrationRow = {
   lead_phone: string;
   college_name: string;
   team_size: number;
+  participant_category: string;
+  country: string;
+  verification_status: string;
+  student_id_proof_path: string | null;
   team_members?: { id: string; full_name: string; email: string; phone: string }[];
 };
 
@@ -216,6 +225,10 @@ function toRegistration(row: RegistrationRow, withStay: Set<string>): Registrati
     college: row.college_name,
     teamSize: row.team_size,
     hasAccommodation: withStay.has(row.registration_code),
+    category: row.participant_category === "international" ? "international" : "national",
+    country: row.country,
+    verificationStatus: row.verification_status,
+    studentIdProofPath: row.student_id_proof_path ?? "",
     members: (row.team_members ?? []).map((member) => ({
       id: member.id,
       name: member.full_name,
@@ -372,6 +385,32 @@ export async function setAccommodationStatus(id: string, status: AccommodationSt
 
 export async function setQueryStatus(id: string, status: QueryStatus): Promise<ActionResult> {
   return updateStatus("queries", id, status);
+}
+
+/** Approve or reject an International student ID. National registrations are never changed. */
+export async function setVerificationStatus(id: string, status: VerificationStatus): Promise<ActionResult> {
+  const { data, error } = await getDatabase()
+    .from("registrations")
+    .update({ verification_status: status })
+    .eq("id", id)
+    .eq("participant_category", "international")
+    .select("id");
+  if (error) return writeFailure(error, "changing a student ID check");
+  if (!data?.length) return { ok: false, message: "That international registration was not found. Reload the page." };
+  return { ok: true, message: "" };
+}
+
+/** A private link to an uploaded student ID that stops working after 10 minutes. */
+export async function getStudentIdProofUrl(path: string): Promise<string | null> {
+  if (!path) return null;
+  const { data, error } = await getDatabase()
+    .storage.from("student-id-proofs")
+    .createSignedUrl(path, 600);
+  if (error || !data?.signedUrl) {
+    console.error("Could not create a link to a student ID:", error?.message ?? "no link returned");
+    return null;
+  }
+  return data.signedUrl;
 }
 
 // ---------- Queries (real database: "queries") ----------

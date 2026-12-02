@@ -33,6 +33,8 @@ interface SingleRegistrationOutcome {
   registrationCode?: string;
   alreadyRegistered?: boolean;
   feeAmountInr?: number;
+  /** True for International registrations: the organisers still have to check the student ID. */
+  pendingVerification?: boolean;
   message?: string;
   error?: string;
 }
@@ -66,7 +68,8 @@ async function processSingleRegistration(
   const teamSize = 1 + data.members.length;
   const feeAmountInr = calculateRegistrationFeeInr(event, data.participantCategory, teamSize);
   const paymentMode = feeAmountInr === 0 ? 'free' : 'upi_screenshot';
-  const paymentSplit = data.participantCategory === 'international' ? 'free' : data.paymentSplit;
+  const isInternational = data.participantCategory === 'international';
+  const paymentSplit = isInternational ? 'free' : data.paymentSplit;
 
   const { data: rpcData, error: rpcError } = await supabase.rpc('register_team', {
     p_event_id: event.id,
@@ -95,6 +98,7 @@ async function processSingleRegistration(
     p_transaction_id: feeAmountInr === 0 ? null : data.transactionId || null,
     p_payment_screenshot_path: feeAmountInr === 0 ? null : data.paymentScreenshotPath || null,
     p_rule_acknowledged: data.ruleAcknowledged,
+    p_student_id_proof_path: isInternational ? data.studentIdProofPath : null,
   });
 
   if (rpcError) {
@@ -106,6 +110,15 @@ async function processSingleRegistration(
         eventId: event.id,
         eventName: event.name,
         error: `The email ${data.leadEmail} is already registered for ${event.name}.`,
+      };
+    }
+    if (msg.includes('STUDENT_ID_REQUIRED')) {
+      return {
+        ok: false,
+        status: 400,
+        eventId: event.id,
+        eventName: event.name,
+        error: 'Upload your student ID card to register as an International student.',
       };
     }
     if (msg.includes('TEAM_SIZE_INVALID') || msg.includes('TEAM_SIZE_MISMATCH')) {
@@ -149,6 +162,7 @@ async function processSingleRegistration(
       registrationCode: row.registration_code,
       alreadyRegistered: true,
       feeAmountInr,
+      pendingVerification: isInternational,
       message: `Already registered for ${event.name}. ID: ${row.registration_code}.`,
     };
   }
@@ -197,7 +211,10 @@ async function processSingleRegistration(
     registrationCode: row.registration_code,
     alreadyRegistered: false,
     feeAmountInr,
-    message: `Registration confirmed for ${event.name}. Your registration ID is ${row.registration_code}.`,
+    pendingVerification: isInternational,
+    message: isInternational
+      ? `Registration received for ${event.name}. Your registration ID is ${row.registration_code}. The organisers will check your student ID; your place is confirmed once it is approved.`
+      : `Registration confirmed for ${event.name}. Your registration ID is ${row.registration_code}.`,
   };
 }
 
@@ -349,6 +366,7 @@ export async function POST(request: Request) {
         registrationCode: outcome.registrationCode,
         alreadyRegistered: outcome.alreadyRegistered,
         feeAmountInr: outcome.feeAmountInr,
+        pendingVerification: outcome.pendingVerification,
         message: outcome.message,
       },
       { status: outcome.status }
@@ -378,7 +396,9 @@ export async function POST(request: Request) {
       message:
         failures.length > 0
           ? 'Some events could not be registered — see details below.'
-          : `Confirmed ${results.length} event registration(s).`,
+          : results.some((r) => r.pendingVerification)
+            ? `Received ${results.length} event registration(s), pending student ID verification.`
+            : `Confirmed ${results.length} event registration(s).`,
     },
     { status: failures.length > 0 ? 207 : 201 }
   );

@@ -18,7 +18,7 @@ export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
     const registrations = await listRegistrations(filters, { withMembers: true });
 
     return toCsv(
-      ["Registration ID", "Received", "Event", "Team name", "Team lead", "Email", "Phone", "College", "Team size", "Other team members", "Accommodation request"],
+      ["Registration ID", "Received", "Event", "Team name", "Team lead", "Email", "Phone", "College", "Category", "Country", "Student ID check", "Team size", "Other team members", "Accommodation request"],
       registrations.map((item) => [
         item.code,
         item.createdAt,
@@ -28,6 +28,9 @@ export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
         item.email,
         item.phone,
         item.college,
+        item.category === "international" ? "International" : "National",
+        item.country,
+        item.category === "international" ? item.verificationStatus : "Not needed",
         item.teamSize,
         item.members.map((member) => `${member.name} <${member.email}> ${member.phone}`).join("; "),
         item.hasAccommodation ? "Yes" : "No",
