@@ -4687,3 +4687,263 @@ html[data-motion="lite"] .chamber-title-sweep {
   flex-shrink: 0;
   filter: drop-shadow(0 0 8px rgb(255 198 109 / 0.4));
 }
+
+/* =====================================================================
+   Chapter V — University (real campus photograph graded to dusk)
+   ===================================================================== */
+.uni {
+  position: relative;
+  background: #0b0f17;
+  color: #f4ead8;
+}
+
+.uni-hero {
+  position: relative;
+  height: max(560px, min(100svh, 50vw));
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.uni-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  filter: saturate(0.5) contrast(1.12) brightness(0.66) sepia(0.22);
+  user-select: none;
+}
+
+/* Turns the daylight sky into dusk: multiply keeps the cloud texture, tints it night → ember. */
+.uni-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #0b1020 0%,
+    #1d1630 16%,
+    #4a1d2c 28%,
+    #9a4a2a 37%,
+    #e0a060 43%,
+    rgb(255 255 255 / 0) 50%
+  );
+  mix-blend-mode: multiply;
+}
+
+/* Last light behind the roofline. */
+.uni-ember {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(55% 16% at 50% 37%, rgb(255 179 71 / 0.22), transparent 70%);
+  mix-blend-mode: screen;
+}
+
+/* Lamplight: the bright window frames of the facade re-lit warm, as if the halls were lit for the evening. */
+.uni-lights {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  filter: grayscale(1) brightness(0.9) contrast(3.4) sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(0.75);
+  mix-blend-mode: screen;
+  opacity: 0.32;
+  mask-image: linear-gradient(180deg, transparent 38%, #000 44%, #000 74%, transparent 82%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Grounds the lawn into the page and frames the edges. */
+.uni-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 52%, rgb(22 12 8 / 0.5) 74%, #0b0f17 100%),
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(5 6 10 / 0.7) 100%);
+}
+
+.uni-eagles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.uni-crest {
+  position: absolute;
+  top: clamp(88px, 11%, 120px);
+  left: 50%;
+  width: min(54vw, 820px);
+  transform: translateX(-50%);
+  filter:
+    drop-shadow(0 2px 3px rgb(10 4 0 / 0.9))
+    drop-shadow(0 0 24px rgb(255 190 90 / 0.18));
+}
+
+.uni-crest img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.uni-veil {
+  position: absolute;
+  inset: 0;
+  background: #0b0f17;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- Chronicle: timeline + official copy ---- */
+.uni-chronicle {
+  position: relative;
+  z-index: 1;
+  margin-top: -7vw;
+  padding: clamp(1rem, 3vw, 2.5rem) clamp(1.25rem, 6vw, 6rem) clamp(4rem, 8vw, 7rem);
+}
+
+.uni-timeline-wrap {
+  position: relative;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.uni-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.uni-timeline-rule {
+  position: absolute;
+  top: 5px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(201 169 106 / 0), #c9a96a 12%, #e6cf9c 50%, #c9a96a 88%, rgb(201 169 106 / 0));
+  transform-origin: left center;
+}
+
+.uni-milestone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.uni-node {
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  border: 1px solid #e6cf9c;
+  background: #0b0f17;
+  box-shadow: 0 0 10px rgb(255 179 71 / 0.45);
+}
+
+.uni-year {
+  margin-top: 1.1rem;
+  font-family: var(--font-cinzel-deco), serif;
+  font-weight: 700;
+  font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+  line-height: 1;
+  background: linear-gradient(180deg, #fff7d6 0%, #f2d28b 40%, #c6a15b 72%, #7a5422 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
+}
+
+.uni-event {
+  margin-top: 0.6rem;
+  max-width: 24ch;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgb(244 234 216 / 0.82);
+}
+
+.uni-prose {
+  max-width: 64ch;
+  margin: clamp(3rem, 6vw, 4.5rem) auto 0;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(1.12rem, 1.35vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.7;
+  color: #e9dcc2;
+}
+
+.uni-prose p + p {
+  margin-top: 1.1em;
+}
+
+.uni-prose p:first-child::first-letter {
+  float: left;
+  margin: 0.06em 0.12em 0 0;
+  font-family: var(--font-cinzel-deco), serif;
+  font-weight: 700;
+  font-size: 3.6em;
+  line-height: 0.82;
+  color: #e6cf9c;
+  text-shadow: 0 0 18px rgb(255 179 71 / 0.25);
+}
+
+.uni-prose .uni-host {
+  margin-top: 2.4em;
+  text-align: center;
+  font-style: italic;
+  font-size: 0.95em;
+  color: #c9a96a;
+}
+
+.uni-prose .uni-host::before {
+  content: "❦";
+  display: block;
+  margin-bottom: 0.6em;
+  font-style: normal;
+  font-size: 1.3em;
+  color: #8a6a3a;
+}
+
+@media (max-width: 767px) {
+  .uni-hero { height: min(78svh, 125vw); min-height: 440px; }
+  .uni-chronicle { margin-top: -10vw; }
+  .uni-dusk {
+    background: linear-gradient(
+      180deg,
+      #0b1020 0%,
+      #1d1630 22%,
+      #4a1d2c 36%,
+      #9a4a2a 46%,
+      #e0a060 53%,
+      rgb(255 255 255 / 0) 60%
+    );
+  }
+  .uni-ember { background: radial-gradient(90% 14% at 50% 50%, rgb(255 179 71 / 0.22), transparent 70%); }
+  .uni-photo, .uni-lights { object-position: 50% 70%; }
+  .uni-lights { mask-image: linear-gradient(180deg, transparent 50%, #000 56%, #000 78%, transparent 86%); }
+  .uni-crest { width: 90vw; top: 128px; }
+
+  .uni-timeline { grid-template-columns: 1fr; gap: 1.6rem; padding-left: 1.75rem; }
+  .uni-timeline-rule {
+    top: 6px;
+    bottom: 6px;
+    left: 5px;
+    right: auto;
+    width: 1px;
+    height: auto;
+    background: linear-gradient(180deg, #c9a96a, #e6cf9c 50%, rgb(201 169 106 / 0.2));
+    transform-origin: center top;
+  }
+  .uni-milestone { align-items: flex-start; text-align: left; }
+  .uni-node { position: absolute; left: -1.75rem; top: 0.2rem; }
+  .uni-year { margin-top: 0; }
+  .uni-event { max-width: none; }
+}
+

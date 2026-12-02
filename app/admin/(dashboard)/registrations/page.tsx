@@ -9,6 +9,7 @@ import { filtersToQuery, parseFilters } from "@/components/admin/filters";
 import { formatDateTime } from "@/components/admin/format";
 import { PageSection } from "@/components/admin/PageSection";
 import { RegistrationDetails } from "@/components/admin/RegistrationDetails";
+import { verificationStatuses } from "@/components/admin/status";
 import { StatusLabel } from "@/components/admin/StatusLabel";
 import { styles } from "@/components/admin/styles";
 import { cleanId, maxLength } from "@/components/admin/validate";
@@ -103,7 +104,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           </>
         }
         emptyMessage={query ? "No registrations match your search." : "No registrations yet."}
-        headers={["ID", "Team lead", "College", "Event", "Team size", "Accommodation", "Received"]}
+        headers={["ID", "Team lead", "College", "Event", "Category", "Team size", "Accommodation", "Received"]}
         numeric={["Team size"]}
         rows={registrations.map((item) => ({
           key: item.id,
@@ -118,6 +119,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             </div>,
             <span key="college" className="block min-w-48">{item.college}</span>,
             <span key="event" className="whitespace-nowrap">{eventNames.get(item.eventId) ?? item.eventId}</span>,
+            <CategoryCell key="category" category={item.category} status={item.verificationStatus} />,
             item.teamSize,
             <StatusLabel key="stay" tone={item.hasAccommodation ? "amber" : "grey"}>
               {item.hasAccommodation ? "Yes" : "No"}
@@ -137,5 +139,21 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </Drawer>
       )}
     </>
+  );
+}
+
+/** National, or International with where its student ID check stands. */
+function CategoryCell({ category, status }: { category: string; status: string }) {
+  if (category !== "international") return <span className="whitespace-nowrap">National</span>;
+  const word = Object.hasOwn(verificationStatuses, status)
+    ? verificationStatuses[status as keyof typeof verificationStatuses]
+    : undefined;
+  return (
+    <div className="whitespace-nowrap">
+      International
+      <div>
+        <StatusLabel tone={word?.tone ?? "grey"}>{word?.label ?? status}</StatusLabel>
+      </div>
+    </div>
   );
 }

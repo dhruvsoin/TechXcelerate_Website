@@ -29,6 +29,10 @@ export type Registration = {
   college: string;
   teamSize: number; // including the lead
   hasAccommodation: boolean; // true if an accommodation request is linked to this ID
+  category: "national" | "international";
+  country: string;
+  verificationStatus: string; // see verificationStatuses in status.ts; "not_required" for National
+  studentIdProofPath: string; // "" if none; International registrations upload one
   members: TeamMember[]; // other than the lead; filled for details and CSV only
 };
 

@@ -223,6 +223,13 @@ export function isEventEligible(event: EventConfig, category: ParticipantCategor
   return true;
 }
 
+const INDIA_NAMES = new Set(['india', 'bharat', 'in', 'ind', 'republic of india']);
+
+/** True when the country of study is India (International registration is for students abroad). */
+export function isIndiaCountry(country: string): boolean {
+  return INDIA_NAMES.has(country.trim().toLowerCase().replace(/[.\s]+/g, ' ').trim());
+}
+
 export function calculateRegistrationFeeInr(
   event: EventConfig,
   category: ParticipantCategory,

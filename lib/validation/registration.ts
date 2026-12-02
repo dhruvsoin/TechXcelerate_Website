@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getEventById, isEventEligible } from '@/config/events';
+import { getEventById, isEventEligible, isIndiaCountry } from '@/config/events';
 import {
   emailSchema,
   honeypotSchema,
@@ -18,6 +18,10 @@ export const TeamMemberSchema = z.object({
   transactionId: z.string().trim().max(100, 'Transaction ID is too long.').optional().default(''),
   paymentScreenshotPath: z.string().trim().max(300).optional().default(''),
 });
+
+/** Paths the upload route creates for student IDs: <date>/<uuid>.<ext> */
+export const STUDENT_ID_PATH =
+  /^\d{4}-\d{2}-\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp|pdf)$/;
 
 const RegistrationFieldsBase = z.object({
   participantCategory: z.enum(['national', 'international'], {
@@ -39,6 +43,15 @@ const RegistrationFieldsBase = z.object({
   paymentSplit: z.enum(['free', 'combined', 'per_member']).default('combined'),
   transactionId: z.string().trim().max(100, 'Transaction ID is too long.').optional().default(''),
   paymentScreenshotPath: z.string().trim().max(300).optional().default(''),
+  /** International only: storage path of the uploaded student ID (see /api/upload-payment-screenshot, kind=student-id). */
+  studentIdProofPath: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(STUDENT_ID_PATH, 'Upload your student ID again.')
+    .or(z.literal(''))
+    .optional()
+    .default(''),
   ruleAcknowledged: z.boolean().refine((val) => val === true, {
     message: 'Please acknowledge the event rules before submitting.',
   }),
@@ -63,6 +76,24 @@ function validateRegistrationRules(data: RegistrationFields, ctx: z.RefinementCt
       path: ['eventId'],
       message: `International students can register for the 5 online events only. ${event.name} is an offline event.`,
     });
+  }
+
+  if (data.participantCategory === 'international') {
+    if (isIndiaCountry(data.country)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['country'],
+        message:
+          'International registration is for students studying outside India. Students in India register as National.',
+      });
+    }
+    if (!data.studentIdProofPath) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['studentIdProofPath'],
+        message: 'Upload your student ID card to register as an International student.',
+      });
+    }
   }
 
   if (event.teamMode === 'team' && data.members.length > 0 && data.teamName.trim().length < 2) {

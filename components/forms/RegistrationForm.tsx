@@ -10,6 +10,7 @@ import {
   calculateRegistrationFeeInr,
   getEventById,
   isEventEligible,
+  isIndiaCountry,
   type EventConfig,
   type EventMode,
   type ParticipantCategory,
@@ -33,23 +34,34 @@ interface BatchResultItem {
   eventName: string;
   registrationCode?: string;
   feeAmountInr?: number;
+  pendingVerification?: boolean;
   message?: string;
   error?: string;
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
+const UPLOAD_KINDS = {
+  payment: { accept: 'image/png,image/jpeg,image/webp', formats: 'PNG / JPG / WebP' },
+  'student-id': {
+    accept: 'image/png,image/jpeg,image/webp,application/pdf',
+    formats: 'PNG / JPG / WebP / PDF',
+  },
+} as const;
+
 function ScreenshotUploadField({
   id,
   label,
-  eventId,
+  eventId = '',
+  kind = 'payment',
   value,
   error,
   onUploaded,
 }: {
   id: string;
   label: string;
-  eventId: string;
+  eventId?: string;
+  kind?: keyof typeof UPLOAD_KINDS;
   value: string;
   error?: string;
   onUploaded: (path: string) => void;
@@ -67,7 +79,8 @@ function ScreenshotUploadField({
 
     try {
       const formData = new FormData();
-      formData.append('eventId', eventId);
+      formData.append('kind', kind);
+      if (eventId) formData.append('eventId', eventId);
       formData.append('file', file);
 
       const res = await fetch('/api/upload-payment-screenshot', {
@@ -77,7 +90,7 @@ function ScreenshotUploadField({
       const payload = (await res.json()) as { path?: string; error?: string };
 
       if (!res.ok || !payload.path) {
-        setUploadError(payload.error ?? 'Upload failed. Please try another image.');
+        setUploadError(payload.error ?? 'Upload failed. Please try another file.');
         onUploaded('');
         return;
       }
@@ -85,7 +98,7 @@ function ScreenshotUploadField({
       setFileName(file.name);
       onUploaded(payload.path);
     } catch {
-      setUploadError('Network error while uploading screenshot. Try again.');
+      setUploadError('Network error while uploading. Try again.');
       onUploaded('');
     } finally {
       setUploading(false);
@@ -95,17 +108,17 @@ function ScreenshotUploadField({
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-cream">
-        {label} (PNG / JPG / WebP, max 5 MB)
+        {label} ({UPLOAD_KINDS[kind].formats}, max 5 MB)
       </label>
       <input
         id={id}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept={UPLOAD_KINDS[kind].accept}
         onChange={handleFileChange}
         disabled={uploading}
         className="mt-1 block w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-xs text-ivory file:mr-3 file:rounded file:border-0 file:bg-gold/20 file:px-3 file:py-1 file:text-xs file:font-medium file:text-gold-bright hover:file:bg-gold/30"
       />
-      {uploading && <p className="mt-1 text-xs text-gold">Uploading screenshot...</p>}
+      {uploading && <p className="mt-1 text-xs text-gold">Uploading...</p>}
       {!uploading && value && (
         <p className="mt-1 text-xs text-emerald-300">
           Uploaded{fileName ? `: ${fileName}` : ''}
@@ -162,6 +175,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
   const [turnstileKey, setTurnstileKey] = useState(0);
   const [submittingBatch, setSubmittingBatch] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [results, setResults] = useState<BatchResultItem[] | null>(null);
 
   const {
@@ -192,6 +206,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       paymentSplit: 'combined',
       transactionId: '',
       paymentScreenshotPath: '',
+      studentIdProofPath: '',
       ruleAcknowledged: false,
     },
   });
@@ -205,6 +220,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
   const eventId = useWatch({ control, name: 'eventId' }) ?? initialEvent.id;
   const paymentSplit = useWatch({ control, name: 'paymentSplit' }) ?? 'combined';
   const leadScreenshotPath = useWatch({ control, name: 'paymentScreenshotPath' }) ?? '';
+  const studentIdProofPath = useWatch({ control, name: 'studentIdProofPath' }) ?? '';
   const watchedMembers = useWatch({ control, name: 'members' }) ?? [];
 
   const selectedEvent = getEventById(eventId) ?? EVENTS_CONFIG[0];
@@ -243,6 +259,13 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
   }
 
   function handleCategoryChange(nextCategory: ParticipantCategory) {
+    setCategoryError(null);
+    if (nextCategory === 'international' && isIndiaCountry(getValues('country'))) {
+      setCategoryError(
+        'Your country of study is India, so register as a National student. International registration is for students studying outside India; to change your country, go back to Participant Details.'
+      );
+      return;
+    }
     setValue('participantCategory', nextCategory);
     setQueuedEvents([]); // Category determines fee & eligibility across all events
     setServerError(null);
@@ -260,7 +283,25 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     } else {
       setValue('country', getValues('country') || 'India');
       setValue('paymentSplit', 'combined');
+      setValue('studentIdProofPath', '');
     }
+  }
+
+  function handleContinueFromCategory() {
+    setCategoryError(null);
+    if (category === 'international') {
+      if (isIndiaCountry(getValues('country'))) {
+        setCategoryError(
+          'Your country of study is India, so register as a National student. To change your country, go back to Participant Details.'
+        );
+        return;
+      }
+      if (!getValues('studentIdProofPath')) {
+        setCategoryError('Upload your student ID card to continue as an International student.');
+        return;
+      }
+    }
+    setStep('event');
   }
 
   function handleModeSwitch(mode: EventMode) {
@@ -415,6 +456,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             paymentSplit: item.paymentSplit,
             transactionId: item.transactionId,
             paymentScreenshotPath: item.paymentScreenshotPath,
+            studentIdProofPath: item.participantCategory === 'international' ? item.studentIdProofPath : '',
             ruleAcknowledged: item.ruleAcknowledged,
             idempotencyKey: item.idempotencyKey,
           })),
@@ -449,6 +491,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
   }
 
   function handleStartOver() {
+    setCategoryError(null);
     setQueuedEvents([]);
     setResults(null);
     setServerError(null);
@@ -467,7 +510,11 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       >
         <p className="text-xs uppercase tracking-widest text-gold">Registration Summary</p>
         <h2 className="font-display text-2xl text-gold-bright">
-          {results.some((r) => !r.ok) ? 'Partial Registration' : 'Registration Confirmed'}
+          {results.some((r) => !r.ok)
+            ? 'Partial Registration'
+            : results.some((r) => r.pendingVerification)
+              ? 'Registration Received'
+              : 'Registration Confirmed'}
         </h2>
 
         <div className="space-y-3">
@@ -737,6 +784,34 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             </button>
           </div>
 
+          {category === 'international' && (
+            <div className="space-y-2 rounded border border-gold/30 bg-navy-950 p-4">
+              <p className="text-sm font-medium text-cream">Student ID verification</p>
+              <p className="text-xs text-cream/80">
+                Free registration is for students studying outside India. Upload a photo or PDF of your
+                current student ID card from your institution. The organisers check it before your place is
+                confirmed.
+              </p>
+              <ScreenshotUploadField
+                id={`${formId}-student-id`}
+                label="Student ID card"
+                kind="student-id"
+                value={studentIdProofPath}
+                error={errors.studentIdProofPath?.message}
+                onUploaded={(path) => {
+                  setCategoryError(null);
+                  setValue('studentIdProofPath', path, { shouldValidate: false });
+                }}
+              />
+            </div>
+          )}
+
+          {categoryError && (
+            <p role="alert" className="rounded border border-red-400/40 bg-red-950/30 p-3 text-xs text-red-300">
+              {categoryError}
+            </p>
+          )}
+
           {category === 'national' && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-cream">Which events would you like to browse first?</p>
@@ -777,7 +852,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             </button>
             <button
               type="button"
-              onClick={() => setStep('event')}
+              onClick={handleContinueFromCategory}
               className="flex-1 rounded bg-gold px-5 py-2.5 text-sm font-semibold text-navy-950 hover:bg-gold-bright"
             >
               Select Events
@@ -1174,7 +1249,8 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             </fieldset>
           ) : (
             <div className="rounded border border-emerald-400/30 bg-emerald-950/20 p-3 text-xs text-emerald-200">
-              International Student — <strong>₹0 registration fee</strong>. No payment or screenshot needed.
+              International Student — <strong>₹0 registration fee</strong>. No payment needed. Your place is
+              confirmed once the organisers approve your student ID.
             </div>
           )}
 

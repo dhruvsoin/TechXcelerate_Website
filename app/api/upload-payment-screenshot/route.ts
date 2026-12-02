@@ -5,11 +5,32 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_MIME_TYPES: Record<string, string> = {
+const IMAGE_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
 };
+
+/**
+ * Two kinds of upload share this route:
+ * - payment (default): payment screenshots for National registrations, filed under the event.
+ * - student-id: the student ID card International students must provide (images or PDF).
+ * Both buckets are private; only the server (service role) and the admin dashboard read them.
+ */
+const KINDS = {
+  payment: {
+    bucket: 'payment-screenshots',
+    types: IMAGE_TYPES,
+    noun: 'payment screenshot',
+    typeError: 'Screenshot must be a PNG, JPG, or WebP image.',
+  },
+  'student-id': {
+    bucket: 'student-id-proofs',
+    types: { ...IMAGE_TYPES, 'application/pdf': 'pdf' } as Record<string, string>,
+    noun: 'student ID',
+    typeError: 'Student ID must be a PNG, JPG, WebP image or a PDF.',
+  },
+} as const;
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
@@ -38,45 +59,52 @@ export async function POST(request: Request) {
     );
   }
 
-  const eventId = String(formData.get('eventId') ?? '').trim();
-  const event = getEventById(eventId);
-  if (!event) {
-    return NextResponse.json(
-      { error: 'Select a valid event before uploading a screenshot.' },
-      { status: 400 }
-    );
+  const kindName = String(formData.get('kind') ?? 'payment').trim();
+  if (kindName !== 'payment' && kindName !== 'student-id') {
+    return NextResponse.json({ error: 'Unknown upload type.' }, { status: 400 });
+  }
+  const kind = KINDS[kindName];
+
+  // Payment screenshots are filed under their event; a student ID belongs to the person.
+  let folder = '';
+  if (kindName === 'payment') {
+    const event = getEventById(String(formData.get('eventId') ?? '').trim());
+    if (!event) {
+      return NextResponse.json(
+        { error: 'Select a valid event before uploading a screenshot.' },
+        { status: 400 }
+      );
+    }
+    folder = `${event.id}/`;
   }
 
   const file = formData.get('file');
   if (!(file instanceof File)) {
     return NextResponse.json(
-      { error: 'Select a payment screenshot image to upload.' },
+      { error: `Select a ${kind.noun} file to upload.` },
       { status: 400 }
     );
   }
 
-  const ext = ALLOWED_MIME_TYPES[file.type];
+  const ext = kind.types[file.type];
   if (!ext) {
-    return NextResponse.json(
-      { error: 'Screenshot must be a PNG, JPG, or WebP image.' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: kind.typeError }, { status: 400 });
   }
 
   if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
     return NextResponse.json(
-      { error: 'Screenshot must be 5 MB or smaller.' },
+      { error: `The ${kind.noun} must be 5 MB or smaller.` },
       { status: 400 }
     );
   }
 
   const datePrefix = new Date().toISOString().slice(0, 10);
-  const objectPath = `${event.id}/${datePrefix}/${randomUUID()}.${ext}`;
+  const objectPath = `${folder}${datePrefix}/${randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
   const supabase = getSupabaseAdmin();
   const { error: uploadError } = await supabase.storage
-    .from('payment-screenshots')
+    .from(kind.bucket)
     .upload(objectPath, buffer, {
       contentType: file.type,
       upsert: false,
@@ -85,7 +113,7 @@ export async function POST(request: Request) {
   if (uploadError) {
     console.error('Supabase storage upload failed:', uploadError);
     return NextResponse.json(
-      { error: 'Could not upload payment screenshot. Please try again.' },
+      { error: `Could not upload the ${kind.noun}. Please try again.` },
       { status: 500 }
     );
   }

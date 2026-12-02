@@ -19,9 +19,17 @@ export const queryStatuses = {
   resolved: { label: "Resolved", tone: "green", button: "Mark resolved" },
 } satisfies Record<string, StatusWord>;
 
+/** Student ID check for International (free) registrations. National ones are "not_required". */
+export const verificationStatuses = {
+  pending: { label: "ID to check", tone: "amber", button: "Move to pending" },
+  approved: { label: "ID approved", tone: "green", button: "Approve ID" },
+  rejected: { label: "ID rejected", tone: "grey", button: "Reject ID" },
+} satisfies Record<string, StatusWord>;
+
 export type StatusWords = Record<string, StatusWord>;
 export type AccommodationStatus = keyof typeof accommodationStatuses;
 export type QueryStatus = keyof typeof queryStatuses;
+export type VerificationStatus = keyof typeof verificationStatuses;
 
 /** Queries that still need attention. */
 export const unresolvedQueryStatuses: QueryStatus[] = ["open", "in_progress"];
