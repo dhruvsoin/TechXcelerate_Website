@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 
+// Sent with every page and file on the site.
+const securityHeaders = [
+  // Other websites may not show our pages inside a frame (stops "clickjacking").
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" }, // the same rule for older browsers
+  // The browser must trust the stated file type and not guess.
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Other websites are never told which of our pages a visitor came from.
+  { key: "Referrer-Policy", value: "same-origin" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   /* config options here */
   cacheComponents: true,
   images: {

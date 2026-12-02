@@ -1,0 +1,1337 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Turnstile } from '@marsidev/react-turnstile';
+import { useId, useState } from 'react';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  EVENTS_CONFIG,
+  calculateRegistrationFeeInr,
+  getEventById,
+  isEventEligible,
+  type EventConfig,
+  type EventMode,
+  type ParticipantCategory,
+} from '@/config/events';
+import {
+  RegistrationEntrySchema,
+  type RegistrationEntryInput,
+} from '@/lib/validation/registration';
+
+type WizardStep = 'details' | 'category' | 'event' | 'review';
+
+interface QueuedEventEntry extends RegistrationEntryInput {
+  idempotencyKey: string;
+  eventName: string;
+  feeAmountInr: number;
+}
+
+interface BatchResultItem {
+  ok: boolean;
+  eventId: string;
+  eventName: string;
+  registrationCode?: string;
+  feeAmountInr?: number;
+  message?: string;
+  error?: string;
+}
+
+const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+
+function ScreenshotUploadField({
+  id,
+  label,
+  eventId,
+  value,
+  error,
+  onUploaded,
+}: {
+  id: string;
+  label: string;
+  eventId: string;
+  value: string;
+  error?: string;
+  onUploaded: (path: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string>('');
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadError(null);
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('eventId', eventId);
+      formData.append('file', file);
+
+      const res = await fetch('/api/upload-payment-screenshot', {
+        method: 'POST',
+        body: formData,
+      });
+      const payload = (await res.json()) as { path?: string; error?: string };
+
+      if (!res.ok || !payload.path) {
+        setUploadError(payload.error ?? 'Upload failed. Please try another image.');
+        onUploaded('');
+        return;
+      }
+
+      setFileName(file.name);
+      onUploaded(payload.path);
+    } catch {
+      setUploadError('Network error while uploading screenshot. Try again.');
+      onUploaded('');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-medium text-cream">
+        {label} (PNG / JPG / WebP, max 5 MB)
+      </label>
+      <input
+        id={id}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={handleFileChange}
+        disabled={uploading}
+        className="mt-1 block w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-xs text-ivory file:mr-3 file:rounded file:border-0 file:bg-gold/20 file:px-3 file:py-1 file:text-xs file:font-medium file:text-gold-bright hover:file:bg-gold/30"
+      />
+      {uploading && <p className="mt-1 text-xs text-gold">Uploading screenshot...</p>}
+      {!uploading && value && (
+        <p className="mt-1 text-xs text-emerald-300">
+          Uploaded{fileName ? `: ${fileName}` : ''}
+        </p>
+      )}
+      {(uploadError || error) && (
+        <p className="mt-1 text-xs text-red-400">{uploadError ?? error}</p>
+      )}
+    </div>
+  );
+}
+
+function emptyMember() {
+  return {
+    fullName: '',
+    registerNumber: '',
+    course: '',
+    email: '',
+    phone: '',
+    riotId: '',
+    transactionId: '',
+    paymentScreenshotPath: '',
+  };
+}
+
+function resizeMembersForEvent(
+  event: EventConfig,
+  current: RegistrationEntryInput['members']
+): RegistrationEntryInput['members'] {
+  const minAdditional = Math.max(0, event.minTeamSize - 1);
+  const maxAdditional = Math.max(0, event.maxTeamSize - 1);
+  if (current.length < minAdditional) {
+    return [
+      ...current,
+      ...Array.from({ length: minAdditional - current.length }, () => emptyMember()),
+    ];
+  }
+  if (current.length > maxAdditional) {
+    return current.slice(0, maxAdditional);
+  }
+  return current;
+}
+
+export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEventId?: string }) {
+  const formId = useId();
+  const initialEvent = getEventById(defaultEventId) ?? EVENTS_CONFIG[0];
+
+  const [step, setStep] = useState<WizardStep>('details');
+  const [selectedMode, setSelectedMode] = useState<EventMode>(initialEvent.mode);
+  const [queuedEvents, setQueuedEvents] = useState<QueuedEventEntry[]>([]);
+  const [honeypot, setHoneypot] = useState('');
+  const [generalDeclared, setGeneralDeclared] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileKey, setTurnstileKey] = useState(0);
+  const [submittingBatch, setSubmittingBatch] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [results, setResults] = useState<BatchResultItem[] | null>(null);
+
+  const {
+    register,
+    control,
+    trigger,
+    getValues,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm<RegistrationEntryInput>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(RegistrationEntrySchema) as any,
+    defaultValues: {
+      participantCategory: 'national',
+      eventId: initialEvent.id,
+      teamName: '',
+      collegeName: '',
+      country: 'India',
+      leadName: '',
+      leadRegisterNumber: '',
+      leadCourse: '',
+      leadSemesterSection: '',
+      leadEmail: '',
+      leadPhone: '',
+      leadRiotId: '',
+      members: resizeMembersForEvent(initialEvent, []),
+      paymentSplit: 'combined',
+      transactionId: '',
+      paymentScreenshotPath: '',
+      ruleAcknowledged: false,
+    },
+  });
+
+  const { fields, append, remove, replace } = useFieldArray({
+    control,
+    name: 'members',
+  });
+
+  const category = useWatch({ control, name: 'participantCategory' }) ?? 'national';
+  const eventId = useWatch({ control, name: 'eventId' }) ?? initialEvent.id;
+  const paymentSplit = useWatch({ control, name: 'paymentSplit' }) ?? 'combined';
+  const leadScreenshotPath = useWatch({ control, name: 'paymentScreenshotPath' }) ?? '';
+  const watchedMembers = useWatch({ control, name: 'members' }) ?? [];
+
+  const selectedEvent = getEventById(eventId) ?? EVENTS_CONFIG[0];
+  const minAdditional = Math.max(0, selectedEvent.minTeamSize - 1);
+  const maxAdditional = Math.max(0, selectedEvent.maxTeamSize - 1);
+  const teamSize = 1 + fields.length;
+  const currentFeeInr = calculateRegistrationFeeInr(selectedEvent, category, teamSize);
+
+  const eligibleEvents = EVENTS_CONFIG.filter(
+    (ev) => isEventEligible(ev, category) && ev.mode === selectedMode
+  );
+  const queuedEventIds = new Set(queuedEvents.map((q) => q.eventId));
+
+  function handleSelectEvent(nextEventId: string) {
+    const nextEvent = getEventById(nextEventId);
+    if (!nextEvent) return;
+    setValue('eventId', nextEvent.id, { shouldValidate: false });
+    setSelectedMode(nextEvent.mode);
+
+    const resized = resizeMembersForEvent(nextEvent, getValues('members'));
+    replace(resized);
+
+    if (nextEvent.teamMode === 'solo') {
+      setValue('teamName', '');
+    }
+    if (category === 'international') {
+      setValue('paymentSplit', 'free');
+    } else if (nextEvent.teamMode === 'solo' || nextEvent.feeBasis === 'per_team') {
+      setValue('paymentSplit', 'combined');
+    }
+    setValue('leadRiotId', '');
+    setValue('transactionId', '');
+    setValue('paymentScreenshotPath', '');
+    setValue('ruleAcknowledged', false);
+    setServerError(null);
+  }
+
+  function handleCategoryChange(nextCategory: ParticipantCategory) {
+    setValue('participantCategory', nextCategory);
+    setQueuedEvents([]); // Category determines fee & eligibility across all events
+    setServerError(null);
+
+    if (nextCategory === 'international') {
+      setSelectedMode('online');
+      setValue('paymentSplit', 'free');
+      setValue('transactionId', '');
+      setValue('paymentScreenshotPath', '');
+      const curr = getEventById(getValues('eventId'));
+      if (!curr || curr.mode !== 'online') {
+        const firstOnline = EVENTS_CONFIG.find((ev) => ev.mode === 'online')!;
+        handleSelectEvent(firstOnline.id);
+      }
+    } else {
+      setValue('country', getValues('country') || 'India');
+      setValue('paymentSplit', 'combined');
+    }
+  }
+
+  function handleModeSwitch(mode: EventMode) {
+    if (category === 'international' && mode === 'offline') return;
+    setSelectedMode(mode);
+    const firstAvailable =
+      EVENTS_CONFIG.find((ev) => ev.mode === mode && !queuedEventIds.has(ev.id)) ??
+      EVENTS_CONFIG.find((ev) => ev.mode === mode);
+    if (firstAvailable) {
+      handleSelectEvent(firstAvailable.id);
+    }
+  }
+
+  async function handleNextFromDetails() {
+    setServerError(null);
+    const ok = await trigger([
+      'leadName',
+      'leadRegisterNumber',
+      'leadCourse',
+      'leadSemesterSection',
+      'collegeName',
+      'country',
+      'leadEmail',
+      'leadPhone',
+    ]);
+    if (ok) {
+      setStep('category');
+    }
+  }
+
+  function resetPerEventFields(nextMode: EventMode) {
+    const remaining = EVENTS_CONFIG.filter(
+      (ev) => isEventEligible(ev, category) && !queuedEventIds.has(ev.id)
+    );
+    const nextCandidate =
+      remaining.find((ev) => ev.mode === nextMode) ?? remaining[0] ?? EVENTS_CONFIG[0];
+    setSelectedMode(nextCandidate.mode);
+    setValue('eventId', nextCandidate.id);
+    setValue('teamName', '');
+    setValue('leadRiotId', '');
+    setValue('transactionId', '');
+    setValue('paymentScreenshotPath', '');
+    setValue('paymentSplit', category === 'international' ? 'free' : 'combined');
+    setValue('ruleAcknowledged', false);
+    replace(resizeMembersForEvent(nextCandidate, []));
+  }
+
+  async function validateAndQueueCurrentEvent(): Promise<QueuedEventEntry | null> {
+    setServerError(null);
+    const ok = await trigger();
+    if (!ok) {
+      return null;
+    }
+
+    const values = getValues();
+    if (queuedEventIds.has(values.eventId)) {
+      setServerError(`You already added ${selectedEvent.name} to your registration list.`);
+      return null;
+    }
+
+    const computedFee = calculateRegistrationFeeInr(
+      selectedEvent,
+      values.participantCategory,
+      1 + values.members.length
+    );
+
+    const entry: QueuedEventEntry = {
+      ...values,
+      paymentSplit: values.participantCategory === 'international' ? 'free' : values.paymentSplit,
+      idempotencyKey: uuidv4(),
+      eventName: selectedEvent.name,
+      feeAmountInr: computedFee,
+    };
+    return entry;
+  }
+
+  async function handleAddAnotherEvent() {
+    const entry = await validateAndQueueCurrentEvent();
+    if (!entry) return;
+
+    const updatedQueue = [...queuedEvents, entry];
+    setQueuedEvents(updatedQueue);
+
+    const nextIds = new Set(updatedQueue.map((q) => q.eventId));
+    const remaining = EVENTS_CONFIG.filter(
+      (ev) => isEventEligible(ev, category) && !nextIds.has(ev.id)
+    );
+    if (remaining.length === 0) {
+      setStep('review');
+      return;
+    }
+    const nextEvent = remaining.find((ev) => ev.mode === selectedMode) ?? remaining[0];
+    setSelectedMode(nextEvent.mode);
+    setValue('eventId', nextEvent.id);
+    setValue('teamName', '');
+    setValue('leadRiotId', '');
+    setValue('transactionId', '');
+    setValue('paymentScreenshotPath', '');
+    setValue('paymentSplit', category === 'international' ? 'free' : 'combined');
+    setValue('ruleAcknowledged', false);
+    replace(resizeMembersForEvent(nextEvent, []));
+  }
+
+  async function handleGoToReview() {
+    const entry = await validateAndQueueCurrentEvent();
+    if (!entry) return;
+    setQueuedEvents((prev) => [...prev, entry]);
+    setStep('review');
+  }
+
+  function handleRemoveQueued(removeEventId: string) {
+    setQueuedEvents((prev) => prev.filter((item) => item.eventId !== removeEventId));
+  }
+
+  async function handleFinalSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setServerError(null);
+
+    if (queuedEvents.length === 0) {
+      setServerError('Add at least one event before submitting.');
+      return;
+    }
+    if (!generalDeclared) {
+      setServerError('Please accept the General Declaration before submitting.');
+      return;
+    }
+    if (!turnstileToken) {
+      setServerError('Please complete the human verification check.');
+      return;
+    }
+
+    setSubmittingBatch(true);
+    try {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entries: queuedEvents.map((item) => ({
+            participantCategory: item.participantCategory,
+            eventId: item.eventId,
+            teamName: item.teamName,
+            collegeName: item.collegeName,
+            country: item.country,
+            leadName: item.leadName,
+            leadRegisterNumber: item.leadRegisterNumber,
+            leadCourse: item.leadCourse,
+            leadSemesterSection: item.leadSemesterSection,
+            leadEmail: item.leadEmail,
+            leadPhone: item.leadPhone,
+            leadRiotId: item.leadRiotId,
+            members: item.members,
+            paymentSplit: item.paymentSplit,
+            transactionId: item.transactionId,
+            paymentScreenshotPath: item.paymentScreenshotPath,
+            ruleAcknowledged: item.ruleAcknowledged,
+            idempotencyKey: item.idempotencyKey,
+          })),
+          turnstileToken,
+          website: honeypot,
+        }),
+      });
+
+      const payload = (await res.json()) as {
+        error?: string;
+        results?: BatchResultItem[];
+      };
+
+      if (!res.ok && res.status !== 207) {
+        setServerError(payload.error ?? 'Registration failed. Please check your details.');
+        setTurnstileKey((k) => k + 1);
+        setTurnstileToken('');
+        return;
+      }
+
+      if (payload.results) {
+        setResults(payload.results);
+      }
+      if (payload.error) {
+        setServerError(payload.error);
+      }
+    } catch {
+      setServerError('Network error while submitting. Your progress is still saved — try again.');
+    } finally {
+      setSubmittingBatch(false);
+    }
+  }
+
+  function handleStartOver() {
+    setQueuedEvents([]);
+    setResults(null);
+    setServerError(null);
+    setGeneralDeclared(false);
+    setTurnstileToken('');
+    setTurnstileKey((k) => k + 1);
+    setStep('details');
+    reset();
+  }
+
+  if (results) {
+    return (
+      <section
+        aria-live="polite"
+        className="space-y-4 rounded-lg border border-gold/40 bg-navy-900 p-6 text-ivory"
+      >
+        <p className="text-xs uppercase tracking-widest text-gold">Registration Summary</p>
+        <h2 className="font-display text-2xl text-gold-bright">
+          {results.some((r) => !r.ok) ? 'Partial Registration' : 'Registration Confirmed'}
+        </h2>
+
+        <div className="space-y-3">
+          {results.map((item) => (
+            <div
+              key={item.eventId}
+              className={`rounded border p-4 ${
+                item.ok
+                  ? 'border-emerald-400/40 bg-emerald-950/30'
+                  : 'border-red-400/40 bg-red-950/30'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-cream">{item.eventName}</span>
+                {item.registrationCode && (
+                  <span className="font-mono text-sm font-semibold text-gold-bright">
+                    {item.registrationCode}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-cream/85">
+                {item.ok ? item.message : item.error}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-xs text-cream/75">
+          Save your Registration ID(s). You can reference them when requesting campus accommodation.
+        </p>
+
+        <button
+          type="button"
+          onClick={handleStartOver}
+          className="rounded border border-gold/50 px-4 py-2 text-sm font-medium text-gold-bright hover:bg-gold/10"
+        >
+          Register another student or team
+        </button>
+      </section>
+    );
+  }
+
+  const totalFeeInr = queuedEvents.reduce((sum, item) => sum + item.feeAmountInr, 0);
+
+  return (
+    <div className="space-y-6 rounded-lg border border-gold/25 bg-navy-900 p-6 text-ivory">
+      {/* Step indicator */}
+      <nav aria-label="Registration steps" className="flex flex-wrap gap-2 text-xs">
+        {(
+          [
+            ['details', '1. Participant Details'],
+            ['category', '2. Category'],
+            ['event', '3. Events & Payment'],
+            ['review', `4. Review (${queuedEvents.length})`],
+          ] as const
+        ).map(([key, label]) => (
+          <span
+            key={key}
+            className={`rounded px-2.5 py-1 ${
+              step === key
+                ? 'bg-gold font-semibold text-navy-950'
+                : 'border border-gold/25 text-cream/70'
+            }`}
+          >
+            {label}
+          </span>
+        ))}
+      </nav>
+
+      {/* Honeypot */}
+      <input
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="sr-only"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+      />
+
+      {/* STEP 1: LEAD DETAILS */}
+      {step === 'details' && (
+        <div className="space-y-4">
+          <h2 className="font-display text-xl text-gold-bright">Participant / Team Lead Details</h2>
+          <p className="text-xs text-cream/75">
+            Fill in your details once — they will apply across every event you add.
+          </p>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${formId}-leadName`} className="block text-sm font-medium text-cream">
+                Full name (Participant 1 / Team Lead)
+              </label>
+              <input
+                id={`${formId}-leadName`}
+                type="text"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadName')}
+              />
+              {errors.leadName && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadName.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor={`${formId}-regNo`} className="block text-sm font-medium text-cream">
+                Register Number / Student ID
+              </label>
+              <input
+                id={`${formId}-regNo`}
+                type="text"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadRegisterNumber')}
+              />
+              {errors.leadRegisterNumber && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadRegisterNumber.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${formId}-course`} className="block text-sm font-medium text-cream">
+                Course / Program
+              </label>
+              <input
+                id={`${formId}-course`}
+                type="text"
+                placeholder="e.g. BSc Data Science"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadCourse')}
+              />
+              {errors.leadCourse && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadCourse.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor={`${formId}-sem`} className="block text-sm font-medium text-cream">
+                Semester & Section
+              </label>
+              <input
+                id={`${formId}-sem`}
+                type="text"
+                placeholder="e.g. 4th Sem B"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadSemesterSection')}
+              />
+              {errors.leadSemesterSection && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadSemesterSection.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${formId}-college`} className="block text-sm font-medium text-cream">
+                Institution / College Name
+              </label>
+              <input
+                id={`${formId}-college`}
+                type="text"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('collegeName')}
+              />
+              {errors.collegeName && (
+                <p className="mt-1 text-xs text-red-400">{errors.collegeName.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor={`${formId}-country`} className="block text-sm font-medium text-cream">
+                Country of Study
+              </label>
+              <input
+                id={`${formId}-country`}
+                type="text"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('country')}
+              />
+              {errors.country && (
+                <p className="mt-1 text-xs text-red-400">{errors.country.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${formId}-email`} className="block text-sm font-medium text-cream">
+                Email
+              </label>
+              <input
+                id={`${formId}-email`}
+                type="email"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadEmail')}
+              />
+              {errors.leadEmail && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadEmail.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor={`${formId}-phone`} className="block text-sm font-medium text-cream">
+                WhatsApp Number
+              </label>
+              <input
+                id={`${formId}-phone`}
+                type="tel"
+                placeholder="9876543210 or +971501234567"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadPhone')}
+              />
+              {errors.leadPhone && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadPhone.message}</p>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNextFromDetails}
+            className="w-full rounded bg-gold px-5 py-2.5 text-sm font-semibold text-navy-950 hover:bg-gold-bright"
+          >
+            Continue to Participant Category
+          </button>
+        </div>
+      )}
+
+      {/* STEP 2: PARTICIPANT CATEGORY */}
+      {step === 'category' && (
+        <div className="space-y-5">
+          <h2 className="font-display text-xl text-gold-bright">Participant Category</h2>
+          <p className="text-xs text-cream/80">
+            A valid college / university student ID card is mandatory for all participants.
+          </p>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => handleCategoryChange('national')}
+              className={`rounded-lg border p-4 text-left ${
+                category === 'national'
+                  ? 'border-gold bg-gold/15'
+                  : 'border-gold/25 bg-navy-950 hover:border-gold/50'
+              }`}
+            >
+              <p className="font-semibold text-gold-bright">National Student</p>
+              <p className="mt-1 text-xs text-cream/80">
+                Eligible for all 10 events (5 Online + 5 Offline). Event registration fee applies per event.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleCategoryChange('international')}
+              className={`rounded-lg border p-4 text-left ${
+                category === 'international'
+                  ? 'border-gold bg-gold/15'
+                  : 'border-gold/25 bg-navy-950 hover:border-gold/50'
+              }`}
+            >
+              <p className="font-semibold text-gold-bright">International Student</p>
+              <p className="mt-1 text-xs text-cream/80">
+                Eligible for the 5 Online events only. <strong>Free registration (₹0)</strong> — no payment required.
+              </p>
+            </button>
+          </div>
+
+          {category === 'national' && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-cream">Which events would you like to browse first?</p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('online')}
+                  className={`rounded border px-4 py-2 text-xs ${
+                    selectedMode === 'online'
+                      ? 'border-gold bg-gold/20 text-gold-bright'
+                      : 'border-gold/30 text-cream/80'
+                  }`}
+                >
+                  Online Events (5)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('offline')}
+                  className={`rounded border px-4 py-2 text-xs ${
+                    selectedMode === 'offline'
+                      ? 'border-gold bg-gold/20 text-gold-bright'
+                      : 'border-gold/30 text-cream/80'
+                  }`}
+                >
+                  Offline Events (5)
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setStep('details')}
+              className="rounded border border-gold/40 px-4 py-2.5 text-sm text-cream hover:bg-gold/10"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep('event')}
+              className="flex-1 rounded bg-gold px-5 py-2.5 text-sm font-semibold text-navy-950 hover:bg-gold-bright"
+            >
+              Select Events
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3: EVENT SELECTION, TEAM & PAYMENT */}
+      {step === 'event' && (
+        <div className="space-y-5">
+          {queuedEvents.length > 0 && (
+            <div className="rounded border border-emerald-400/35 bg-emerald-950/25 p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-emerald-300">
+                  Queued events ({queuedEvents.length}):{' '}
+                  {queuedEvents.map((q) => q.eventName).join(', ')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStep('review')}
+                  className="rounded border border-emerald-400/50 px-2.5 py-1 text-emerald-200 hover:bg-emerald-900/40"
+                >
+                  Review & Submit ({queuedEvents.length})
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Mode tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('online')}
+                className={`rounded border px-3 py-1.5 text-xs ${
+                  selectedMode === 'online'
+                    ? 'border-gold bg-gold text-navy-950 font-semibold'
+                    : 'border-gold/30 text-cream/80'
+                }`}
+              >
+                Online Events (5)
+              </button>
+              {category === 'national' && (
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('offline')}
+                  className={`rounded border px-3 py-1.5 text-xs ${
+                    selectedMode === 'offline'
+                      ? 'border-gold bg-gold text-navy-950 font-semibold'
+                      : 'border-gold/30 text-cream/80'
+                  }`}
+                >
+                  Offline Events (5)
+                </button>
+              )}
+            </div>
+            <span className="text-xs text-cream/70">
+              Category: <strong>{category === 'international' ? 'International (Free)' : 'National'}</strong>
+            </span>
+          </div>
+
+          {/* Event dropdown/cards */}
+          <div>
+            <label htmlFor={`${formId}-event`} className="block text-sm font-medium text-cream">
+              Choose an event
+            </label>
+            <select
+              id={`${formId}-event`}
+              value={eventId}
+              onChange={(e) => handleSelectEvent(e.target.value)}
+              className="mt-1.5 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+            >
+              {eligibleEvents.map((ev) => (
+                <option key={ev.id} value={ev.id} disabled={queuedEventIds.has(ev.id)}>
+                  {ev.name} —{' '}
+                  {ev.teamMode === 'solo'
+                    ? 'Solo'
+                    : ev.minTeamSize === 1
+                      ? `Solo or up to ${ev.maxTeamSize} members`
+                      : ev.minTeamSize === ev.maxTeamSize
+                        ? `${ev.minTeamSize} members`
+                        : `${ev.minTeamSize}–${ev.maxTeamSize} members`}
+                  {category === 'international'
+                    ? ' (Free)'
+                    : ` (₹${ev.feeInr} ${ev.feeBasis === 'per_team' ? 'per team' : 'per member'})`}
+                  {queuedEventIds.has(ev.id) ? ' [Already added]' : ''}
+                </option>
+              ))}
+            </select>
+            {errors.eventId && (
+              <p className="mt-1 text-xs text-red-400">{errors.eventId.message}</p>
+            )}
+          </div>
+
+          {/* Event details card */}
+          <div className="rounded border border-gold/25 bg-navy-950/70 p-4 text-xs text-cream/85 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-sm text-gold-bright">{selectedEvent.name}</span>
+              <span className="rounded bg-gold/15 px-2 py-0.5 text-gold-bright">
+                Fee: {currentFeeInr === 0 ? '₹0 (Free — International)' : `₹${currentFeeInr}`}
+              </span>
+            </div>
+            <p>{selectedEvent.summary}</p>
+            <p className="text-cream/65">Event Head(s): {selectedEvent.eventHeads}</p>
+          </div>
+
+          {/* Team Name */}
+          {selectedEvent.teamMode === 'team' && (
+            <div>
+              <label htmlFor={`${formId}-teamName`} className="block text-sm font-medium text-cream">
+                Team Name ({selectedEvent.name}
+                {fields.length === 0 ? ' — optional if solo' : ''})
+              </label>
+              <input
+                id={`${formId}-teamName`}
+                type="text"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('teamName')}
+              />
+              {errors.teamName && (
+                <p className="mt-1 text-xs text-red-400">{errors.teamName.message}</p>
+              )}
+            </div>
+          )}
+
+          {/* Lead Riot ID for Valorant */}
+          {selectedEvent.requiresRiotId && (
+            <div>
+              <label htmlFor={`${formId}-leadRiot`} className="block text-sm font-medium text-cream">
+                Player 1 (Team Lead) — Riot ID (e.g. Name#TAG)
+              </label>
+              <input
+                id={`${formId}-leadRiot`}
+                type="text"
+                placeholder="PlayerName#TAG"
+                className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                {...register('leadRiotId')}
+              />
+              {errors.leadRiotId && (
+                <p className="mt-1 text-xs text-red-400">{errors.leadRiotId.message}</p>
+              )}
+            </div>
+          )}
+
+          {/* Teammates */}
+          {selectedEvent.teamMode === 'team' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-cream">
+                  Teammates (optional · {fields.length} added · max {maxAdditional})
+                </h3>
+                {fields.length < maxAdditional && (
+                  <button
+                    type="button"
+                    onClick={() => append(emptyMember())}
+                    className="rounded border border-gold/40 px-3 py-1 text-xs text-gold-bright hover:bg-gold/10"
+                  >
+                    + Add teammate
+                  </button>
+                )}
+              </div>
+
+              {fields.map((field, index) => {
+                const memberErr = errors.members?.[index];
+                const memberShotPath = watchedMembers[index]?.paymentScreenshotPath ?? '';
+                return (
+                  <fieldset key={field.id} className="space-y-3 rounded border border-gold/20 p-4">
+                    <div className="flex items-center justify-between">
+                      <legend className="text-xs uppercase tracking-wider text-gold">
+                        Member {index + 2}
+                      </legend>
+                      {fields.length > minAdditional && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (fields.length === 1 && paymentSplit === 'per_member') {
+                              setValue('paymentSplit', 'combined');
+                            }
+                            remove(index);
+                          }}
+                          className="text-xs text-red-300 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label className="block text-xs text-cream">Full name</label>
+                        <input
+                          type="text"
+                          className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                          {...register(`members.${index}.fullName`)}
+                        />
+                        {memberErr?.fullName && (
+                          <p className="mt-1 text-xs text-red-400">{memberErr.fullName.message}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-cream">Register No. / Student ID</label>
+                        <input
+                          type="text"
+                          className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                          {...register(`members.${index}.registerNumber`)}
+                        />
+                        {memberErr?.registerNumber && (
+                          <p className="mt-1 text-xs text-red-400">
+                            {memberErr.registerNumber.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-cream">Course / Program</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. BSc Data Science"
+                          className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                          {...register(`members.${index}.course`)}
+                        />
+                        {memberErr?.course && (
+                          <p className="mt-1 text-xs text-red-400">{memberErr.course.message}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs text-cream">Email</label>
+                        <input
+                          type="email"
+                          className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                          {...register(`members.${index}.email`)}
+                        />
+                        {memberErr?.email && (
+                          <p className="mt-1 text-xs text-red-400">{memberErr.email.message}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-cream">WhatsApp Number</label>
+                        <input
+                          type="tel"
+                          placeholder="9876543210 or +971..."
+                          className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                          {...register(`members.${index}.phone`)}
+                        />
+                        {memberErr?.phone && (
+                          <p className="mt-1 text-xs text-red-400">{memberErr.phone.message}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {selectedEvent.requiresRiotId && (
+                      <div>
+                        <label className="block text-xs text-cream">
+                          Riot ID (e.g. Name#TAG)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="PlayerName#TAG"
+                          className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                          {...register(`members.${index}.riotId`)}
+                        />
+                        {memberErr?.riotId && (
+                          <p className="mt-1 text-xs text-red-400">{memberErr.riotId.message}</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Per-member payment proof if user chose individual payment */}
+                    {category === 'national' && paymentSplit === 'per_member' && (
+                      <div className="mt-2 space-y-3 rounded border border-gold/25 bg-navy-950/60 p-3">
+                        <p className="text-xs font-medium text-gold">
+                          Member {index + 2} Payment Proof (₹{selectedEvent.feeInr})
+                        </p>
+                        <div>
+                          <label className="block text-xs text-cream">
+                            Transaction / UTR ID
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Enter Transaction ID"
+                            className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                            {...register(`members.${index}.transactionId`)}
+                          />
+                          {memberErr?.transactionId && (
+                            <p className="mt-1 text-xs text-red-400">
+                              {memberErr.transactionId.message}
+                            </p>
+                          )}
+                        </div>
+                        <ScreenshotUploadField
+                          id={`${formId}-m-${index}-shot`}
+                          label={`Member ${index + 2} Payment Screenshot`}
+                          eventId={selectedEvent.id}
+                          value={memberShotPath}
+                          error={memberErr?.paymentScreenshotPath?.message}
+                          onUploaded={(path) =>
+                            setValue(`members.${index}.paymentScreenshotPath`, path, {
+                              shouldValidate: true,
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+                  </fieldset>
+                );
+              })}
+
+              {errors.members?.message && (
+                <p className="text-xs text-red-400">{errors.members.message}</p>
+              )}
+            </div>
+          )}
+
+          {/* PAYMENT SECTION — NATIONAL STUDENTS ONLY */}
+          {category === 'national' ? (
+            <fieldset className="space-y-4 rounded border border-gold/35 bg-navy-950/70 p-4">
+              <legend className="px-1 text-xs uppercase tracking-wider text-gold">
+                Event Payment — ₹{currentFeeInr}
+              </legend>
+
+              <div className="rounded border border-amber-400/30 bg-amber-950/25 p-3 text-xs text-amber-200">
+                <strong>Payment QR / UPI: TBA</strong> — QR code will be added here once finalized.
+                Enter your Transaction ID and upload the payment screenshot below.
+              </div>
+
+              {selectedEvent.teamMode === 'team' &&
+                selectedEvent.feeBasis === 'per_member' &&
+                fields.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-cream">How did your team pay?</p>
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        value="combined"
+                        checked={paymentSplit === 'combined'}
+                        onChange={() => setValue('paymentSplit', 'combined')}
+                        className="accent-gold"
+                      />
+                      <span>Single combined payment for all {teamSize} members (₹{currentFeeInr})</span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        value="per_member"
+                        checked={paymentSplit === 'per_member'}
+                        onChange={() => setValue('paymentSplit', 'per_member')}
+                        className="accent-gold"
+                      />
+                      <span>Individual payment per member (₹{selectedEvent.feeInr} each)</span>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor={`${formId}-txn`} className="block text-xs font-medium text-cream">
+                  {paymentSplit === 'per_member'
+                    ? `Team Lead Transaction / UTR ID (₹${selectedEvent.feeInr})`
+                    : `Transaction / UTR ID (₹${currentFeeInr})`}
+                </label>
+                <input
+                  id={`${formId}-txn`}
+                  type="text"
+                  placeholder="Enter UPI / Bank Transaction ID"
+                  className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
+                  {...register('transactionId')}
+                />
+                {errors.transactionId && (
+                  <p className="mt-1 text-xs text-red-400">{errors.transactionId.message}</p>
+                )}
+              </div>
+
+              <ScreenshotUploadField
+                id={`${formId}-lead-shot`}
+                label={
+                  paymentSplit === 'per_member'
+                    ? 'Team Lead Payment Screenshot'
+                    : 'Payment Screenshot'
+                }
+                eventId={selectedEvent.id}
+                value={leadScreenshotPath}
+                error={errors.paymentScreenshotPath?.message}
+                onUploaded={(path) =>
+                  setValue('paymentScreenshotPath', path, { shouldValidate: true })
+                }
+              />
+            </fieldset>
+          ) : (
+            <div className="rounded border border-emerald-400/30 bg-emerald-950/20 p-3 text-xs text-emerald-200">
+              International Student — <strong>₹0 registration fee</strong>. No payment or screenshot needed.
+            </div>
+          )}
+
+          {/* Mandatory per-event Rule Acknowledgment */}
+          <label className="flex items-start gap-2.5 text-xs text-cream/90">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-gold"
+              {...register('ruleAcknowledged')}
+            />
+            <span>{selectedEvent.ruleAckStatement}</span>
+          </label>
+          {errors.ruleAcknowledged && (
+            <p className="text-xs text-red-400">{errors.ruleAcknowledged.message}</p>
+          )}
+
+          {serverError && (
+            <div role="alert" aria-live="polite" className="rounded border border-red-400/50 bg-red-950/50 p-3 text-sm text-red-200">
+              {serverError}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setStep('category')}
+              className="rounded border border-gold/40 px-4 py-2.5 text-sm text-cream hover:bg-gold/10"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={handleAddAnotherEvent}
+              className="rounded border border-gold/60 px-4 py-2.5 text-sm font-medium text-gold-bright hover:bg-gold/10"
+            >
+              Save & Add Another Event
+            </button>
+            <button
+              type="button"
+              onClick={handleGoToReview}
+              className="flex-1 rounded bg-gold px-5 py-2.5 text-sm font-semibold text-navy-950 hover:bg-gold-bright"
+            >
+              Review & Submit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 4: REVIEW & SUBMIT */}
+      {step === 'review' && (
+        <form onSubmit={handleFinalSubmit} noValidate className="space-y-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl text-gold-bright">Review & Final Confirmation</h2>
+            <button
+              type="button"
+              onClick={() => {
+                resetPerEventFields(selectedMode);
+                setStep('event');
+              }}
+              className="rounded border border-gold/40 px-3 py-1 text-xs text-gold-bright hover:bg-gold/10"
+            >
+              + Add Another Event
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {queuedEvents.map((item) => (
+              <div
+                key={item.idempotencyKey}
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-gold/25 bg-navy-950/70 p-3 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-sm text-cream">
+                    {item.eventName} {item.teamName ? `— ${item.teamName}` : '(Solo)'}
+                  </p>
+                  <p className="text-cream/75">
+                    {1 + item.members.length} participant(s) · Fee: ₹{item.feeAmountInr}
+                    {item.transactionId ? ` · Txn: ${item.transactionId}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveQueued(item.eventId)}
+                  className="text-red-300 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between rounded border border-gold/30 bg-navy-950 px-4 py-3 text-sm">
+            <span>Total Events: <strong>{queuedEvents.length}</strong></span>
+            <span>Total Fee: <strong className="text-gold-bright">₹{totalFeeInr}</strong></span>
+          </div>
+
+          <label className="flex items-start gap-2.5 text-xs text-cream/90">
+            <input
+              type="checkbox"
+              checked={generalDeclared}
+              onChange={(e) => setGeneralDeclared(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-gold"
+            />
+            <span>
+              I confirm that I am a currently enrolled student with a valid college/university ID card,
+              all team members are eligible, and we agree to abide by the official rules and decisions
+              for TechXcelerate 2026 (and the{' '}
+              <a href="/privacy" className="underline text-gold-bright">
+                privacy policy
+              </a>
+              ).
+            </span>
+          </label>
+
+          <div>
+            {SITE_KEY ? (
+              <Turnstile
+                key={turnstileKey}
+                siteKey={SITE_KEY}
+                onSuccess={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken('')}
+                onError={() => setTurnstileToken('')}
+              />
+            ) : (
+              <p className="text-xs text-amber-300">
+                Turnstile site key (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) is not configured.
+              </p>
+            )}
+          </div>
+
+          {serverError && (
+            <div role="alert" aria-live="polite" className="rounded border border-red-400/50 bg-red-950/50 p-3 text-sm text-red-200">
+              {serverError}
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                resetPerEventFields(selectedMode);
+                setStep('event');
+              }}
+              className="rounded border border-gold/40 px-4 py-2.5 text-sm text-cream hover:bg-gold/10"
+            >
+              Back to Events
+            </button>
+            <button
+              type="submit"
+              disabled={submittingBatch || queuedEvents.length === 0}
+              className="flex-1 rounded bg-gold px-5 py-2.5 text-sm font-semibold text-navy-950 hover:bg-gold-bright disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submittingBatch ? 'Submitting registration...' : 'Register & Submit'}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
