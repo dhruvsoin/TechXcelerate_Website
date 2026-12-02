@@ -19,6 +19,8 @@ import type {
   FestEvent,
   Query,
   Registration,
+  PrivateFile,
+  RegistrationExtras,
   RegistrationFilters,
   Role,
 } from "../types";
@@ -312,6 +314,80 @@ export async function getRegistration(code: string): Promise<Registration | null
 
   const row = data?.[0] as unknown as RegistrationRow | undefined;
   return row ? toRegistration(row, await readAccommodationCodes()) : null;
+}
+
+// ---------- Course and payment details (read only, for the details view) ----------
+
+// The shape of the file names the upload route creates: <event>/<date>/<random ID>.<type>
+// The registration form does not check this, so a link is only made for a name that matches.
+const SCREENSHOT_PATH =
+  /^[a-z0-9-]+\/\d{4}-\d{2}-\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/;
+
+/** A private link to a payment screenshot that stops working after 10 minutes. */
+async function paymentScreenshot(path: string | null): Promise<PrivateFile> {
+  if (!path) return { saved: false, url: null };
+  if (!SCREENSHOT_PATH.test(path)) return { saved: true, url: null };
+  const { data, error } = await getDatabase().storage.from("payment-screenshots").createSignedUrl(path, 600);
+  if (error) console.error("Could not create a link to a payment screenshot:", error.message);
+  return { saved: true, url: data?.signedUrl ?? null };
+}
+
+type ExtraRow = {
+  lead_register_number: string | null;
+  lead_course: string | null;
+  lead_semester_section: string | null;
+  fee_amount_inr: number;
+  payment_split: string;
+  transaction_id: string | null;
+  payment_screenshot_path: string | null;
+  team_members: {
+    id: string;
+    register_number: string | null;
+    course: string | null;
+    transaction_id: string | null;
+    payment_screenshot_path: string | null;
+  }[];
+};
+
+/** For one registration (by the database's own ID). The page must call requireAdmin() first. */
+export async function getRegistrationExtras(id: string): Promise<RegistrationExtras | null> {
+  const wanted = cleanId(id);
+  if (!wanted) return null;
+
+  const { data, error } = await getDatabase()
+    .from("registrations")
+    .select(
+      "lead_register_number, lead_course, lead_semester_section, fee_amount_inr, payment_split, transaction_id, payment_screenshot_path, team_members(id, register_number, course, transaction_id, payment_screenshot_path)",
+    )
+    .eq("id", wanted)
+    .limit(1);
+  checkRead(error, "reading course and payment details");
+
+  const row = data?.[0] as unknown as ExtraRow | undefined;
+  if (!row) return null;
+
+  const members = await Promise.all(
+    (row.team_members ?? []).map(async (member) => {
+      const details = {
+        registerNumber: member.register_number ?? "",
+        course: member.course ?? "",
+        transactionId: member.transaction_id ?? "",
+        screenshot: await paymentScreenshot(member.payment_screenshot_path),
+      };
+      return [member.id, details] as const;
+    }),
+  );
+
+  return {
+    registerNumber: row.lead_register_number ?? "",
+    course: row.lead_course ?? "",
+    semesterSection: row.lead_semester_section ?? "",
+    feeInr: row.fee_amount_inr,
+    paymentSplit: row.payment_split,
+    transactionId: row.transaction_id ?? "",
+    screenshot: await paymentScreenshot(row.payment_screenshot_path),
+    members: Object.fromEntries(members),
+  };
 }
 
 // ---------- Accommodation and queries ----------
