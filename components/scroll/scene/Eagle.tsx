@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { gsap } from "gsap";
 
 /**
  * A soaring eagle built as a small 3D model and projected every frame:
- * wings with dihedral and a flexing wrist, banked thermal circles, occasional
- * wingbeats, and sun/shade on whichever wing surface faces the viewer.
+ * wings with dihedral and a flexing wrist, banked curved paths, irregular
+ * bursts of wingbeats alternating with glides, sun/shade on whichever wing
+ * surface faces the viewer, and optional silhouette masking behind castle
+ * towers or mountain ridges.
  * Local frame: x = forward, y = left wing, z = up. Half-span = 1.
  */
 
@@ -31,62 +33,190 @@ const BODY_SIDE: P2[] = [
 ];
 const BEAK: P2[] = [[0.355, 0.012], [0.41, -0.006], [0.38, -0.03], [0.335, -0.016]];
 
-export type Flight = {
-  /** Screen position of the thermal's centre, as fractions of the hero box. */
-  cx: number;
-  cy: number;
-  /** Radius of the circle, as a fraction of hero width. */
-  radius: number;
-  /** Half-wingspan as a fraction of hero width. */
-  size: number;
-  /** Seconds per full circle (negative = clockwise). */
-  period: number;
-  phase: number;
-  /** Mix toward the sky colour for distance (0–1). */
-  haze: number;
-  /** Seconds between bursts of wingbeats. */
-  flapEvery: number;
+/** Normalized [0..1] occlusion silhouettes matched to /hero/castle.jpg (Concept 1). */
+const OCCLUDE_POLYS: Record<"castle" | "mountains", readonly P2[]> = {
+  castle: [
+    [0.48, 0.52], [0.495, 0.36], [0.508, 0.275], [0.525, 0.35], [0.555, 0.33],
+    [0.568, 0.235], [0.580, 0.200], [0.595, 0.27], [0.618, 0.245], [0.640, 0.265],
+    [0.642, 0.165], [0.666, 0.068], [0.690, 0.165], [0.690, 0.265], [0.708, 0.225],
+    [0.725, 0.29], [0.742, 0.268], [0.758, 0.33], [0.790, 0.36], [0.805, 0.52],
+  ],
+  mountains: [
+    [0.0, 0.65], [0.0, 0.36], [0.05, 0.34], [0.09, 0.35], [0.15, 0.285],
+    [0.21, 0.31], [0.26, 0.305], [0.33, 0.355], [0.39, 0.33], [0.45, 0.38],
+    [0.48, 0.45], [0.48, 0.65],
+  ],
 };
 
-const SUN: V3 = (() => { const v: V3 = [-0.45, -0.35, 0.82]; const l = Math.hypot(...v); return v.map((c) => c / l) as V3; })();
-const PITCH = 0.42; // camera looks slightly down onto the valley
+export type Flight = {
+  /** Screen/photo position of the flight centre, as fractions of the container. */
+  cx: number;
+  cy: number;
+  /** Horizontal radius of the trajectory, as a fraction of container width. */
+  radius: number;
+  /** Half-wingspan as a fraction of container width. */
+  size: number;
+  /** Seconds per full orbit/cycle (negative = clockwise). */
+  period: number;
+  phase: number;
+  /** Mix toward the dusk sky colour for atmospheric distance (0–1). */
+  haze: number;
+  /** Base seconds between bursts of wingbeats. */
+  flapEvery: number;
+  /** Flight behaviour: circular thermal, sweeping mountain glide, or periodic foreground pass. */
+  mode?: "circle" | "glide" | "sweep";
+  /** Optional silhouette mask behind castle towers or distant mountains. */
+  occlude?: "castle" | "mountains";
+  /** Optional delay in seconds before entering (used for staggered entrance / sweep passes). */
+  delay?: number;
+};
+
+const SUN: V3 = (() => {
+  const v: V3 = [-0.45, -0.35, 0.82];
+  const l = Math.hypot(...v);
+  return v.map((c) => c / l) as V3;
+})();
+const PITCH = 0.42;
 const FWD: V3 = [0, Math.cos(PITCH), -Math.sin(PITCH)];
 const UP: V3 = [0, Math.sin(PITCH), Math.cos(PITCH)];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const cross = (a: V3, b: V3): V3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c: number[]) => `rgb(${c[0]} ${c[1]} ${c[2]})`;
-const TOP = [46, 33, 22], TOP_LIT = [116, 84, 52], UNDER = [27, 20, 15], UNDER_LIT = [70, 50, 33], SKY = [150, 152, 164];
+const TOP = [44, 34, 26];
+const TOP_LIT = [122, 92, 60];
+const UNDER = [24, 20, 18];
+const UNDER_LIT = [68, 52, 38];
+const SKY = [34, 46, 64]; // Matches Concept 1 dark slate-navy dusk atmosphere
 
 export default function Eagle({ flight, className = "" }: { flight: Flight; className?: string }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const maskId = useId().replace(/:/g, "");
 
   useEffect(() => {
     const svg = svgRef.current;
     const box = svg?.parentElement;
     if (!svg || !box) return;
-    const [farW, body, bodySide, beak, nearW] = Array.from(svg.querySelectorAll("path"));
-    let W = box.clientWidth, H = box.clientHeight;
-    const ro = new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; });
+    const group = svg.querySelector("g.eagle-group") as SVGGElement | null;
+    const maskRect = svg.querySelector("mask rect") as SVGRectElement | null;
+    const maskPoly = svg.querySelector("mask polygon") as SVGPolygonElement | null;
+    const paths = Array.from(svg.querySelectorAll("g.eagle-group > path"));
+    const [farW, body, bodySide, beak, nearW] = paths;
+    if (!group || paths.length < 5) return;
+
+    let W = box.clientWidth;
+    let H = box.clientHeight;
+    const updateMask = () => {
+      if (!flight.occlude || !maskRect || !maskPoly || !W || !H) return;
+      maskRect.setAttribute("width", String(W));
+      maskRect.setAttribute("height", String(H));
+      const pts = OCCLUDE_POLYS[flight.occlude]
+        .map(([u, v]) => `${(u * W).toFixed(1)},${(v * H).toFixed(1)}`)
+        .join(" ");
+      maskPoly.setAttribute("points", pts);
+    };
+    updateMask();
+
+    const ro = new ResizeObserver(() => {
+      W = box.clientWidth;
+      H = box.clientHeight;
+      updateMask();
+    });
     ro.observe(box);
 
-    const dir = Math.sign(flight.period);
+    const dir = Math.sign(flight.period) || 1;
     const omega = (Math.PI * 2) / Math.abs(flight.period);
+    const mode = flight.mode ?? "circle";
+    const delay = flight.delay ?? 0;
 
     const draw = (t: number) => {
-      const phi = flight.phase + dir * omega * t;
-      const R = flight.radius * W, S = flight.size * W, F = W * 2.2;
-      // position on a horizontal circle (world: x right, y into the scene, z up)
-      const pos: V3 = [R * Math.cos(phi), R * Math.sin(phi), S * 0.25 * Math.sin(t * 0.7)];
-      const yaw = phi + (dir * Math.PI) / 2;
-      const roll = -dir * (0.38 + 0.05 * Math.sin(t * 0.9)); // bank into the turn
-      const pitch = 0.04 * Math.sin(t * 1.1);
-      // wingbeats: a short burst of two deep strokes, otherwise a steady glide
-      const ft = t % flight.flapEvery;
-      const flap = ft < 1.6 ? 0.5 * Math.sin((ft / 0.8) * Math.PI * 2) * Math.sin((ft / 1.6) * Math.PI) : -0.03 + 0.025 * Math.sin(t * 1.7);
+      if (!W || !H) return;
+      if (t < delay) {
+        group.style.opacity = "0";
+        return;
+      }
+      const lt = t - delay;
 
+      // Irregular flap intervals using subtle low-frequency phase drift
+      const flapPeriod = flight.flapEvery * (0.85 + 0.3 * Math.sin(lt * 0.23 + flight.phase));
+      const ft = lt % flapPeriod;
+      const flap =
+        ft < 1.65
+          ? 0.48 * Math.sin((ft / 0.825) * Math.PI * 2) * Math.sin((ft / 1.65) * Math.PI)
+          : -0.025 + 0.02 * Math.sin(lt * 1.6 + flight.phase);
+
+      let pos: V3;
+      let yaw = 0;
+      let roll = 0;
+      let pitch = 0;
+      let scaleBoost = 1;
+      let opacity = 1;
+
+      if (mode === "sweep") {
+        // Periodic foreground pass: sweeps diagonally across lower valley/side away from central title, then rests
+        const cycle = Math.abs(flight.period);
+        const activeDur = 11.5;
+        const cTime = lt % cycle;
+        if (cTime > activeDur) {
+          group.style.opacity = "0";
+          return;
+        }
+        const u = cTime / activeDur; // 0..1 across sweep
+        opacity = Math.min(1, u / 0.14) * Math.min(1, (1 - u) / 0.14);
+        const rx = flight.radius * W;
+        const S = flight.size * W;
+        // Curved arc from right-lower valley toward bottom-left foreground, approaching camera
+        const sx = (0.52 - u * 1.15) * rx;
+        const sy = (0.35 - u * 0.95) * rx; // moves toward negative y (closer to camera!)
+        const sz = Math.sin(u * Math.PI) * S * 1.4 - u * S * 0.5;
+        pos = [sx, sy, sz];
+        yaw = -Math.PI * 0.78 + Math.sin(u * Math.PI) * 0.32;
+        roll = -0.34 + 0.18 * Math.cos(u * Math.PI);
+        pitch = 0.05 * Math.cos(u * Math.PI * 2);
+        scaleBoost = 0.65 + u * 0.95; // gradually grows larger as it approaches
+      } else if (mode === "glide") {
+        // Wide gentle mountain glide with smooth S-curve and altitude thermals
+        const phi = flight.phase + dir * omega * lt;
+        const R = flight.radius * W;
+        const S = flight.size * W;
+        pos = [
+          R * Math.cos(phi),
+          R * 0.42 * Math.sin(phi * 2) + R * 0.25 * Math.sin(phi),
+          S * 0.45 * Math.sin(lt * 0.45 + flight.phase),
+        ];
+        const vx = -R * Math.sin(phi) * dir;
+        const vy = (R * 0.84 * Math.cos(phi * 2) + R * 0.25 * Math.cos(phi)) * dir;
+        yaw = Math.atan2(vy, vx);
+        roll = -dir * (0.24 + 0.1 * Math.sin(phi * 2));
+        pitch = 0.03 * Math.sin(lt * 0.9);
+        opacity = Math.min(1, lt / 1.5);
+      } else {
+        // Inclined circular thermal around the castle towers
+        const phi = flight.phase + dir * omega * lt;
+        const R = flight.radius * W;
+        const S = flight.size * W;
+        pos = [R * Math.cos(phi), R * 0.82 * Math.sin(phi), S * 0.32 * Math.sin(lt * 0.65 + flight.phase)];
+        yaw = phi + (dir * Math.PI) / 2;
+        roll = -dir * (0.36 + 0.06 * Math.sin(lt * 0.85));
+        pitch = 0.04 * Math.sin(lt * 1.05);
+      }
+
+      group.style.opacity = opacity.toFixed(3);
+
+      // Occlude behind castle or mountains when on the far half of the trajectory
+      const behind = flight.occlude === "castle" ? pos[1] > 0 : flight.occlude === "mountains" ? pos[1] > -flight.radius * W * 0.1 : false;
+      if (behind && flight.occlude) group.setAttribute("mask", `url(#${maskId})`);
+      else group.removeAttribute("mask");
+
+      const S = flight.size * W * scaleBoost;
+      const F = W * 2.2;
       const cr = Math.cos(roll), sr = Math.sin(roll), cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+
       const toWorld = (v: V3): V3 => {
         let [x, y, z] = v;
         [y, z] = [y * cr - z * sr, y * sr + z * cr];
@@ -96,10 +226,9 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
       };
       const project = (w: V3): P2 => {
         const depth = dot(w, FWD);
-        const k = F / (F + depth);
+        const k = F / Math.max(F * 0.35, F + depth);
         return [flight.cx * W + w[0] * k, flight.cy * H - dot(w, UP) * k];
       };
-      // wing articulation: dihedral + flap at the shoulder, extra flex at the wrist
       const wingPoint = ([x, u]: P2, side: 1 | -1): V3 => {
         const a1 = 0.14 + flap;
         const a2 = a1 + flap * 0.7 - 0.05;
@@ -110,24 +239,28 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
       };
       const path = (pts: P2[]) => "M" + pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("L") + "Z";
 
+      // Dynamic haze increases slightly when flying behind on the far side of the orbit
+      const dynHaze = Math.min(0.85, flight.haze + (pos[1] > 0 ? 0.1 : 0));
+
       const wings = ([1, -1] as const).map((side) => {
         const world = WING.map((p) => toWorld(wingPoint(p, side)));
-        // surface normal from shoulder-lead, tip, shoulder-trail
         let n = cross(sub(world[8], world[0]), sub(world[22], world[0]));
         const l = Math.hypot(...n) || 1;
         n = n.map((c) => c / l) as V3;
         if (side === -1) n = n.map((c) => -c) as V3;
-        const facing = -dot(n, FWD); // > 0: we see the upper surface
+        const facing = -dot(n, FWD);
         const surfN = facing > 0 ? n : (n.map((c) => -c) as V3);
         const lit = Math.max(0, dot(surfN, SUN));
         const base = facing > 0 ? mix(TOP, TOP_LIT, lit * 0.75) : mix(UNDER, UNDER_LIT, lit * 0.5 + 0.15);
         const depth = world.reduce((s, w) => s + dot(w, FWD), 0) / world.length;
-        return { d: path(world.map(project)), fill: rgb(mix(base, SKY, flight.haze)), depth };
+        return { d: path(world.map(project)), fill: rgb(mix(base, SKY, dynHaze)), depth };
       });
       wings.sort((a, b) => b.depth - a.depth);
-      farW.setAttribute("d", wings[0].d); farW.setAttribute("fill", wings[0].fill);
-      nearW.setAttribute("d", wings[1].d); nearW.setAttribute("fill", wings[1].fill);
-      const bodyFill = rgb(mix([44, 31, 21], SKY, flight.haze));
+      farW.setAttribute("d", wings[0].d);
+      farW.setAttribute("fill", wings[0].fill);
+      nearW.setAttribute("d", wings[1].d);
+      nearW.setAttribute("fill", wings[1].fill);
+      const bodyFill = rgb(mix([40, 31, 24], SKY, dynHaze));
       body.setAttribute("d", path(BODY_TOP.map(([x, y]) => project(toWorld([x, y, 0])))));
       bodySide.setAttribute("d", path(BODY_SIDE.map(([x, z]) => project(toWorld([x, 0, z])))));
       body.setAttribute("fill", bodyFill);
@@ -135,15 +268,17 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
       beak.setAttribute("d", path(BEAK.map(([x, z]) => project(toWorld([x, 0, z])))));
     };
 
+    const html = document.documentElement;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let t = 0;
     draw(t);
     if (reduced) return () => ro.disconnect();
+
     let visible = true;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(box);
     const tick = (_time: number, deltaMs: number) => {
-      if (!visible) return;
+      if (!visible || document.hidden || html.dataset.realm) return;
       t += Math.min(0.05, deltaMs / 1000);
       draw(t);
     };
@@ -153,15 +288,25 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
       io.disconnect();
       ro.disconnect();
     };
-  }, [flight]);
+  }, [flight, maskId]);
 
   return (
     <svg ref={svgRef} className={`eagle ${className}`} aria-hidden="true" focusable="false">
-      <path />
-      <path />
-      <path />
-      <path fill="#c99a3a" />
-      <path />
+      {flight.occlude && (
+        <defs>
+          <mask id={maskId} maskUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="1200" height="896" fill="white" />
+            <polygon points="" fill="black" />
+          </mask>
+        </defs>
+      )}
+      <g className="eagle-group">
+        <path />
+        <path />
+        <path />
+        <path fill="#c99a3a" />
+        <path />
+      </g>
     </svg>
   );
 }

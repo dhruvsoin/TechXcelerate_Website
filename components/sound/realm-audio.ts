@@ -5,8 +5,8 @@
  * Off by default; it starts only when the visitor turns sound on (a click), and goes quiet when
  * the tab is hidden.
  *
- *  Beds (follow the scroll):  valley wind, birdsong and eagle cries on the hero → a swell of mist in
- *                             the transition → high, airy wind and distant surf over the map.
+ *  Beds (follow the scroll):  valley wind, birdsong and eagle cries on the hero → a warm swell as the
+ *                             camera pushes into the castle → high, airy wind and distant surf over the map.
  *  Moments:                   a warm chord as the kingdom appears (and again at the finale), a glassy
  *                             shimmer while the golden path draws, a rising bell at each location
  *                             (the ten stops play a little tune), parchment for the details panel,
@@ -43,11 +43,13 @@ class RealmAudio {
   private hero: Voice | null = null;
   private sky: Voice | null = null;
   private mist: { voice: Voice; lp: BiquadFilterNode } | null = null;
+  private ascentVoice: Voice | null = null;
   private ambience: { key: LandmarkKey; voice: Voice } | null = null;
   private unsub: (() => void) | null = null;
   private prev: RealmState | null = null;
   private enabled = false;
   private t = 0;
+  private ascentLvl = 0;
   private lastPath = 0;
   private sparkleAcc = 0;
   private lastSparkle = 0;
@@ -120,6 +122,7 @@ class RealmAudio {
     this.hero = this.heroBed();
     this.sky = this.skyBed();
     this.mist = this.mistBed();
+    this.ascentVoice = this.ascentBed();
 
     document.addEventListener("visibilitychange", () => {
       if (!this.ctx) return;
@@ -134,16 +137,24 @@ class RealmAudio {
     this.t = t;
     if (!this.enabled) return;
     this.mix(0.25);
-    if (this.chordArmed && t >= 13.5 && t < 30) {
+    // the kingdom chord lands on the castle match-cut (timeline 7.5)
+    if (this.chordArmed && t >= 7.5 && t < 30) {
       this.chordArmed = false;
       this.chord(1);
     }
-    if (t < 8) this.chordArmed = true;
+    if (t < 5) this.chordArmed = true;
     if (this.finaleArmed && t >= 93.5) {
       this.finaleArmed = false;
       this.chord(0.7);
     }
     if (t < 90) this.finaleArmed = true;
+  }
+
+  /** Chapter II — The Ascent presence 0–1: crossfades to mountain wind, brazier crackle & medieval drone. */
+  ascent(level: number) {
+    this.ascentLvl = Math.max(0, Math.min(1, level));
+    if (!this.enabled) return;
+    this.mix(0.45);
   }
 
   /** Golden path progress 0–1: a glassy shimmer follows the line while it draws. */
@@ -188,12 +199,14 @@ class RealmAudio {
   private mix(tc: number) {
     const c = this.ctx;
     if (!c) return;
-    const now = c.currentTime, t = this.t;
-    const heroLvl = 1 - smooth(4, 11, t);
-    const skyLvl = smooth(8, 16, t);
-    const mistLvl = smooth(2.5, 9, t) * (1 - smooth(9, 16, t));
+    const now = c.currentTime, t = this.t, a = this.ascentLvl;
+    // the valley fades as the camera pushes in; the swell peaks at the cut (7.5) as the glow fills the screen
+    const heroLvl = (1 - smooth(3, 8, t)) * (1 - a);
+    const skyLvl = smooth(7.5, 14, t) * (1 - a * 0.85);
+    const mistLvl = smooth(2, 7.5, t) * (1 - smooth(7.5, 12, t)) * (1 - a);
     this.hero?.out.gain.setTargetAtTime(heroLvl * 0.9, now, tc);
     this.sky?.out.gain.setTargetAtTime(skyLvl * (this.ambience ? 0.45 : 0.8), now, tc);
+    this.ascentVoice?.out.gain.setTargetAtTime(a * 0.85, now, tc);
     if (this.mist) {
       this.mist.voice.out.gain.setTargetAtTime(mistLvl * 0.42, now, tc * 0.6);
       this.mist.lp.frequency.setTargetAtTime(280 + 2600 * mistLvl, now, tc * 0.6);
@@ -433,7 +446,7 @@ class RealmAudio {
   // ---------------------------------------------------------------- beds
   private heroBed() {
     return this.voice((out, own, every) => {
-      // wind through high pines: moving band-pass with slow gusts
+      // Wind through high pines: moving band-pass with slow gusts
       const bp = this.filter("bandpass", 420, 0.6);
       const wind = this.layer(own, out, "brown", [bp], 0.42);
       const c = this.ctx!;
@@ -449,8 +462,39 @@ class RealmAudio {
       gust.start();
       own(() => lfo.stop());
       own(() => gust.stop());
-      every(3500, 9000, () => this.chirp(out));
-      every(18000, 34000, () => this.eagle(out));
+
+      // Quiet parapet brazier hearth & sporadic ember crackles
+      this.layer(own, out, "brown", [this.filter("lowpass", 155)], 0.09);
+      every(280, 1100, () => {
+        const now = this.ctx!.currentTime + rand(0, 0.1);
+        const f = this.filter("bandpass", rand(2300, 5200), 1.4);
+        this.burst("white", now, rand(0.012, 0.032), rand(0.018, 0.048), f, out, 0.002);
+      });
+
+      // Distant flowing valley river
+      const riverBp = this.filter("bandpass", 480, 0.55);
+      const riverGain = this.layer(own, out, "pink", [riverBp], 0.08);
+      every(3200, 6800, () => {
+        const now = this.ctx!.currentTime;
+        riverBp.frequency.setTargetAtTime(rand(380, 620), now, 1.8);
+        riverGain.gain.setTargetAtTime(rand(0.06, 0.11), now, 1.5);
+      });
+
+      // Whisper-quiet atmospheric medieval fifth drone (D2 + A2)
+      const droneLp = this.filter("lowpass", 200, 0.6);
+      const droneGain = this.gain(0.018);
+      droneLp.connect(droneGain).connect(out);
+      [73.42, 110].forEach((freq) => {
+        const o = c.createOscillator();
+        o.type = "triangle";
+        o.frequency.value = freq;
+        o.connect(droneLp);
+        o.start();
+        own(() => o.stop());
+      });
+
+      every(4000, 9500, () => this.chirp(out));
+      every(16000, 30000, () => this.eagle(out));
     });
   }
 
@@ -486,6 +530,46 @@ class RealmAudio {
       this.layer(own, out, "white", [air], 0.05);
     });
     return { voice, lp };
+  }
+
+  /** Chapter II — gentle mountain ridge wind, quiet brazier crackle, distant birds, soft drone. */
+  private ascentBed() {
+    return this.voice((out, own, every) => {
+      // Mountain ridge wind
+      const bp = this.filter("bandpass", 520, 0.55);
+      const wind = this.layer(own, out, "pink", [bp], 0.28);
+      every(2800, 6200, () => {
+        const c = this.ctx!;
+        wind.gain.setTargetAtTime(rand(0.18, 0.42), c.currentTime, 1.5);
+        bp.frequency.setTargetAtTime(rand(360, 780), c.currentTime, 1.8);
+      });
+
+      // Quiet brazier hearth rumble + subtle irregular ember crackles
+      this.layer(own, out, "brown", [this.filter("lowpass", 170)], 0.16);
+      every(220, 950, () => {
+        const c = this.ctx!;
+        const when = c.currentTime + rand(0, 0.12);
+        const f = this.filter("bandpass", rand(2200, 5200), 1.4);
+        this.burst("white", when, rand(0.012, 0.036), rand(0.025, 0.065), f, out, 0.002);
+      });
+
+      // Soft medieval harmonic fifth drone (D2 + A2, whisper quiet, no copyrighted melody)
+      const c = this.ctx!;
+      const droneLp = this.filter("lowpass", 230, 0.6);
+      const droneGain = this.gain(0.024);
+      droneLp.connect(droneGain).connect(out);
+      [73.42, 110].forEach((freq) => {
+        const o = c.createOscillator();
+        o.type = "triangle";
+        o.frequency.value = freq;
+        o.connect(droneLp);
+        o.start();
+        own(() => o.stop());
+      });
+
+      // Distant birds across the valley
+      every(5500, 12000, () => this.chirp(out));
+    });
   }
 
   /** Waves: swelling brown noise whose filter opens at each crest, with a fizz as it breaks. */

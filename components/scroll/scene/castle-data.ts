@@ -1,4 +1,17 @@
-/* Data tied to /public/hero/castle.jpg (2048×1511). Window positions are fractions of the photo. */
-export const CASTLE = { width: 2048, height: 1511 } as const;
-export const CASTLE_BLUR = "data:image/webp;base64,UklGRuQAAABXRUJQVlA4INgAAABwBQCdASoYABIAPtFep0+oJKMiKAgBABoJYgCw7ywAl9djbSpKs7aM25UW2rciOU3KeogAAP6//S7rwXw4r4hhPBre8DYkuqrlFNsYyQ7WyFqOAErPi3nPFN2Wp0+NHx5D/GFAlsI6ecBuSQ/YpNt0QBYdUoFmhJYJOzi864T8rAB2eJhDVPd9By+t7psqAPE7ryvafJB5qjoph++yUPwXvomzHj37JfBQNjHhYGYUanHHSra2974KLNiDLGlsRxyoaODtDsmcpitJidh7DDUdnV3MMMFDwAA=";
-export const WINDOWS: readonly [number, number][] = [[0.5345, 0.1566], [0.5599, 0.236], [0.5703, 0.2374], [0.5843, 0.2347], [0.5768, 0.2127], [0.5703, 0.2603], [0.5827, 0.2612], [0.5462, 0.2978], [0.554, 0.2978], [0.5469, 0.3199], [0.5547, 0.3199], [0.6237, 0.2833], [0.6243, 0.3044], [0.6243, 0.3212], [0.4499, 0.3574], [0.4596, 0.3574], [0.4694, 0.3574], [0.4499, 0.375], [0.4596, 0.3759], [0.5273, 0.2965], [0.5247, 0.3221], [0.5768, 0.3133], [0.5843, 0.3133], [0.5729, 0.3331], [0.6598, 0.4191], [0.6673, 0.4191], [0.5632, 0.3706], [0.6022, 0.2956], [0.6022, 0.3133]];
+/* Data tied to /public/hero/castle.jpg (1200×896). Window positions are fractions of the photo. */
+export const CASTLE = { width: 1200, height: 896 } as const;
+export const CASTLE_BLUR = "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAAAwBQCdASoYABIAPp1Cm0klo6KhMBgIALATiWUAAC+rkiYRm+Qsw5k2r9jvHVtxUKBRAAD+9ZZYoA+7d23h9EdqJeXpdMYFCQpxlRMIIdDKXkQy1nsY6/raYPJjt3BiauVqNT0v87Jf219UOP7iHIMhax+qaJh/ZJU6qLo7QlAQbvBv9u2QvwT/EwAAAA==";
+export const WINDOWS: readonly [number, number][] = [
+  // Tall spire
+  [0.668, 0.225], [0.674, 0.225],
+  // Central gable
+  [0.609, 0.298], [0.614, 0.298],
+  [0.603, 0.335], [0.611, 0.335], [0.620, 0.335], [0.628, 0.335],
+  [0.603, 0.362], [0.611, 0.362], [0.621, 0.362], [0.629, 0.362],
+  // Right hall & turrets
+  [0.643, 0.308], [0.651, 0.308], [0.671, 0.310], [0.678, 0.310],
+  [0.643, 0.340], [0.651, 0.340], [0.671, 0.336], [0.679, 0.336],
+  [0.689, 0.352], [0.696, 0.352], [0.713, 0.358], [0.742, 0.365],
+  // Left rampart & turret
+  [0.556, 0.364], [0.566, 0.364], [0.578, 0.370], [0.587, 0.355],
+];

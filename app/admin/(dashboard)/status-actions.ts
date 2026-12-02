@@ -1,0 +1,45 @@
+"use server";
+
+// Admins and the SuperAdmin handle accommodation requests and queries (PRD section 3).
+// Each action checks the role, then checks the new status against the allowed list.
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/components/admin/auth/session";
+import { setAccommodationStatus, setQueryStatus } from "@/components/admin/data/sample-data";
+import {
+  accommodationStatuses,
+  allowedStatus,
+  queryStatuses,
+  type StatusWords,
+} from "@/components/admin/status";
+import type { ActionResult } from "@/components/admin/types";
+import { cleanId } from "@/components/admin/validate";
+
+async function changeStatus<Word extends string>(
+  formData: FormData,
+  words: Record<Word, StatusWords[string]>,
+  save: (id: string, status: Word) => Promise<ActionResult>,
+): Promise<ActionResult> {
+  const id = cleanId(formData.get("id"));
+  if (!id) return { ok: false, message: "That record was not found. Reload the page." };
+
+  const status = allowedStatus(words, formData.get("status"));
+  if (!status) {
+    const choices = Object.keys(words).join(", ");
+    return { ok: false, message: `That status is not allowed. Allowed values: ${choices}.` };
+  }
+
+  const result = await save(id, status);
+  revalidatePath("/admin", "layout");
+  return result;
+}
+
+export async function setAccommodationStatusAction(formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  return changeStatus(formData, accommodationStatuses, setAccommodationStatus);
+}
+
+export async function setQueryStatusAction(formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  return changeStatus(formData, queryStatuses, setQueryStatus);
+}

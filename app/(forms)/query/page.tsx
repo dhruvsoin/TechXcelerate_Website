@@ -1,6 +1,6 @@
 import { QueryForm } from '@/components/forms/QueryForm';
 
-export default function ContactPage() {
+export default function QueryPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 text-ivory">
       <h1 className="font-display text-3xl text-gold-bright">Ask a Question</h1>
