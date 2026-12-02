@@ -4,23 +4,52 @@ import { getSupabaseAdmin } from '@/lib/supabase/server';
 
 export interface SheetTeamMember {
   full_name: string;
+  register_number?: string;
+  course?: string;
   email: string;
   phone: string;
+  riot_id?: string | null;
+  transaction_id?: string | null;
+  payment_screenshot_path?: string | null;
 }
 
 export interface RegistrationSheetRow {
   registrationCode: string;
   eventId: string;
   eventName: string;
+  participantCategory: string;
+  country: string;
   teamName: string | null;
   collegeName: string;
   leadName: string;
+  leadRegisterNumber: string;
+  leadCourse: string;
+  leadSemesterSection: string;
   leadEmail: string;
   leadPhone: string;
+  leadRiotId?: string | null;
   teamSize: number;
+  feeAmountInr: number;
   paymentMode: string;
+  paymentSplit: string;
+  transactionId?: string | null;
+  paymentScreenshotPath?: string | null;
   members: SheetTeamMember[];
   createdAt: string;
+}
+
+async function resolveScreenshotUrl(path: string | null | undefined): Promise<string> {
+  if (!path) return '';
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.storage
+      .from('payment-screenshots')
+      .createSignedUrl(path, 60 * 60 * 24 * 30);
+    if (error || !data?.signedUrl) return path;
+    return data.signedUrl;
+  } catch {
+    return path;
+  }
 }
 
 /**
@@ -47,13 +76,25 @@ export async function appendToSheet(row: RegistrationSheetRow): Promise<void> {
 
   const sheets = google.sheets({ version: 'v4', auth });
 
-  const membersSummary = row.members
-    .map((m) => `${m.full_name} (${m.email}, ${m.phone})`)
-    .join(' | ');
+  const leadScreenshotUrl = await resolveScreenshotUrl(row.paymentScreenshotPath);
+  const memberParts = await Promise.all(
+    row.members.map(async (m) => {
+      const extras = [
+        m.register_number,
+        m.course,
+        m.email,
+        m.phone,
+        m.riot_id ? `Riot:${m.riot_id}` : '',
+        m.transaction_id ? `Txn:${m.transaction_id}` : '',
+        m.payment_screenshot_path ? `Proof:${await resolveScreenshotUrl(m.payment_screenshot_path)}` : '',
+      ].filter(Boolean);
+      return `${m.full_name} (${extras.join(', ')})`;
+    })
+  );
 
   await sheets.spreadsheets.values.append({
     spreadsheetId,
-    range: `${tabName}!A:L`,
+    range: `${tabName}!A:S`,
     valueInputOption: 'USER_ENTERED',
     requestBody: {
       values: [
@@ -62,14 +103,21 @@ export async function appendToSheet(row: RegistrationSheetRow): Promise<void> {
           row.registrationCode,
           row.eventId,
           row.eventName,
+          row.participantCategory,
+          row.country,
           row.teamName ?? '',
           row.collegeName,
           row.leadName,
+          row.leadRegisterNumber,
+          `${row.leadCourse} (${row.leadSemesterSection})`,
           row.leadEmail,
           row.leadPhone,
+          row.leadRiotId ?? '',
           row.teamSize,
-          row.paymentMode,
-          membersSummary,
+          row.feeAmountInr,
+          `${row.paymentMode} / ${row.paymentSplit}${row.transactionId ? ` — ${row.transactionId}` : ''}`,
+          leadScreenshotUrl,
+          memberParts.join(' | '),
         ],
       ],
     },
