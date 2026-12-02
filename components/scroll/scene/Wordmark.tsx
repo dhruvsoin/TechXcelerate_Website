@@ -2,10 +2,8 @@ import { LETTERS, SWASHES, WORDMARK_VIEWBOX } from "./wordmark-paths";
 import { LETTER_PATHS, SWASH_PATHS } from "./wordmark-letters";
 
 /**
- * Antique-copper wordmark, built as SVG:
- * copper/bronze gradient bands → botanical engraving with teal in the recesses →
- * hammered texture and weathering → bevel speculars → rim strokes → ambient shadow.
- * A second, unfiltered SVG on top carries the travelling light reflection.
+ * Antique-copper wordmark: a rendered picture of the metalwork, with unfiltered SVG layers on top for
+ * the gold writing intro and the travelling light reflection.
  */
 const [VX, VY, VW, VH] = WORDMARK_VIEWBOX;
 const VB = `${VX} ${VY} ${VW} ${VH}`;
@@ -21,161 +19,43 @@ const C = {
   engraved: "#201B17",
 };
 
-function Shapes(props: React.SVGProps<SVGPathElement>) {
-  return (
-    <>
-      <path d={LETTERS} {...props} />
-      <path d={SWASHES} {...props} />
-    </>
-  );
-}
-
 export function Wordmark({ title, idPrefix = "wm" }: { title: string; idPrefix?: string }) {
   const id = idPrefix;
   return (
     <span className="wordmark" role="img" aria-label={title}>
-      <svg viewBox={VB} className="wordmark-base" aria-hidden="true" focusable="false">
-        <defs>
-          {/* Copper bands, deliberately uneven */}
-          <linearGradient id={`${id}-metal`} gradientUnits="userSpaceOnUse" x1="0" y1={VY + VH * 0.12} x2="0" y2={VY + VH * 0.86}>
-            <stop offset="0" stopColor="#F2C892" />
-            <stop offset="0.1" stopColor={C.copper} />
-            <stop offset="0.3" stopColor={C.burnished} />
-            <stop offset="0.45" stopColor={C.bronze} />
-            <stop offset="0.52" stopColor="#6A3C20" />
-            <stop offset="0.6" stopColor={C.burnished} />
-            <stop offset="0.72" stopColor="#DE9A5C" />
-            <stop offset="0.84" stopColor={C.copper} />
-            <stop offset="1" stopColor={C.deep} />
-          </linearGradient>
-          <radialGradient id={`${id}-glint`} gradientUnits="userSpaceOnUse" cx={VX + VW * 0.14} cy={VY + VH * 0.3} r={VW * 0.22}>
-            <stop offset="0" stopColor="#FFD9A0" stopOpacity="0.45" />
-            <stop offset="1" stopColor={C.champagne} stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id={`${id}-rim`} gradientUnits="userSpaceOnUse" x1="0" y1={VY + VH * 0.2} x2="0" y2={VY + VH * 0.85}>
-            <stop offset="0" stopColor={C.champagne} stopOpacity="1" />
-            <stop offset="0.45" stopColor={C.copper} stopOpacity="0.35" />
-            <stop offset="1" stopColor={C.deep} stopOpacity="0.95" />
-          </linearGradient>
+      {/* The finished copper title, pre-rendered. As a live SVG with its engraving, hammering and bevel
+          filters it was recalculated again and again and was the main cause of lag on integrated graphics.
+          The picture has 8% / 20% of room around the title for the soft shadow (see .wordmark-base). */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/hero/wordmark.webp" alt="" aria-hidden="true" className="wordmark-base" width={2320} height={542} fetchPriority="high" draggable={false} />
 
-          {/* Botanical engraving: vines, spirals and leaves; teal sits in the recesses */}
-          <pattern id={`${id}-engrave`} width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-8) scale(0.62)">
-            <g fill="none" stroke={C.engraved} strokeWidth="1.5" strokeLinecap="round" opacity="0.62">
-              <path d="M2 40 C14 30, 22 46, 32 34 S 50 20, 54 30" />
-              <path d="M32 34 c-6 -2 -9 -9 -4 -13 c4 -3 9 0 7 5" />
-              <path d="M14 33 c2 -8 10 -10 13 -6" />
-              <path d="M44 22 c-1 -7 5 -12 10 -9" />
-              <path d="M4 12 C12 6, 20 16, 28 8" />
-              <path d="M28 8 c3 -4 8 -3 8 1 c0 3 -4 4 -5 1" />
-            </g>
-            <g fill={C.teal} opacity="0.55">
-              <path d="M22 44 q5 -7 11 -1 q-6 5 -11 1 Z" />
-              <path d="M46 34 q2 -7 9 -5 q-3 7 -9 5 Z" />
-              <path d="M10 18 q4 -6 9 -2 q-5 5 -9 2 Z" />
-            </g>
-          </pattern>
-
-          {/* Surface: weathering, hammering, patina, bevel and lower-edge shading */}
-          <filter id={`${id}-surface`} x="-5%" y="-10%" width="110%" height="120%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="3" result="weatherNoise" />
-            <feDisplacementMap in="SourceGraphic" in2="weatherNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="weathered" />
-            <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="8" result="hammerNoise" />
-            <feDiffuseLighting in="hammerNoise" surfaceScale="1.6" diffuseConstant="1.05" lightingColor="#fff" result="hammerLight">
-              <feDistantLight azimuth="225" elevation="58" />
-            </feDiffuseLighting>
-            <feComposite in="weathered" in2="hammerLight" operator="arithmetic" k1="1.04" k2="0" k3="0" k4="0" result="hammered" />
-            {/* scratches: thin streaks */}
-            <feTurbulence type="fractalNoise" baseFrequency="0.004 0.6" numOctaves="2" seed="21" result="scratchNoise" />
-            <feColorMatrix in="scratchNoise" type="matrix" values="0 0 0 0 0.96  0 0 0 0 0.85  0 0 0 0 0.69  14 0 0 0 -11.6" result="scratches" />
-            <feComposite in="scratches" in2="SourceAlpha" operator="in" result="scratchesIn" />
-            {/* patina blotches in selected areas */}
-            <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="11" result="patinaNoise" />
-            <feColorMatrix in="patinaNoise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.6 0 0 0 -3.05" result="patinaMask" />
-            <feFlood floodColor={C.verdigris} result="patinaColor" />
-            <feComposite in="patinaColor" in2="patinaMask" operator="in" result="patinaShape" />
-            <feComposite in="patinaShape" in2="SourceAlpha" operator="in" result="patina" />
-            {/* bevel: speculars from a blurred alpha height map */}
-            <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="height" />
-            <feSpecularLighting in="height" surfaceScale="9" specularConstant="1.05" specularExponent="26" lightingColor={C.champagne} result="spec">
-              <feDistantLight azimuth="235" elevation="40" />
-            </feSpecularLighting>
-            <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-            {/* darker bronze along lower edges */}
-            <feOffset in="SourceAlpha" dy="-5" result="up" />
-            <feComposite in="SourceAlpha" in2="up" operator="out" result="lowerEdge" />
-            <feGaussianBlur in="lowerEdge" stdDeviation="0.9" result="lowerSoft" />
-            <feFlood floodColor={C.deep} result="deepColor" />
-            <feComposite in="deepColor" in2="lowerSoft" operator="in" result="lowerShade" />
-            <feMerge result="layered">
-              <feMergeNode in="hammered" />
-              <feMergeNode in="patina" />
-              <feMergeNode in="lowerShade" />
-            </feMerge>
-            <feComposite in="layered" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="lit" />
-            <feComponentTransfer in="scratchesIn" result="scratchesSoft"><feFuncA type="linear" slope="0.35" /></feComponentTransfer>
-            <feComposite in="scratchesSoft" in2="lit" operator="over" result="final" />
-            <feComposite in="final" in2="SourceAlpha" operator="in" />
-          </filter>
-
-          {/* Ambient shadow behind the title */}
-          <filter id={`${id}-shadow`} x="-5%" y="-15%" width="110%" height="140%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="soft" />
-            <feOffset in="soft" dy="10" result="softOff" />
-            <feFlood floodColor="#06070a" floodOpacity="0.7" />
-            <feComposite in2="softOff" operator="in" result="ambient" />
-            <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="tight" />
-            <feOffset in="tight" dx="1" dy="3" result="tightOff" />
-            <feFlood floodColor="#120c08" floodOpacity="0.85" />
-            <feComposite in2="tightOff" operator="in" result="contact" />
-            <feMerge>
-              <feMergeNode in="ambient" />
-              <feMergeNode in="contact" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-
-          <clipPath id={`${id}-clip`}>
-            <path d={LETTERS} />
-            <path d={SWASHES} />
-          </clipPath>
-        </defs>
-
-        <g filter={`url(#${id}-shadow)`}>
-          {/* raised outer edge */}
-          <Shapes fill="none" stroke={C.engraved} strokeWidth="5.5" strokeLinejoin="round" />
-          <Shapes fill="none" stroke={C.deep} strokeWidth="3" strokeLinejoin="round" />
-          <g filter={`url(#${id}-surface)`}>
-            <Shapes fill={`url(#${id}-metal)`} />
-            <Shapes fill={`url(#${id}-glint)`} />
-            <Shapes fill={`url(#${id}-engrave)`} opacity="0.85" />
-          </g>
-          {/* inner rim: champagne on top edges, bronze below */}
-          <g clipPath={`url(#${id}-clip)`}>
-            <Shapes fill="none" stroke={`url(#${id}-rim)`} strokeWidth="4.4" strokeLinejoin="round" />
-          </g>
-        </g>
-      </svg>
-
-      {/* Ink & gild intro: each letter is drawn in gold ink, then gilded, and the swashes are drawn last
-          like pen flourishes. This copy is unfiltered, so it animates cheaply; when it's done, the full
-          copper wordmark underneath fades in and this copy fades away. */}
-      <svg viewBox={VB} className="wordmark-ink" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id={`${id}-gilt`} gradientUnits="userSpaceOnUse" x1="0" y1={VY + VH * 0.12} x2="0" y2={VY + VH * 0.86}>
-            <stop offset="0" stopColor="#FFE3B8" />
-            <stop offset="0.25" stopColor="#E9B97A" />
-            <stop offset="0.5" stopColor={C.burnished} />
-            <stop offset="0.75" stopColor="#E3A465" />
-            <stop offset="1" stopColor={C.deep} />
-          </linearGradient>
-        </defs>
-        {LETTER_PATHS.map((d, i) => (
-          <path key={`l${i}`} d={d} pathLength={1} fill={`url(#${id}-gilt)`} className="wordmark-ink-stroke" style={{ "--d": `${(0.15 + i * 0.1).toFixed(2)}s` } as React.CSSProperties} />
-        ))}
-        {SWASH_PATHS.map((s, j) => (
-          <path key={`s${j}`} d={s.d} pathLength={1} fill={`url(#${id}-gilt)`} className="wordmark-ink-stroke" style={{ "--d": s.x < VX + VW / 2 ? "1.55s" : "1.8s" } as React.CSSProperties} />
-        ))}
-      </svg>
+      {/* Ink & gild intro: the title is written in gold from left to right, then the full copper wordmark
+          underneath fades in and this copy fades away. The two wrappers slide in opposite directions, so
+          the letters stay still while the visible window opens. Only transforms and opacity move, which
+          keeps it running from first paint even while the page's scripts are still starting up. */}
+      <span className="wordmark-wipe" aria-hidden="true">
+        <span className="wordmark-wipe-counter">
+          <span className="wordmark-wipe-box">
+            <svg viewBox={VB} className="wordmark-ink" focusable="false">
+              <defs>
+                <linearGradient id={`${id}-gilt`} gradientUnits="userSpaceOnUse" x1="0" y1={VY + VH * 0.12} x2="0" y2={VY + VH * 0.86}>
+                  <stop offset="0" stopColor="#FFE3B8" />
+                  <stop offset="0.25" stopColor="#E9B97A" />
+                  <stop offset="0.5" stopColor={C.burnished} />
+                  <stop offset="0.75" stopColor="#E3A465" />
+                  <stop offset="1" stopColor={C.deep} />
+                </linearGradient>
+              </defs>
+              {LETTER_PATHS.map((d, i) => (
+                <path key={`l${i}`} d={d} fill={`url(#${id}-gilt)`} className="wordmark-ink-stroke" />
+              ))}
+              {SWASH_PATHS.map((s, j) => (
+                <path key={`s${j}`} d={s.d} fill={`url(#${id}-gilt)`} className="wordmark-ink-stroke" />
+              ))}
+            </svg>
+          </span>
+        </span>
+      </span>
 
       {/* Travelling reflection, kept unfiltered so it animates cheaply */}
       <svg viewBox={VB} className="wordmark-sheen" aria-hidden="true" focusable="false">

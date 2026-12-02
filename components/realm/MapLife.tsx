@@ -165,19 +165,25 @@ void main() {
 `;
 
 /** Read the map once into a small mask: R = water, G = forest, B = blurred water (rough distance from the coast). */
-function buildMask(img: HTMLImageElement): Uint8Array | null {
+async function buildMask(img: HTMLImageElement): Promise<Uint8Array | null> {
+  // built in slices, with a pause between them, so a scroll that is under way never freezes
+  const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve));
+  // decode and shrink the map away from the main thread; the picture itself will do if that isn't possible
+  const small = await createImageBitmap(img, { resizeWidth: MASK_W, resizeHeight: MASK_H }).catch(() => null);
   const c = document.createElement("canvas");
   c.width = MASK_W;
   c.height = MASK_H;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, MASK_W, MASK_H);
+  ctx.drawImage(small ?? img, 0, 0, MASK_W, MASK_H);
+  small?.close();
   let src: ImageData;
   try {
     src = ctx.getImageData(0, 0, MASK_W, MASK_H);
   } catch {
     return null; // a cross-origin image can't be read; skip the effects
   }
+  await pause();
   const N = MASK_W * MASK_H, d = src.data;
   const candidate = new Uint8Array(N), water = new Float32Array(N), out = new Uint8Array(N * 4);
   const keepPts = Object.values(LANDMARKS).map((l) => [l.gx * MASK_W, l.gy * MASK_H] as const);
@@ -197,6 +203,8 @@ function buildMask(img: HTMLImageElement): Uint8Array | null {
     out[i * 4 + 1] = f * 255;
     out[i * 4 + 3] = 255;
   }
+
+  await pause();
 
   // Flood-fill directly from open-ocean anchor points across the War Table
   const queue = new Int32Array(N);
@@ -242,9 +250,10 @@ function buildMask(img: HTMLImageElement): Uint8Array | null {
     }
   };
   const deep = water.slice();
-  blur(deep);
-  blur(deep);
-  blur(deep);
+  for (let pass = 0; pass < 3; pass++) {
+    await pause();
+    blur(deep);
+  }
   for (let i = 0; i < N; i++) out[i * 4 + 2] = Math.round(deep[i] * 255);
   return out;
 }
@@ -547,19 +556,21 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  let ready = false, scale = 1, lastMaskTry = 0;
+  let ready = false, building = false, disposed = false, scale = 1, lastMaskTry = 0;
   let tex: WebGLTexture | null = null;
   const maxTextureSize = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096;
   const anisoExt =
     gl.getExtension("EXT_texture_filter_anisotropic") ||
     gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
     gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
-  const tryMask = () => {
-    if (gl.isContextLost()) return;
+  const tryMask = async () => {
+    if (building || gl.isContextLost()) return;
     const img = stage.querySelector<HTMLImageElement>(".realm-world-img");
     if (!img || !img.complete || !img.naturalWidth) return;
-    const data = buildMask(img);
-    if (!data) return;
+    building = true;
+    const data = await buildMask(img);
+    building = false;
+    if (!data || disposed || gl.isContextLost()) return;
     tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -590,7 +601,7 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
       if (!ready) {
         if (now - lastMaskTry > 500) {
           lastMaskTry = now;
-          tryMask(); // the map image loads lazily; build the mask once it's there
+          void tryMask(); // the map image loads lazily; build the mask once it's there
         }
         if (!ready) return;
       }
@@ -607,6 +618,7 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     dispose() {
+      disposed = true;
       canvas.classList.remove("is-live");
       // Delete GL objects instead of calling loseContext(), which permanently poisons the canvas across React Strict Mode remounts.
       if (!gl.isContextLost()) {
@@ -648,10 +660,12 @@ export default function MapLife() {
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      const realm = html.dataset.realm;
+      // only while the map is showing (not behind the clouds), and at ~30 frames a second: the sea and
+      // smoke move slowly, and redrawing them every frame took time away from scrolling
+      if (!visible || document.hidden || !realm || realm === "hero" || realm === "fade" || now - last < 30) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const realm = html.dataset.realm;
-      if (!visible || document.hidden || !realm || realm === "hero") return; // only while the map is showing
       fx?.draw(now, stage.clientWidth, stage.clientHeight);
       sprites.draw(now / 1000, dt);
     };

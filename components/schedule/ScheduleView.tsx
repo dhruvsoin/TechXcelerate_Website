@@ -326,8 +326,8 @@ export default function ScheduleView({
               src="/schedule/schedule-plate-mobile.webp"
               alt="Moonlit medieval archway with a burning brazier and perched raven on the left, luminous ancient map routes, two golden-framed midnight schedule panels, central golden hourglass, and rotating brass compass"
               className="schedule-bg-img"
-              loading="eager"
-              fetchPriority="high"
+              loading={asChapter ? "lazy" : "eager"}
+              fetchPriority={asChapter ? "low" : "high"}
               decoding="async"
               draggable={false}
             />

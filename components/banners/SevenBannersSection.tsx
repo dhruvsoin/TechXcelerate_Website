@@ -286,12 +286,6 @@ export default function SevenBannersSection() {
       aria-label="The Seven Banners"
       className="banners-section relative w-full overflow-x-clip bg-[#07090d] pt-14 md:pt-16"
     >
-      {/* Subtle top blend transition band connecting from Chapter II Ascent */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-16 bg-gradient-to-b from-[#07090d] via-[#07090d]/85 to-transparent"
-      />
-
       {/* ================= DESKTOP & TABLET INTERACTIVE ROYAL HALL (>= 768px) ================= */}
       <div
         ref={hallStageRef}
@@ -362,6 +356,7 @@ export default function SevenBannersSection() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/banners/hall-fhd.webp"
+              loading="lazy"
               alt=""
               className="h-full w-full object-cover"
             />

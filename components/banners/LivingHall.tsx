@@ -337,6 +337,7 @@ export default function LivingHall({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/banners/hall-2k.webp"
+        loading="lazy"
         srcSet="/banners/hall-fhd.webp 1920w, /banners/hall-2k.webp 2560w, /banners/hall-4k.webp 3840w"
         sizes="(max-width: 768px) 100vw, (max-width: 1440px) 100vw, 100vw"
         alt=""

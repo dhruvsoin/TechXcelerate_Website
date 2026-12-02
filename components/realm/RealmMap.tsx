@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { EVENTS } from "@/content/events";
 import { buildSmoothPathD, LANDMARKS, PATHWAY, PATHWAY_STOPS, REALM_MAP } from "@/content/realm-map";
 import { realmActions, realmCamera, realmStore, useRealm } from "./realm-store";
@@ -10,13 +9,23 @@ import Eagle, { type Flight } from "@/components/scroll/scene/Eagle";
 
 /** The world layer: map image, golden pathway and markers. Moved by the camera controller. */
 export function RealmWorld() {
-  // Load the large map only once the page is idle — it is hidden behind the hero at first.
+  // The map is hidden behind the hero at first, so its several MB must not compete with the hero:
+  // load it shortly after the page has finished loading (ready before most visitors scroll, so it doesn't
+  // stutter the transition), or on the visitor's first interaction if that comes sooner.
   const [load, setLoad] = useState(false);
   useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setLoad(true)) : window.setTimeout(() => setLoad(true), 600);
+    const events = ["scroll", "wheel", "touchstart", "pointerdown", "keydown"] as const;
+    let timer = 0;
+    const start = () => setLoad(true);
+    const wait = () => (timer = window.setTimeout(start, 800));
+    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
+    if (window.scrollY > 0 || window.location.hash) start();
+    else if (document.readyState === "complete") wait();
+    else window.addEventListener("load", wait, { once: true });
     return () => {
-      if (!w.requestIdleCallback) clearTimeout(id);
+      clearTimeout(timer);
+      window.removeEventListener("load", wait);
+      events.forEach((e) => window.removeEventListener(e, start));
     };
   }, []);
 
@@ -133,25 +142,10 @@ const MAP_EAGLES: Flight[] = [
   { cx: 0.50, cy: 0.68, radius: 0.15, size: 0.020, period: 44, phase: 4.1, haze: 0.25, flapEvery: 5.0, mode: "circle", scope: "realm", shadow: true },
 ];
 
-/** Screen-space atmosphere above the map: multi-layer drifting clouds/mist, realistic 3D eagles, passing light. */
+/** Screen-space atmosphere above the map: realistic 3D eagles and passing light. */
 export function AtmosphericEffects() {
-  const clouds: [string, React.CSSProperties, string][] = [
-    ["puff-2", { left: "6%", top: "10%", width: "28vw", opacity: 0.48 }, "drift-a"],
-    ["bank-2", { left: "54%", top: "4%", width: "42vw", opacity: 0.40 }, "drift-b"],
-    ["bank-1", { left: "-10%", top: "68%", width: "46vw", opacity: 0.45 }, "drift-b"],
-    ["puff-3", { left: "70%", top: "62%", width: "26vw", opacity: 0.42 }, "drift-a"],
-  ];
   return (
     <div className="realm-atmos" aria-hidden="true">
-      <div className="realm-clouds">
-        {clouds.map(([n, style, drift]) => (
-          <div key={n} className="absolute lite-hide" style={style}>
-            <div className={`cloud-feather ${drift}`}>
-              <Image src={`/hero/clouds/${n}.webp`} alt="" width={800} height={300} sizes="40vw" className="h-auto w-full" />
-            </div>
-          </div>
-        ))}
-      </div>
       <div className="realm-eagles">
         <Eagle flight={MAP_EAGLES[0]} />
         <Eagle flight={MAP_EAGLES[1]} className="lite-hide" />
@@ -200,9 +194,11 @@ export function CompassRose({ className = "" }: { className?: string }) {
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      // ~30 redraws a second, and only while the map is showing
+      const realm = document.documentElement.dataset.realm;
+      if (!visible || document.hidden || realm === "hero" || realm === "fade" || now - last < 30) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!visible || document.hidden) return;
       const t = now / 1000;
       const tremble = Math.sin(t * 0.9) * 2.2 + Math.sin(t * 2.3 + 1) * 0.9; // a needle is never quite still
       const diff = shortest(bearing() + tremble - angle);

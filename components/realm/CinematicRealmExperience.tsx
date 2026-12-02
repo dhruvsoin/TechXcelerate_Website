@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Hero from "@/components/scroll/Hero";
-import { isAutoScrolling, useScroll } from "@/components/scroll/SmoothScroll";
+import { useScroll } from "@/components/scroll/SmoothScroll";
 import { EVENTS } from "@/content/events";
 import { LANDMARKS, PATHWAY_STOPS, REALM_MAP } from "@/content/realm-map";
 import { notifyRealmCamera, realmActions, realmCamera, realmStore, useRealm, type RealmStage } from "./realm-store";
@@ -19,7 +19,7 @@ import { preloadRealmRegion } from "./TiledRealmLayer";
 gsap.registerPlugin(ScrollTrigger);
 
 /** Scroll length of the pinned experience, in % of the viewport height. Tune pacing here. */
-export const REALM_SCROLL = { desktop: 1000, mobile: 760 } as const;
+export const REALM_SCROLL = { desktop: 1400, mobile: 1000 } as const;
 
 /** Master timeline segments (timeline time = % of the scroll). */
 const T = { fade: 0, map: 15, panels: 22, travel: 28, finale: 92, end: 100 } as const;
@@ -30,32 +30,37 @@ const RATIO = REALM_MAP.width / REALM_MAP.height;
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /**
- * Castle match-cut. The hero pushes into its castle (this point on the photo, as a fraction of
- * the photo frame: the main keep's lit windows), the window glow fills the screen, and the map
- * opens close on its own castle at the same spot on screen before pulling back to the whole realm.
+ * Through the clouds. The camera rises from the hero into the cloud layer, the screen turns
+ * white-grey, and the clouds part over the map. Underneath, the map opens close on its own castle
+ * at the same spot on screen as the hero's (this point on the photo, as a fraction of the photo
+ * frame) before pulling back to the whole realm.
  */
 const HERO_CASTLE = { x: 0.635, y: 0.31 } as const;
 const MAP_CASTLE = LANDMARKS.castle;
-const CUT = { push: 3.4, zDesktop: 2.2, zMobile: 1.8, at: T.fade + 7.5 } as const;
+const CUT = { push: 1.6, rise: 10, zDesktop: 2.2, zMobile: 1.8, at: T.fade + 7.5 } as const;
+
+/** Which way (x, y) each cloud of the pass flies off as the camera goes through it. */
+const PASS_CLOUDS = [[-1, -0.45], [1, 0.35], [-0.7, 0.85], [0.85, -0.6], [-1, 0.3], [0.9, 0.75]] as const;
 
 /**
- * Hero → castle match-cut → map → ten locations → finale, all driven by one scrubbed, pinned
+ * Hero → through the clouds → map → ten locations → finale, all driven by one scrubbed, pinned
  * GSAP timeline, so scrolling up reverses everything. Clicking an event scrolls to its
  * point on the timeline, which keeps scroll, camera and selection in sync.
  */
 export default function CinematicRealmExperience() {
   const root = useRef<HTMLElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
   const enteredOnce = useRef(false);
   const transitioning = useRealm((s) => s.transitionSlug);
   const router = useRouter();
-  const { scrollTo, registerTarget, holdAt, glideTo } = useScroll();
+  const { scrollTo, registerTarget } = useScroll();
 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     realmStore.set({ transitionSlug: null });
     const q = <T extends Element = HTMLElement>(s: string) => el.querySelector<T>(s)!;
-    const stageEl = q(".realm-stage"), world = q(".realm-world"), clouds = q(".realm-clouds");
+    const stageEl = q(".realm-stage"), world = q(".realm-world");
     const livePaths = el.querySelectorAll<SVGPathElement>(".realm-path-live, .realm-path-glow");
     const html = document.documentElement;
     const awakeTimers: number[] = [];
@@ -104,7 +109,6 @@ export default function CinematicRealmExperience() {
       const r = (W * s) / layoutW;
       world.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${r.toFixed(5)})`;
       world.style.setProperty("--inv", (1 / r).toFixed(5)); // markers keep their size
-      clouds.style.transform = `translate3d(${((tx + (W * s - vw) / 2) * 0.12).toFixed(2)}px, ${((ty + (H * s - vh) / 2) * 0.12).toFixed(2)}px, 0) scale(${(1 + (s - 1) * 0.25).toFixed(4)})`;
     };
     const setPath = (p: number) => {
       livePaths.forEach((l) => (l.style.strokeDashoffset = String(1 - p)));
@@ -113,7 +117,7 @@ export default function CinematicRealmExperience() {
     };
     // Where the hero's castle sits on screen. Read from layout offsets (not getBoundingClientRect),
     // so the push-in's own scale and the photo's slow camera drift don't skew it.
-    const intro = q(".realm-intro"), glow = q(".realm-glow");
+    const intro = q(".realm-intro");
     const castlePt = { x: 0, y: 0, fx: 0.5, fy: 0.3 };
     const placeCastle = () => {
       const frame = intro.querySelector<HTMLElement>(".photo-frame");
@@ -124,8 +128,6 @@ export default function CinematicRealmExperience() {
       castlePt.fy = castlePt.y / Math.max(1, el.clientHeight);
       const bg = intro.querySelector<HTMLElement>("[data-l=bg]");
       if (bg) bg.style.transformOrigin = `${castlePt.x}px ${castlePt.y}px`; // the photo zooms into the castle
-      glow.style.left = `${castlePt.x}px`;
-      glow.style.top = `${castlePt.y}px`;
     };
     placeCastle();
     ScrollTrigger.addEventListener("refreshInit", placeCastle);
@@ -199,8 +201,11 @@ export default function CinematicRealmExperience() {
       setPath(0);
 
       let last = { stage: "", active: -2, arrived: false, discovered: -1 };
+      stageEl.style.visibility = "hidden";
       const sync = (t: number) => {
         realmAudio?.progress(t);
+        // the map is behind the hero until the clouds close: don't make the browser draw it before then
+        stageEl.style.visibility = t < CUT.at - 3.5 ? "hidden" : "";
         let stage: RealmStage = "hero", active = -1, arrived = false, discovered = 0;
         if (t >= T.fade + 0.5) stage = "fade";
         if (t >= T.map) stage = "map";
@@ -233,9 +238,12 @@ export default function CinematicRealmExperience() {
           start: "top top",
           end: () => `+=${(desktop ? REALM_SCROLL.desktop : REALM_SCROLL.mobile) / 100 * window.innerHeight}`,
           pin: true,
+          // The spacer is already in the markup, so GSAP never moves the section in the DOM. Moving it
+          // restarted every hero CSS animation, including the whole intro, on each refresh.
+          pinSpacer: spacer.current,
           // Lenis already smooths the wheel, so keep this short; on touch (no Lenis smoothing) a
           // little more catch-up irons out finger jitter.
-          scrub: desktop ? 0.4 : 0.6,
+          scrub: desktop ? true : 0.6,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => sync(self.progress * 100),
@@ -243,22 +251,34 @@ export default function CinematicRealmExperience() {
       });
       tl.set({}, {}, T.end); // fix the timeline length at 100 units
 
-      // 1 — castle match-cut: push into the castle, its window light fills the screen…
+      // 1 — the camera rises from the hero into the cloud layer…
       const hl = (n: string) => el.querySelector(`.realm-intro [data-l=${n}]`);
+      const mist = q(".realm-pass-mist");
+      const puffs = el.querySelectorAll<HTMLElement>(".realm-pass-cloud");
       tl.to(hl("content"), { yPercent: -20, autoAlpha: 0, duration: 3.5, ease: "power1.in" }, T.fade + 0.5)
         .to(hl("near"), { yPercent: 45, scale: 1.35, autoAlpha: 0, duration: 5, ease: "power1.in" }, T.fade + 0.5) // clouds slip under the camera
         .to(hl("birds"), { autoAlpha: 0, duration: 3 }, T.fade + 0.5)
         .to(hl("eagles"), { autoAlpha: 0, duration: 2.5 }, T.fade + 0.5)
-        // Only the castle photo zooms (one image layer). Scaling the whole hero, with its dozen
+        // Only the castle photo moves (one image layer). Scaling the whole hero, with its dozen
         // cloud, mist and light layers, ran the browser out of graphics memory and left stale or
-        // missing tiles when scrolling back. The rest of the scene fades out during the push instead.
+        // missing tiles when scrolling back. The rest of the scene fades out during the rise instead.
         .to(hl("atmos"), { autoAlpha: 0, duration: 4.5, ease: "power1.in" }, T.fade + 0.5)
-        .fromTo(hl("bg"), { scale: 1 }, { scale: CUT.push, duration: CUT.at - T.fade - 0.5, ease: "power2.in" }, T.fade + 0.5)
-        .fromTo(glow, { autoAlpha: 0, scale: 0.15 }, { autoAlpha: 1, scale: 5, duration: CUT.at - T.fade - 3, ease: "power2.in" }, T.fade + 3)
-        .to(intro, { autoAlpha: 0, duration: 0.4 }, CUT.at - 0.3)
-        // …and when it clears, the same castle seen from above on the map
-        .to(glow, { autoAlpha: 0, scale: 7, duration: 5, ease: "power1.out" }, CUT.at + 0.3)
+        .fromTo(hl("bg"), { scale: 1, yPercent: 0 }, { scale: CUT.push, yPercent: CUT.rise, duration: CUT.at - T.fade - 0.5, ease: "sine.inOut" }, T.fade + 0.5)
+        // …the screen turns white-grey, and behind it the hero is swapped for the map…
+        .fromTo(mist, { autoAlpha: 0 }, { autoAlpha: 1, duration: 3.4, ease: "sine.inOut" }, CUT.at - 3.7)
+        .to(intro, { autoAlpha: 0, duration: 0.3 }, CUT.at - 0.3)
+        // …then it thins out over the kingdom
+        .to(mist, { autoAlpha: 0, duration: 4.6, ease: "sine.inOut" }, CUT.at + 0.4)
         .fromTo(q(".realm-stage-dim"), { opacity: 0.55 }, { opacity: 0, duration: 4 }, CUT.at);
+      // …while the clouds stream past one after another: each starts small in the middle, grows and
+      // flies off to its side, so there is always cloud ahead and nothing ever stops or turns back
+      puffs.forEach((c, i) => {
+        const x = Number(c.dataset.x), y = Number(c.dataset.y);
+        const at = T.fade + 0.6 + i * 1.2, life = 7.2;
+        tl.fromTo(c, { scale: 0.45, xPercent: x * 8, yPercent: y * 8 + 12 }, { scale: 2.4, xPercent: x * 88, yPercent: y * 100, duration: life, ease: "sine.in" }, at)
+          .fromTo(c, { autoAlpha: 0 }, { autoAlpha: 1, duration: 2.2, ease: "sine.out" }, at)
+          .to(c, { autoAlpha: 0, duration: 2.4, ease: "sine.in" }, at + life - 2.4);
+      });
       // 2–3 — the camera pulls back from the castle until the whole kingdom is in view
       tl.fromTo(
         cam,
@@ -295,7 +315,7 @@ export default function CinematicRealmExperience() {
       // 6 — the whole kingdom, every location lit
       tl.to(cam, { u: 0.5, v: 0.5, z: 1, cy: 0.5, duration: T.end - T.finale - 1, ease: "power2.inOut", onUpdate: apply }, T.finale)
         .to(pathProxy, { p: 1, duration: 4, onUpdate: () => setPath(pathProxy.p) }, T.finale)
-        .fromTo(q(".realm-outro"), { autoAlpha: 0, yPercent: 40 }, { autoAlpha: 1, yPercent: 0, duration: 3.5, ease: "power2.out" }, T.end - 3.5);
+        .fromTo(q(".realm-exit"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 2.5 }, T.end - 2.5);
 
       const st = tl.scrollTrigger!;
       const yAt = (t: number) => st.start + (t / 100) * (st.end - st.start);
@@ -350,95 +370,6 @@ export default function CinematicRealmExperience() {
         }, 1050);
       };
 
-      const tOf = (y: number) => ((y - st.start) / (st.end - st.start)) * 100;
-
-      // ---------- Hero ↔ map: one smooth glide, never stopped half-way ----------
-      // A part-played castle transition looks broken (a half-zoomed hero under a half-faded glow, or
-      // hero text still half-faded and shifted up), so it always plays through: a little scroll down
-      // from the hero glides through the push-in, glow and pull-back to the whole map; a little scroll
-      // up from the map glides all the way back to a clean hero. Input is paused only for the glide.
-      const OVERVIEW = T.panels + 4.4; // the whole map, panels in
-      const TRANSITION_END = OVERVIEW - 0.3;
-      const glide = (y: number, prevY: number) => {
-        if (isAutoScrolling() || y === prevY) return false;
-        const t = tOf(y), was = tOf(prevY);
-        if (t <= 0.25 || t >= TRANSITION_END) return false;
-        const to = y > prevY ? OVERVIEW : 0; // go where the visitor was heading
-        const duration = 0.8 + 1.8 * (Math.abs(to - t) / OVERVIEW); // ~2.6s for the whole transition
-        if (to === 0 && was >= TRANSITION_END + 6) return false; // a fast fling from far into the map: let the checkpoints catch it first
-        window.clearTimeout(idle);
-        glideTo(yAt(to), { duration, easing: easeInOutCubic });
-        return true;
-      };
-
-      // ---------- Settle onto an event when scrolling stops ----------
-      // On the map, stopping between two events (or between the overview and the first event, or
-      // the last event and the finale) eases on to the next one in the direction you were scrolling,
-      // or back if you'd barely moved. Long distances are never auto-scrolled.
-      const MAP_STOPS = [OVERVIEW, ...EVENTS.map((_, i) => eventAt(i)), T.end - 4];
-      let idle = 0, lastY = window.scrollY, dir = 1, touching = false, settling = 0;
-      const settle = () => {
-        if (touching || performance.now() < settling || isAutoScrolling() || realmStore.get().detailsOpen) return;
-        const y = window.scrollY;
-        if (y <= st.start + 2 || y >= st.end - 2) return;
-        const t = ((y - st.start) / (st.end - st.start)) * 100;
-        let to: number | null = null;
-        if (t > MAP_STOPS[0]) {
-          const k = MAP_STOPS.findIndex((s) => s > t);
-          if (k > 0) {
-            const prev = MAP_STOPS[k - 1], next = MAP_STOPS[k];
-            const f = (t - prev) / (next - prev);
-            if (Math.min(t - prev, next - t) >= 0.35) to = dir > 0 ? (f > 0.2 ? next : prev) : f < 0.8 ? prev : next;
-          }
-        }
-        if (to === null) return;
-        const dy = Math.abs(yAt(to) - y);
-        if (dy > window.innerHeight * 0.9) return; // too far to take over; let the visitor carry on
-        const duration = Math.min(1.2, 0.5 + (dy / window.innerHeight) * 0.7);
-        settling = performance.now() + duration * 1000 + 150;
-        scrollTo(yAt(to), { duration, easing: easeInOutCubic });
-      };
-      // ---------- Fast-scroll checkpoints ----------
-      // The whole map (just after the castle transition), each event and the finale are checkpoints.
-      // Scrolling fast across one (wheel fling, trackpad swipe, touch flick, keyboard) stops there and
-      // holds a moment, so its scene plays out instead of flashing past; the next flick carries on.
-      // Slow scrolling flows through untouched, and the site's own scrolls (menu links, event clicks,
-      // settles) are never stopped.
-      // only real flings (over ~3.5 screens a second); ordinary scrolling, even brisk, is never stopped
-      const FAST = () => window.innerHeight * 3.5; // px per second
-      let prevT = performance.now(), speed = 0;
-      const checkpoint = (y: number) => {
-        const now = performance.now();
-        const v = Math.abs(y - lastY) / Math.max(0.008, (now - prevT) / 1000);
-        prevT = now;
-        speed = speed * 0.5 + v * 0.5;
-        if (isAutoScrolling() || speed < FAST() || y === lastY) return false;
-        const a = tOf(lastY), b = tOf(y);
-        const crossed = y > lastY
-          ? MAP_STOPS.find((g) => a < g - 0.05 && b >= g)
-          : [...MAP_STOPS].reverse().find((g) => a > g + 0.05 && b <= g);
-        if (crossed === undefined) return false;
-        speed = 0;
-        window.clearTimeout(idle);
-        holdAt(yAt(crossed));
-        return true;
-      };
-
-      const onScroll = () => {
-        const y = window.scrollY;
-        const held = glide(y, lastY) || checkpoint(y);
-        if (y !== lastY) dir = y > lastY ? 1 : -1;
-        lastY = y;
-        if (held || isAutoScrolling() || performance.now() < settling) return; // the site is moving the page
-        window.clearTimeout(idle);
-        idle = window.setTimeout(settle, 280); // wait out the gap between wheel clicks
-      };
-      const onTouchStart = () => ((touching = true), window.clearTimeout(idle));
-      const onTouchEnd = () => ((touching = false), onScroll());
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("touchstart", onTouchStart, { passive: true });
-      window.addEventListener("touchend", onTouchEnd, { passive: true });
-
       // Restrained desktop mouse parallax (4–11px) moving terrain+sprites+markers locked together
       let plxRaf = 0;
       let targetPx = 0, targetPy = 0, curPx = 0, curPy = 0;
@@ -487,10 +418,7 @@ export default function CinematicRealmExperience() {
         window.removeEventListener("keydown", onKeyDown);
         window.removeEventListener("realm-inspect-zoom", onInspectEvent);
         unreg();
-        window.clearTimeout(idle);
-        window.removeEventListener("scroll", onScroll);
-        window.removeEventListener("touchstart", onTouchStart);
-        window.removeEventListener("touchend", onTouchEnd);
+        stageEl.style.visibility = "";
         html.dataset.realm = "";
       };
     });
@@ -500,48 +428,53 @@ export default function CinematicRealmExperience() {
       ro.disconnect();
       ScrollTrigger.removeEventListener("refreshInit", placeCastle);
     };
-  }, [registerTarget, scrollTo, holdAt, glideTo, router]);
+  }, [registerTarget, scrollTo, router]);
 
   return (
-    <section ref={root} className="realm" aria-label="The Realm of TechXcelerate">
-      {/* ---------- The hidden kingdom ---------- */}
-      <div
-        id="realm-map"
-        className={`realm-stage ${transitioning ? "is-entering-decree" : ""}`}
-        data-transition={transitioning ? "entering" : undefined}
-      >
-        <div className="realm-camera">
-          <RealmWorld />
+    <div ref={spacer}>
+      <section ref={root} className="realm" aria-label="The Realm of TechXcelerate">
+        {/* ---------- The hidden kingdom ---------- */}
+        <div
+          id="realm-map"
+          className={`realm-stage ${transitioning ? "is-entering-decree" : ""}`}
+          data-transition={transitioning ? "entering" : undefined}
+        >
+          <div className="realm-camera">
+            <RealmWorld />
+          </div>
+          <MapLife />
+          <AtmosphericEffects />
+          <div className="realm-stage-dim" aria-hidden="true" />
+          <div className="realm-parchment-veil" aria-hidden="true" />
+
+          <div className="realm-frame" aria-hidden="true">
+            <MapOrnaments />
+            <CompassRose />
+          </div>
+
+          <h2 className="sr-only">The Realm of TechXcelerate</h2>
+
+          <RealmProgressIndicator />
+          <EventNavigation mode="online" />
+          <EventNavigation mode="offline" />
+          <MobileRealmNav />
+          <EventDetailsPanel />
         </div>
-        <MapLife />
-        <AtmosphericEffects />
-        <div className="realm-stage-dim" aria-hidden="true" />
-        <div className="realm-parchment-veil" aria-hidden="true" />
 
-        <div className="realm-frame" aria-hidden="true">
-          <MapOrnaments />
-          <CompassRose />
+        {/* ---------- The hero, which the camera pushes into ---------- */}
+        <div className="realm-intro">
+          <Hero scrollParallax={false} />
         </div>
-
-        <h2 className="sr-only">The Realm of TechXcelerate</h2>
-
-        <RealmProgressIndicator />
-        <EventNavigation mode="online" />
-        <EventNavigation mode="offline" />
-        <MobileRealmNav />
-        <EventDetailsPanel />
-      </div>
-
-      {/* ---------- The hero, which the camera pushes into ---------- */}
-      <div className="realm-intro">
-        <Hero scrollParallax={false} />
-      </div>
-      {/* The castle's window light, which fills the screen at the cut */}
-      <div className="realm-glow" aria-hidden="true" />
-      <div className="realm-outro" aria-hidden="true">
-        <div className="realm-veil-bank realm-veil-b2" />
-        <div className="realm-veil-bank realm-veil-b1" />
-      </div>
-    </section>
+        {/* The cloud layer the camera passes through between the hero and the map */}
+        <div className="realm-pass" aria-hidden="true">
+          <div className="realm-pass-mist" />
+          {PASS_CLOUDS.map(([x, y], i) => (
+            <div key={i} className={`realm-pass-cloud realm-pass-c${i + 1}`} data-x={x} data-y={y} />
+          ))}
+        </div>
+        {/* A plain shade at the foot of the map, so it melts into the next chapter */}
+        <div className="realm-exit" aria-hidden="true" />
+      </section>
+    </div>
   );
 }

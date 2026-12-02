@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Cinzel, Geist } from 'next/font/google';
+import SmoothScroll from '@/components/scroll/SmoothScroll';
 import '../(site)/globals.css';
 
 const display = Cinzel({
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
 export default function FormsLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} antialiased`}>
-      <body className="min-h-screen bg-navy-950 text-ivory">{children}</body>
+      <body className="min-h-screen bg-navy-950 text-ivory">
+        <SmoothScroll>{children}</SmoothScroll>
+      </body>
     </html>
   );
 }
