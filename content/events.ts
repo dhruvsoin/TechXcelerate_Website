@@ -133,7 +133,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `Online · Google Meet (Inauguration: ${TBA})`,
     duration: "24 Hours",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹800 per team (National) · Free for International participants",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -144,7 +144,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Anal Shaju", role: "Head", phone: "+91 79076 58361" },
       { name: "Ronal George Rajesh", role: "Member", phone: "+91 79949 04974" },
       { name: "Siyona Sukesh", role: "Member", phone: "+91 97782 21909" },
-      { name: "Likith Latheesh", role: "Member" },
+      { name: "Likhith Latheesh", role: "Member" },
     ],
     registerHref: site.hero.register.href,
     seo: {
@@ -170,7 +170,7 @@ export const ALL_EVENTS: EventConfig[] = [
     detailedDescription:
       "Promptathon is an AI-powered creative challenge that tests participants' prompt-engineering skills, imagination, and visual storytelling abilities. Across two rounds, teams of two transform unrelated scenarios into connected AI-generated visual storylines and build innovative AI-driven concepts, fostering creativity, teamwork, and practical real-world AI problem-solving.",
     participationType: "Team",
-    teamSize: { min: 2, max: 2, text: "2 Members (Duo Event; brochure badge says up to 3)" },
+    teamSize: { min: 2, max: 2, text: "2 Members (Duo Event)" },
     eligibility: "Open to registered collegiate participants (2 members per team).",
     generalGuidelines: [
       "Team Event — Each team must consist of 2 members (Duo Event).",
@@ -238,7 +238,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: "Online · Google Meet",
     duration: "TBA (Round 1: 30 Minutes; Round 2 duration TBA)",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member (National) · Free for International participants",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -274,7 +274,7 @@ export const ALL_EVENTS: EventConfig[] = [
     detailedDescription:
       "Conducted under the Data Science Domain at TechXcelerate 2027, Data Forge is a two-round dashboard building event that tests participants' end-to-end analytical skills — starting with hands-on technical dashboard creation in Power BI from a provided dataset, and culminating in a live presentation where finalists pitch their visual insights and recommendations to a panel of judges.",
     participationType: "Team",
-    teamSize: { min: 2, max: 2, text: "Team of 2 (brochure badge says up to 3)" },
+    teamSize: { min: 2, max: 2, text: "Team of 2" },
     eligibility: "Open to registered collegiate participants (team of two with Power BI installed).",
     generalGuidelines: [
       "Team of two.",
@@ -330,7 +330,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `On Campus · Classroom/hall with team-sized tables (${TBA})`,
     duration: "Round 1: 1 hr 30 mins + Round 2: 10–12 mins per team",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -364,7 +364,7 @@ export const ALL_EVENTS: EventConfig[] = [
     detailedDescription:
       "Xcelerate CTF is an online, single-round Capture The Flag competition built around real-world penetration testing in a boot-to-root format. Teams of 2 are given 7 hours to compromise 3 vulnerable machines — Easy, Medium, and Hard — each containing 2 flags (user and root), worth 100 points in total. Expect enumeration, exploitation, privilege escalation, and hands-on problem solving followed by mandatory writeup verification.",
     participationType: "Team",
-    teamSize: { min: 2, max: 2, text: "Team of 2 Members (brochure badge says up to 3)" },
+    teamSize: { min: 2, max: 2, text: "Team of 2 Members" },
     eligibility: "Registered college teams of 2 equipped with a laptop, Kali Linux (or equivalent), pentesting tools, and a VPN client.",
     generalGuidelines: [
       "Team participation only — each team has 2 members, and every member must be registered.",
@@ -413,7 +413,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: "Online (platform declared on event day)",
     duration: "7 Hours",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member (National) · Free for International participants",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -521,7 +521,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `On Campus · Auditorium (${TBA})`,
     duration: "2 Hours (45m + 30m + 45m)",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹300 per participant",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -624,7 +624,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `Online Matches (Campus classroom coordination ${TBA})`,
     duration: "2 Days (4–5 February 2027)",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member (National) · Free for International participants",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -663,7 +663,7 @@ export const ALL_EVENTS: EventConfig[] = [
     generalGuidelines: [
       "Team of 3 students.",
       "Teams must report 15 minutes before the scheduled start time for registration and briefing.",
-      "Phones and internet are not allowed during any round unless explicitly provided by organizers.",
+      "Phones and internet are not allowed during Rounds 1 and 2.",
       "Reference material or external help is prohibited unless provided by organizers.",
       "No disruptive behavior, copying or overhearing another team's architecture, or arguing with judges.",
       "Unauthorized devices/internet, plagiarism, repeated time-limit violations, or misconduct leads to disqualification. Judges' decision is final.",
@@ -738,7 +738,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `On Campus · Classroom (${TBA})`,
     duration: "Approx. 60–80 minutes across 3 rounds",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -773,13 +773,13 @@ export const ALL_EVENTS: EventConfig[] = [
       "A two-round storytelling and animation competition from hand-drawn prompt sketches to a 20–30 second animated video.",
     detailedDescription:
       "Anime Design is a storytelling and animation event that challenges participants to bring their imagination to life without AI tools. Starting from a randomly assigned prompt, participants craft an original storyline, sketch key scenes on paper, pitch their vision, and animate photographs of their original sketches into a 20–30 second video using motion, audio, and simple VFX.",
-    participationType: "Team",
-    teamSize: { min: 2, max: 2, text: "Team of 2 (brochure rules; badge says up to 3)" },
+    participationType: "Solo or Team",
+    teamSize: { min: 1, max: 2, text: "Solo or Team of 2" },
     eligibility: "Open to registered collegiate participants.",
     generalGuidelines: [
       "The event consists of two rounds.",
       "Participants must follow the creative prompt and instructions provided by the organizers.",
-      "All storylines, sketches, photographs, and video content must be original and created on-site by the participants.",
+      "All storylines, sketches, photographs, and video content must be original and created by the participants.",
       "Participants must complete each round within the allotted time.",
       "The use of AI tools or AI-generated content is strictly prohibited at every stage of the event.",
       "No plagiarism or copying another participant's work; sketches from Round 1 form the mandatory basis for Round 2.",
@@ -835,7 +835,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `On Campus · Classroom/hall with team-sized tables (${TBA})`,
     duration: "1 Hour 45 Minutes (45m + 60m)",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -945,7 +945,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: `On Campus · 1 Main Hall & 8–10 Classrooms (${TBA})`,
     duration: "Up to 2 hrs 45 mins (30–35m + 35–40m + up to 90m)",
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
@@ -981,7 +981,7 @@ export const ALL_EVENTS: EventConfig[] = [
     detailedDescription:
       "Tech Quiz is a general technology quiz open to students across all computing disciplines: Data Science, AI/ML, Cloud, Cybersecurity, Animation & Gaming, Blockchain Technology, and Quantum Computing. Teams of 2 move from a live timed MCQ/one-word prelim to a mixed puzzle semi-final, and finish in a live camera buzzer, domain wildcard, and rapid-fire finale.",
     participationType: "Team",
-    teamSize: { min: 2, max: 2, text: "Team of 2 Members (Mixed-course teams encouraged; badge says up to 3)" },
+    teamSize: { min: 2, max: 2, text: "Team of 2 Members (Mixed-course teams encouraged)" },
     eligibility: "Open to teams of 2 students (mixed-course teams encouraged); requires laptop/desktop, camera, microphone, and stable internet.",
     generalGuidelines: [
       "Participants register in teams of 2; mixed-course teams are allowed and encouraged.",
@@ -1055,7 +1055,7 @@ export const ALL_EVENTS: EventConfig[] = [
     time: TBA,
     venue: "Online · Video Call (Meet / Zoom / Teams) & Live Quiz Platform",
     duration: TBA,
-    fee: "Free (registration currently has no fee)",
+    fee: "₹200 per member (National) · Free for International participants",
     prizes: [
       { position: "1st Place", amount: TBA },
       { position: "2nd Place", amount: TBA },
