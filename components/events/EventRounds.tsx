@@ -1,121 +1,107 @@
-import type { EventConfig, CompetitionRound } from "@/types/event";
+import type { EventConfig } from "@/types/event";
+import { DecreeSectionHeader, toRoman } from "./DecreePrimitives";
 
-export default function EventRounds({ event }: { event: EventConfig }) {
-  const rounds = event.rounds || [];
-
-  return (
-    <section id="rounds" className="py-16 border-t border-gold/15 bg-navy-950/70">
-      <div className="mx-auto max-w-6xl px-6 sm:px-10">
-        <div className="mb-12">
-          <p className="label text-gold/80 mb-2">Section II</p>
-          <h2 className="font-display text-3xl sm:text-4xl text-ivory font-semibold">
-            Competition Stages &amp; Rounds
-          </h2>
-          <p className="mt-2 font-serif text-lg italic text-cream/75">
-            {rounds.length === 0
-              ? "Official round structure and format details will be announced soon."
-              : rounds.length === 1
-                ? "A single comprehensive endurance stage determining the winners."
-                : `Structured across ${rounds.length} progressive elimination and performance rounds.`}
+export function EventRounds({ event }: { event: EventConfig }) {
+  if (event.rounds.length === 0) {
+    return (
+      <section id="rounds">
+        <DecreeSectionHeader eyebrow="Trials of the Realm" title="Event Rounds" />
+        <div className="border-l-2 border-[#98702D]/65 pl-5 py-2">
+          <p className="decree-quote-ink">
+            The decree governing individual competition stages, tasks, and
+            deliverables is being sealed by the stewards and will be proclaimed shortly.
           </p>
         </div>
+      </section>
+    );
+  }
 
-        {rounds.length === 0 ? (
-          <div className="rounded-lg border border-gold/20 bg-navy-900/60 p-8 text-center relative overflow-hidden backdrop-blur-sm">
-            <span className="realm-corners" aria-hidden="true" />
-            <p className="font-serif text-lg italic realm-tba">
-              Round-wise structure and timelines are currently TBA.
-            </p>
-          </div>
-        ) : (
-          <div className="relative space-y-8">
-            {rounds.map((round: CompetitionRound) => {
-            return (
-              <div
-                key={round.roundNumber}
-                className="relative rounded-lg border border-gold/25 bg-navy-900/70 p-6 sm:p-8 backdrop-blur-sm transition-all hover:border-gold/45"
-              >
-                <span className="realm-corners" aria-hidden="true" />
+  return (
+    <section id="rounds">
+      <DecreeSectionHeader eyebrow="Trials of the Realm" title="Event Rounds" />
 
-                {/* Round Header */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gold/15 pb-4 mb-6">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-9 items-center justify-center rounded-full border border-gold/40 bg-gold/10 font-display text-sm font-semibold text-gold-bright">
-                      {round.roundNumber}
-                    </span>
-                    <div>
-                      <h3 className="font-display text-xl sm:text-2xl font-semibold text-ivory">
-                        {round.title}
-                      </h3>
-                      {round.format && (
-                        <p className="label text-[0.65rem] text-gold/70 mt-0.5">{round.format}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {round.duration && (
-                    <span className="rounded border border-gold/20 bg-navy-950/60 px-3 py-1 font-mono text-xs text-gold-bright">
-                      {round.duration}
-                    </span>
-                  )}
-                </div>
-
-                {/* Round Description & Task */}
-                <div className="space-y-4 text-cream/90 font-sans text-sm sm:text-base leading-relaxed">
-                  <p>{round.description}</p>
-
-                  {round.task && (
-                    <div className="rounded border border-gold/15 bg-navy-950/40 p-4">
-                      <p className="label text-[0.68rem] text-gold-bright mb-1">Assigned Objective / Task</p>
-                      <p className="text-ivory text-sm">{round.task}</p>
-                    </div>
-                  )}
-
-                  {/* Round-specific rules / instructions */}
-                  {round.guidelines && round.guidelines.length > 0 && (
-                    <div className="mt-4">
-                      <p className="label text-[0.68rem] text-gold/80 mb-2">Instructions &amp; Parameters</p>
-                      <ul className="list-disc list-inside space-y-1.5 text-sm text-cream/80">
-                        {round.guidelines.map((g, idx) => (
-                          <li key={idx} className="leading-normal">
-                            {g}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Deliverables & Advancement */}
-                  <div className="mt-6 pt-4 border-t border-gold/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {round.deliverables && round.deliverables.length > 0 && (
-                      <div>
-                        <p className="label text-[0.65rem] text-gold/70 mb-1">Expected Deliverables</p>
-                        <ul className="text-xs text-cream/80 space-y-1">
-                          {round.deliverables.map((d, dIdx) => (
-                            <li key={dIdx} className="flex items-center gap-1.5">
-                              <span className="text-gold" aria-hidden="true">&bull;</span>
-                              <span>{d}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {round.advancementCriteria && (
-                      <div>
-                        <p className="label text-[0.65rem] text-gold/70 mb-1">Advancement / Outcome</p>
-                        <p className="text-xs text-cream/80 font-serif italic">
-                          {round.advancementCriteria}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
+      <div className="space-y-8">
+        {event.rounds.map((round) => (
+          <div
+            key={round.roundNumber}
+            className="border-b decree-ink-rule pb-8 last:border-b-0 last:pb-0"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+              <div>
+                <span className="decree-kicker text-[0.68rem] font-semibold block mb-1">
+                  Round {toRoman(round.roundNumber)}
+                </span>
+                <h3 className="decree-subheading-ink text-[1.25rem] sm:text-[1.45rem]">
+                  {round.title}
+                </h3>
               </div>
-            );
-            })}
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-[family-name:var(--font-cinzel)] text-[0.68rem] uppercase tracking-[0.16em]">
+                <span className="text-[#65401F] font-semibold">{round.format}</span>
+                <span className="text-[#98702D]" aria-hidden="true">
+                  •
+                </span>
+                <span className="text-[#651E24] font-semibold">{round.duration}</span>
+              </div>
+            </div>
+
+            <p className="decree-body-ink mb-4">
+              {round.description}
+            </p>
+
+            {round.task && (
+              <div className="mb-4 pl-4 border-l-2 border-[#98702D]/60">
+                <p className="decree-kicker text-[0.64rem] font-semibold mb-1">
+                  The Charge
+                </p>
+                <p className="decree-body-ink">
+                  {round.task}
+                </p>
+              </div>
+            )}
+
+            {round.guidelines && round.guidelines.length > 0 && (
+              <div className="mb-4">
+                <p className="decree-kicker text-[0.64rem] font-semibold mb-2">
+                  Articles of Conduct
+                </p>
+                <ul className="space-y-1.5">
+                  {round.guidelines.map((g, i) => (
+                    <li
+                      key={i}
+                      className="decree-body-ink flex items-start gap-2.5"
+                    >
+                      <span
+                        className="text-[#98702D] text-[0.7rem] mt-2 shrink-0"
+                        aria-hidden="true"
+                      >
+                        ◆
+                      </span>
+                      <span>{g}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {round.deliverables && round.deliverables.length > 0 && (
+              <div className="mb-4">
+                <p className="decree-kicker text-[0.64rem] font-semibold mb-1.5">
+                  Required Scrolls &amp; Deliverables
+                </p>
+                <p className="decree-quote-ink">
+                  {round.deliverables.join("  ✦  ")}
+                </p>
+              </div>
+            )}
+
+            {round.advancementCriteria && (
+              <p className="decree-body-ink font-bold text-[#651E24] mt-3">
+                Advancement Decree: {round.advancementCriteria}
+              </p>
+            )}
           </div>
-        )}
+        ))}
       </div>
     </section>
   );

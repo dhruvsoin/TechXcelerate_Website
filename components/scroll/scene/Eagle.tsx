@@ -33,8 +33,11 @@ const BODY_SIDE: P2[] = [
 ];
 const BEAK: P2[] = [[0.355, 0.012], [0.41, -0.006], [0.38, -0.03], [0.335, -0.016]];
 
-/** Normalized [0..1] occlusion silhouettes matched to /hero/castle.jpg (Concept 1). */
-const OCCLUDE_POLYS: Record<"castle" | "mountains", readonly P2[]> = {
+/** Normalized [0..1] occlusion silhouettes matched to /hero/castle.jpg, /college/college-scene-4k.webp, and /banners/hall-4k.webp. */
+const OCCLUDE_POLYS: Record<
+  "castle" | "mountains" | "college-left" | "college-right" | "banners-arch",
+  readonly P2[]
+> = {
   castle: [
     [0.48, 0.52], [0.495, 0.36], [0.508, 0.275], [0.525, 0.35], [0.555, 0.33],
     [0.568, 0.235], [0.580, 0.200], [0.595, 0.27], [0.618, 0.245], [0.640, 0.265],
@@ -45,6 +48,20 @@ const OCCLUDE_POLYS: Record<"castle" | "mountains", readonly P2[]> = {
     [0.0, 0.65], [0.0, 0.36], [0.05, 0.34], [0.09, 0.35], [0.15, 0.285],
     [0.21, 0.31], [0.26, 0.305], [0.33, 0.355], [0.39, 0.33], [0.45, 0.38],
     [0.48, 0.45], [0.48, 0.65],
+  ],
+  "college-left": [
+    [0.0, 0.54], [0.0, 0.0], [0.115, 0.0], [0.092, 0.14], [0.088, 0.30],
+    [0.115, 0.33], [0.152, 0.28], [0.185, 0.32], [0.215, 0.31], [0.245, 0.35],
+    [0.245, 0.54],
+  ],
+  "college-right": [
+    [0.745, 0.54], [0.745, 0.35], [0.78, 0.32], [0.815, 0.295], [0.85, 0.315],
+    [0.885, 0.285], [0.912, 0.14], [0.885, 0.0], [1.0, 0.0], [1.0, 0.54],
+  ],
+  "banners-arch": [
+    [0.72, 0.27], [0.736, 0.215], [0.768, 0.175], [0.796, 0.158], [0.838, 0.128],
+    [0.868, 0.152], [0.892, 0.18], [0.918, 0.08], [0.96, 0.0], [1.0, 0.0],
+    [1.0, 0.27],
   ],
 };
 
@@ -66,7 +83,11 @@ export type Flight = {
   /** Flight behaviour: circular thermal, sweeping mountain glide, or periodic foreground pass. */
   mode?: "circle" | "glide" | "sweep";
   /** Optional silhouette mask behind castle towers or distant mountains. */
-  occlude?: "castle" | "mountains";
+  occlude?: "castle" | "mountains" | "college-left" | "college-right" | "banners-arch";
+  /** Where this eagle lives: hero sky, realm map, or College mountain skyline. */
+  scope?: "hero" | "realm" | "college";
+  /** Cast a subtle diffused ground shadow beneath low-flying miniature map eagles. */
+  shadow?: boolean;
   /** Optional delay in seconds before entering (used for staggered entrance / sweep passes). */
   delay?: number;
 };
@@ -107,6 +128,7 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
     const maskPoly = svg.querySelector("mask polygon") as SVGPolygonElement | null;
     const paths = Array.from(svg.querySelectorAll("g.eagle-group > path"));
     const [farW, body, bodySide, beak, nearW] = paths;
+    const shadowPaths = Array.from(svg.querySelectorAll("g.eagle-shadow > path"));
     if (!group || paths.length < 5) return;
 
     let W = box.clientWidth;
@@ -261,11 +283,18 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
       nearW.setAttribute("d", wings[1].d);
       nearW.setAttribute("fill", wings[1].fill);
       const bodyFill = rgb(mix([40, 31, 24], SKY, dynHaze));
-      body.setAttribute("d", path(BODY_TOP.map(([x, y]) => project(toWorld([x, y, 0])))));
+      const bodyD = path(BODY_TOP.map(([x, y]) => project(toWorld([x, y, 0]))));
+      body.setAttribute("d", bodyD);
       bodySide.setAttribute("d", path(BODY_SIDE.map(([x, z]) => project(toWorld([x, 0, z])))));
       body.setAttribute("fill", bodyFill);
       bodySide.setAttribute("fill", bodyFill);
       beak.setAttribute("d", path(BEAK.map(([x, z]) => project(toWorld([x, 0, z])))));
+
+      if (flight.shadow && shadowPaths.length >= 3) {
+        shadowPaths[0].setAttribute("d", wings[0].d);
+        shadowPaths[1].setAttribute("d", wings[1].d);
+        shadowPaths[2].setAttribute("d", bodyD);
+      }
     };
 
     const html = document.documentElement;
@@ -278,7 +307,14 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(box);
     const tick = (_time: number, deltaMs: number) => {
-      if (!visible || document.hidden || html.dataset.realm) return;
+      const r = html.dataset.realm;
+      const wrongScope =
+        flight.scope === "college"
+          ? false
+          : flight.scope === "realm"
+            ? !r || r === "hero" || r === "fade"
+            : Boolean(r);
+      if (!visible || document.hidden || wrongScope) return;
       t += Math.min(0.05, deltaMs / 1000);
       draw(t);
     };
@@ -292,13 +328,33 @@ export default function Eagle({ flight, className = "" }: { flight: Flight; clas
 
   return (
     <svg ref={svgRef} className={`eagle ${className}`} aria-hidden="true" focusable="false">
-      {flight.occlude && (
+      {(flight.occlude || flight.shadow) && (
         <defs>
-          <mask id={maskId} maskUnits="userSpaceOnUse">
-            <rect x="0" y="0" width="1200" height="896" fill="white" />
-            <polygon points="" fill="black" />
-          </mask>
+          {flight.occlude && (
+            <mask id={maskId} maskUnits="userSpaceOnUse">
+              <rect x="0" y="0" width="1200" height="896" fill="white" />
+              <polygon points="" fill="black" />
+            </mask>
+          )}
+          {flight.shadow && (
+            <filter id={`${maskId}-sh`} x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="2.6" />
+            </filter>
+          )}
         </defs>
+      )}
+      {flight.shadow && (
+        <g
+          className="eagle-shadow"
+          transform="translate(10 18)"
+          opacity="0.22"
+          fill="#05080d"
+          filter={`url(#${maskId}-sh)`}
+        >
+          <path />
+          <path />
+          <path />
+        </g>
       )}
       <g className="eagle-group">
         <path />

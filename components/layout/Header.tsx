@@ -43,23 +43,24 @@ export default function Header() {
 
   const go = (targetId: string) => (e: React.MouseEvent) => {
     setOpen(false);
+    const resolvedId = targetId;
     const isHome = pathname === "/";
 
     if (isHome) {
       e.preventDefault();
-      scrollTo(`#${targetId}`);
+      scrollTo(`#${resolvedId}`);
     } else {
       e.preventDefault();
-      if (targetId === "valley") {
+      if (resolvedId === "valley") {
         router.push("/");
-      } else if (targetId === "ascent") {
+      } else if (resolvedId === "ascent") {
         router.push("/about");
-      } else if (targetId === "schedule") {
+      } else if (resolvedId === "schedule") {
         router.push("/schedule");
-      } else if (targetId === "raven-tower") {
+      } else if (resolvedId === "raven-tower") {
         router.push("/contact");
       } else {
-        router.push(`/#${targetId}`);
+        router.push(`/#${resolvedId}`);
       }
     }
   };
@@ -74,13 +75,16 @@ export default function Header() {
 
         <nav aria-label="Main" className="max-lg:hidden">
           <ul className="flex items-center gap-[clamp(1.5rem,2.6vw,3rem)]">
-            {navLinks.map((c) => (
-              <li key={c.id}>
-                <a href={`#${c.id}`} onClick={go(c.id)} className="nav-link">
-                  {c.menu}
-                </a>
-              </li>
-            ))}
+            {navLinks.map((c) => {
+              const hrefId = c.id;
+              return (
+                <li key={c.id}>
+                  <a href={`#${hrefId}`} onClick={go(c.id)} className="nav-link">
+                    {c.menu}
+                  </a>
+                </li>
+              );
+            })}
             <li>
               <a href={site.hero.register.href} onClick={go("throne-room")} className="nav-link nav-link-gold">
                 {site.hero.register.label}
@@ -113,14 +117,17 @@ export default function Header() {
         inert={!open}
       >
         <ul className="flex flex-col items-center gap-6">
-          {[...navLinks, { id: "throne-room", menu: site.hero.register.label, numeral: "✦" }].map((c) => (
-            <li key={c.id}>
-              <a href={`#${c.id}`} onClick={go(c.id)} className="mobile-link">
-                <span className="mobile-link-num">{c.numeral}</span>
-                {c.menu}
-              </a>
-            </li>
-          ))}
+          {[...navLinks, { id: "throne-room", menu: site.hero.register.label, numeral: "✦" }].map((c) => {
+            const hrefId = c.id;
+            return (
+              <li key={c.id}>
+                <a href={`#${hrefId}`} onClick={go(c.id)} className="mobile-link">
+                  <span className="mobile-link-num">{c.numeral}</span>
+                  {c.menu}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </header>

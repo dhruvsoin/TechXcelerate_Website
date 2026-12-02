@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Hero from "@/components/scroll/Hero";
 import { isAutoScrolling, useScroll } from "@/components/scroll/SmoothScroll";
 import { EVENTS } from "@/content/events";
 import { LANDMARKS, PATHWAY_STOPS, REALM_MAP } from "@/content/realm-map";
-import { realmActions, realmCamera, realmStore, type RealmStage } from "./realm-store";
+import { notifyRealmCamera, realmActions, realmCamera, realmStore, useRealm, type RealmStage } from "./realm-store";
 import EventNavigation from "./EventNavigation";
-import { realmAudio } from "@/components/sound/realm-audio";
+import { playSfx, realmAudio } from "@/components/sound/realm-audio";
 import EventDetailsPanel from "./EventDetailsPanel";
 import MapLife from "./MapLife";
 import { AtmosphericEffects, CompassRose, MapOrnaments, MobileRealmNav, RealmProgressIndicator, RealmWorld } from "./RealmMap";
+import { preloadRealmRegion } from "./TiledRealmLayer";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,7 +36,7 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
  */
 const HERO_CASTLE = { x: 0.635, y: 0.31 } as const;
 const MAP_CASTLE = LANDMARKS.castle;
-const CUT = { push: 3.4, zDesktop: 4, zMobile: 3.2, at: T.fade + 7.5 } as const;
+const CUT = { push: 3.4, zDesktop: 2.2, zMobile: 1.8, at: T.fade + 7.5 } as const;
 
 /**
  * Hero → castle match-cut → map → ten locations → finale, all driven by one scrubbed, pinned
@@ -43,15 +45,36 @@ const CUT = { push: 3.4, zDesktop: 4, zMobile: 3.2, at: T.fade + 7.5 } as const;
  */
 export default function CinematicRealmExperience() {
   const root = useRef<HTMLElement>(null);
+  const enteredOnce = useRef(false);
+  const transitioning = useRealm((s) => s.transitionSlug);
+  const router = useRouter();
   const { scrollTo, registerTarget, holdAt, glideTo } = useScroll();
 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    realmStore.set({ transitionSlug: null });
     const q = <T extends Element = HTMLElement>(s: string) => el.querySelector<T>(s)!;
     const stageEl = q(".realm-stage"), world = q(".realm-world"), clouds = q(".realm-clouds");
     const livePaths = el.querySelectorAll<SVGPathElement>(".realm-path-live, .realm-path-glow");
     const html = document.documentElement;
+    const awakeTimers: number[] = [];
+    const clearAwakeTimers = () => {
+      while (awakeTimers.length) window.clearTimeout(awakeTimers.pop());
+    };
+    const triggerAwakening = () => {
+      if (enteredOnce.current) return;
+      enteredOnce.current = true;
+      stageEl.dataset.awake = "1";
+      awakeTimers.push(
+        window.setTimeout(() => {
+          realmStore.set({ awakened: true });
+          playSfx("clockwork");
+        }, 900),
+      );
+      awakeTimers.push(window.setTimeout(() => (stageEl.dataset.awake = "2"), 2200));
+      awakeTimers.push(window.setTimeout(() => (stageEl.dataset.awake = "3"), 3800));
+    };
 
     // ---------- Camera controller (2.5D: transforms on the world layer) ----------
     // cx / cy: where on screen (0–1) the camera's target point sits
@@ -66,18 +89,17 @@ export default function CinematicRealmExperience() {
       let tx = vw * cam.cx - cam.u * W * s, ty = vh * cam.cy - cam.v * H * s;
       tx = Math.min(0, Math.max(vw - W * s, tx));
       ty = Math.min(0, Math.max(vh - H * s, ty));
-      Object.assign(realmCamera, { tx, ty, ws: W * s, hs: H * s });
-      // Sharp *and* smooth zoom: the world is laid out close to its on-screen size, so the map
-      // image, path and markers are drawn at full resolution, but only re-laid out when the zoom
-      // crosses a quarter-octave step. In between, a GPU scale of at most ±9% covers the rest,
-      // so a zoom costs a handful of re-layouts instead of one every frame.
-      const bucket = Math.pow(2, Math.round(Math.log2(s) * 4) / 4);
+      Object.assign(realmCamera, { z: s, tx, ty, ws: W * s, hs: H * s, vw, vh });
+      notifyRealmCamera();
+      // Sharp *and* smooth zoom: finer 1/8-octave layout buckets keep scale(r) within ±4.4%
+      // so the 5504px map renders virtually 1:1 with DOM pixels even when zoomed in closely.
+      const bucket = Math.pow(2, Math.round(Math.log2(s) * 8) / 8);
       if (bucket !== layoutBucket || Math.abs(layoutW - W * bucket) > 1) {
         layoutBucket = bucket;
         layoutW = Math.round(W * bucket);
         world.style.width = `${layoutW}px`;
         world.style.height = `${Math.round(H * bucket)}px`;
-        world.style.setProperty("--stroke", String(1600 / layoutW)); // 1 screen px in path units
+        world.style.setProperty("--stroke", String(1792 / layoutW)); // 1 screen px in path units
       }
       const r = (W * s) / layoutW;
       world.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${r.toFixed(5)})`;
@@ -111,6 +133,7 @@ export default function CinematicRealmExperience() {
     const ro = new ResizeObserver(apply);
     ro.observe(stageEl);
 
+    const viewport = () => (window.matchMedia("(min-width: 1024px)").matches ? "desktop" : "mobile");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       // Simple, accessible version: static map, instant focus on click, every event reachable.
@@ -122,6 +145,10 @@ export default function CinematicRealmExperience() {
       const io = new IntersectionObserver(
         ([e]) => {
           html.dataset.realm = e.isIntersecting ? "map" : "";
+          if (e.isIntersecting) {
+            realmStore.set({ awakened: true });
+            stageEl.dataset.awake = "3";
+          }
           realmAudio?.progress(e.isIntersecting ? 20 : 0); // valley sound above, sky over the map
         },
         { threshold: 0.5 },
@@ -129,11 +156,27 @@ export default function CinematicRealmExperience() {
       io.observe(stageEl);
       realmActions.goToEvent = (i) => {
         const lm = LANDMARKS[EVENTS[i].landmark];
-        Object.assign(cam, { u: lm.gx, v: lm.gy, z: 1.6, cy: 0.42 });
+        preloadRealmRegion(lm.gx, lm.gy);
+        Object.assign(cam, { u: lm.gx, v: lm.gy, z: REALM_MAP.eventZoom[viewport()], cy: 0.42 });
         apply();
+        playSfx("chime");
         realmStore.set({ active: i, arrived: true });
       };
+      realmActions.inspectZoom = (z, eventIndex) => {
+        const lm = typeof eventIndex === "number" && EVENTS[eventIndex] ? LANDMARKS[EVENTS[eventIndex].landmark] : null;
+        if (lm) preloadRealmRegion(lm.gx, lm.gy);
+        Object.assign(cam, {
+          ...(lm ? { u: lm.gx, v: lm.gy, cy: 0.42 } : {}),
+          z: gsap.utils.clamp(1, REALM_MAP.maxUsableZoom[viewport()], z),
+        });
+        apply();
+      };
+      realmActions.enterEventDecree = (_i, slug) => {
+        playSfx("parchment");
+        router.push(`/events/${slug}`);
+      };
       return () => {
+        clearAwakeTimers();
         unreg();
         io.disconnect();
         ro.disconnect();
@@ -145,7 +188,8 @@ export default function CinematicRealmExperience() {
     const mm = gsap.matchMedia();
     mm.add({ desktop: "(min-width: 1024px)", mobile: "(max-width: 1023px)" }, (ctx) => {
       const desktop = !!ctx.conditions?.desktop;
-      const zoom = desktop ? 2.35 : 1.7;
+      const maxZoom = desktop ? REALM_MAP.maxUsableZoom.desktop : REALM_MAP.maxUsableZoom.mobile;
+      const zoom = desktop ? REALM_MAP.eventZoom.desktop : REALM_MAP.eventZoom.mobile;
       const pathProxy = { p: 0 };
       // The map camera starts close on its castle, at the same screen point as the hero's castle.
       const cutZ = desktop ? CUT.zDesktop : CUT.zMobile;
@@ -178,6 +222,7 @@ export default function CinematicRealmExperience() {
           last = { stage, active, arrived, discovered };
           realmStore.set({ stage, active, arrived, discovered, ...(active !== realmStore.get().active ? { detailsOpen: false } : {}) });
           html.dataset.realm = stage === "hero" ? "" : stage;
+          if (stage === "map" || stage === "travel" || stage === "finale") triggerAwakening();
         }
       };
 
@@ -231,7 +276,20 @@ export default function CinematicRealmExperience() {
       EVENTS.forEach((ev, i) => {
         const lm = LANDMARKS[ev.landmark];
         const at = T.travel + i * SEG;
-        tl.to(cam, { u: lm.gx, v: lm.gy, z: zoom, cy: desktop ? 0.42 : 0.4, duration: SEG * ARRIVE, ease: "power2.inOut", onUpdate: apply }, at)
+        tl.to(
+          cam,
+          {
+            u: lm.gx,
+            v: lm.gy,
+            z: zoom,
+            cy: desktop ? 0.42 : 0.4,
+            duration: SEG * ARRIVE,
+            ease: "power2.inOut",
+            onStart: () => preloadRealmRegion(lm.gx, lm.gy),
+            onUpdate: apply,
+          },
+          at,
+        )
           .to(pathProxy, { p: PATHWAY_STOPS[i], duration: SEG * ARRIVE, ease: "power1.inOut", onUpdate: () => setPath(pathProxy.p) }, at);
       });
       // 6 — the whole kingdom, every location lit
@@ -243,10 +301,53 @@ export default function CinematicRealmExperience() {
       const yAt = (t: number) => st.start + (t / 100) * (st.end - st.start);
       const eventAt = (i: number) => T.travel + (i + ARRIVE + 0.2) * SEG; // arrived, card shown
       const unreg = registerTarget("realm-map", () => yAt(T.panels + 4.4)); // map shown, panels fully revealed
+      const syncRealmHash = () => {
+        if (window.location.hash === "#realm-map") {
+          scrollTo("realm-map", { duration: 0.75, easing: easeInOutCubic });
+        }
+      };
+      const hashTimer = window.location.hash === "#realm-map" ? window.setTimeout(syncRealmHash, 140) : 0;
+      window.addEventListener("hashchange", syncRealmHash);
       // Flights between events take longer the further they go, and ease in and out.
       realmActions.goToEvent = (i) => {
+        const lm = LANDMARKS[EVENTS[i].landmark];
+        if (lm) preloadRealmRegion(lm.gx, lm.gy);
         const span = Math.abs(eventAt(i) - (st.progress * 100));
+        playSfx("chime");
         scrollTo(yAt(eventAt(i)), { duration: Math.min(3.2, Math.max(1.1, 0.9 + span * 0.05)), easing: easeInOutCubic });
+      };
+      realmActions.inspectZoom = (z, eventIndex) => {
+        const target = typeof eventIndex === "number" && EVENTS[eventIndex] ? LANDMARKS[EVENTS[eventIndex].landmark] : null;
+        if (target) preloadRealmRegion(target.gx, target.gy);
+        else preloadRealmRegion(cam.u, cam.v);
+        Object.assign(cam, {
+          ...(target ? { u: target.gx, v: target.gy, cy: desktop ? 0.42 : 0.4 } : {}),
+          z: gsap.utils.clamp(1, maxZoom, z),
+        });
+        apply();
+      };
+      let transitionTimer = 0;
+      let transitionSfxTimer = 0;
+      realmActions.enterEventDecree = (i, slug) => {
+        if (realmStore.get().transitionSlug) return;
+        const ev = EVENTS[i];
+        const lm = ev ? LANDMARKS[ev.landmark] : LANDMARKS.castle;
+        preloadRealmRegion(lm.gx, lm.gy);
+        realmStore.set({ transitionSlug: slug, active: i, hover: i, hoverFromMap: false, detailsOpen: false });
+        playSfx("chime");
+        transitionSfxTimer = window.setTimeout(() => playSfx("parchment"), 180);
+        gsap.to(cam, {
+          u: lm.gx,
+          v: lm.gy,
+          z: Math.min(maxZoom, cam.z + 0.4),
+          cy: 0.45,
+          duration: 0.9,
+          ease: "power2.inOut",
+          onUpdate: apply,
+        });
+        transitionTimer = window.setTimeout(() => {
+          router.push(`/events/${slug}`);
+        }, 1050);
       };
 
       const tOf = (y: number) => ((y - st.start) / (st.end - st.start)) * 100;
@@ -338,7 +439,53 @@ export default function CinematicRealmExperience() {
       window.addEventListener("touchstart", onTouchStart, { passive: true });
       window.addEventListener("touchend", onTouchEnd, { passive: true });
 
+      // Restrained desktop mouse parallax (4–11px) moving terrain+sprites+markers locked together
+      let plxRaf = 0;
+      let targetPx = 0, targetPy = 0, curPx = 0, curPy = 0;
+      const canHover = desktop && window.matchMedia("(hover: hover)").matches;
+      const onPointerMove = (e: PointerEvent) => {
+        if (!canHover || e.pointerType !== "mouse") return;
+        targetPx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        targetPy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      };
+      const tickPlx = () => {
+        plxRaf = window.requestAnimationFrame(tickPlx);
+        if (!canHover || document.hidden || !html.dataset.realm || html.dataset.realm === "hero") return;
+        curPx += (targetPx - curPx) * 0.08;
+        curPy += (targetPy - curPy) * 0.08;
+        stageEl.style.setProperty("--plx-x", `${(-curPx * 5).toFixed(2)}px`);
+        stageEl.style.setProperty("--plx-y", `${(-curPy * 4).toFixed(2)}px`);
+      };
+      if (canHover) {
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+        plxRaf = window.requestAnimationFrame(tickPlx);
+      }
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (!html.dataset.realm || html.dataset.realm === "hero") return;
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.key === "+" || e.key === "=") realmActions.inspectZoom(Math.min(maxZoom, cam.z + 0.35));
+        else if (e.key === "-" || e.key === "_") realmActions.inspectZoom(Math.max(1, cam.z - 0.35));
+        else if (e.key === "0") realmActions.inspectZoom(zoom);
+      };
+      const onInspectEvent = (e: Event) => {
+        const detail = (e as CustomEvent<{ z?: number; eventIndex?: number }>).detail;
+        if (detail && typeof detail.z === "number") realmActions.inspectZoom(detail.z, detail.eventIndex);
+      };
+      window.addEventListener("keydown", onKeyDown);
+      window.addEventListener("realm-inspect-zoom", onInspectEvent);
+
       return () => {
+        clearAwakeTimers();
+        window.clearTimeout(hashTimer);
+        window.clearTimeout(transitionTimer);
+        window.clearTimeout(transitionSfxTimer);
+        window.cancelAnimationFrame(plxRaf);
+        window.removeEventListener("hashchange", syncRealmHash);
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("keydown", onKeyDown);
+        window.removeEventListener("realm-inspect-zoom", onInspectEvent);
         unreg();
         window.clearTimeout(idle);
         window.removeEventListener("scroll", onScroll);
@@ -353,18 +500,23 @@ export default function CinematicRealmExperience() {
       ro.disconnect();
       ScrollTrigger.removeEventListener("refreshInit", placeCastle);
     };
-  }, [registerTarget, scrollTo, holdAt, glideTo]);
+  }, [registerTarget, scrollTo, holdAt, glideTo, router]);
 
   return (
     <section ref={root} className="realm" aria-label="The Realm of TechXcelerate">
       {/* ---------- The hidden kingdom ---------- */}
-      <div id="realm-map" className="realm-stage">
+      <div
+        id="realm-map"
+        className={`realm-stage ${transitioning ? "is-entering-decree" : ""}`}
+        data-transition={transitioning ? "entering" : undefined}
+      >
         <div className="realm-camera">
           <RealmWorld />
         </div>
         <MapLife />
         <AtmosphericEffects />
         <div className="realm-stage-dim" aria-hidden="true" />
+        <div className="realm-parchment-veil" aria-hidden="true" />
 
         <div className="realm-frame" aria-hidden="true">
           <MapOrnaments />

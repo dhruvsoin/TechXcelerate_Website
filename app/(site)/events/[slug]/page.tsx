@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ALL_EVENTS, getEventBySlug } from "@/content/events";
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function EventPage({ params }: PageProps) {
+async function EventPageContent({ params }: PageProps) {
   const { slug } = await params;
   const event = getEventBySlug(slug);
 
@@ -56,4 +57,12 @@ export default async function EventPage({ params }: PageProps) {
   }
 
   return <EventDetailView event={event} />;
+}
+
+export default function EventPage({ params }: PageProps) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-[#24160c]" aria-hidden="true" />}>
+      <EventPageContent params={params} />
+    </Suspense>
+  );
 }
