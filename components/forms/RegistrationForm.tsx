@@ -861,9 +861,11 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                   {ev.name} —{' '}
                   {ev.teamMode === 'solo'
                     ? 'Solo'
-                    : ev.minTeamSize === ev.maxTeamSize
-                      ? `${ev.minTeamSize} members`
-                      : `${ev.minTeamSize}–${ev.maxTeamSize} members`}
+                    : ev.minTeamSize === 1
+                      ? `Solo or up to ${ev.maxTeamSize} members`
+                      : ev.minTeamSize === ev.maxTeamSize
+                        ? `${ev.minTeamSize} members`
+                        : `${ev.minTeamSize}–${ev.maxTeamSize} members`}
                   {category === 'international'
                     ? ' (Free)'
                     : ` (₹${ev.feeInr} ${ev.feeBasis === 'per_team' ? 'per team' : 'per member'})`}
@@ -892,7 +894,8 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
           {selectedEvent.teamMode === 'team' && (
             <div>
               <label htmlFor={`${formId}-teamName`} className="block text-sm font-medium text-cream">
-                Team Name ({selectedEvent.name})
+                Team Name ({selectedEvent.name}
+                {fields.length === 0 ? ' — optional if solo' : ''})
               </label>
               <input
                 id={`${formId}-teamName`}
@@ -930,7 +933,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-medium text-cream">
-                  Teammates ({fields.length} added · required {minAdditional}–{maxAdditional})
+                  Teammates (optional · {fields.length} added · max {maxAdditional})
                 </h3>
                 {fields.length < maxAdditional && (
                   <button
@@ -955,7 +958,12 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                       {fields.length > minAdditional && (
                         <button
                           type="button"
-                          onClick={() => remove(index)}
+                          onClick={() => {
+                            if (fields.length === 1 && paymentSplit === 'per_member') {
+                              setValue('paymentSplit', 'combined');
+                            }
+                            remove(index);
+                          }}
                           className="text-xs text-red-300 hover:underline"
                         >
                           Remove
@@ -1107,7 +1115,9 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                 Enter your Transaction ID and upload the payment screenshot below.
               </div>
 
-              {selectedEvent.teamMode === 'team' && selectedEvent.feeBasis === 'per_member' && (
+              {selectedEvent.teamMode === 'team' &&
+                selectedEvent.feeBasis === 'per_member' &&
+                fields.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-cream">How did your team pay?</p>
                   <div className="flex flex-wrap gap-3 text-xs">

@@ -65,7 +65,7 @@ function validateRegistrationRules(data: RegistrationFields, ctx: z.RefinementCt
     });
   }
 
-  if (event.teamMode === 'team' && data.teamName.trim().length < 2) {
+  if (event.teamMode === 'team' && data.members.length > 0 && data.teamName.trim().length < 2) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['teamName'],
@@ -129,7 +129,10 @@ function validateRegistrationRules(data: RegistrationFields, ctx: z.RefinementCt
         message: 'Select a payment option for National student registration.',
       });
     }
-    if ((event.teamMode === 'solo' || event.feeBasis === 'per_team') && data.paymentSplit === 'per_member') {
+    if (
+      (event.teamMode === 'solo' || event.feeBasis === 'per_team' || data.members.length === 0) &&
+      data.paymentSplit === 'per_member'
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['paymentSplit'],
