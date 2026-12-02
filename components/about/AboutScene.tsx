@@ -2,8 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { realmAudio } from "@/components/sound/realm-audio";
 import LivingAbout from "./LivingAbout";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const PARAGRAPH_ONE =
   "TechXcelerate is the Inter-Institution IT Fest of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru. It serves as a dynamic platform for students from diverse institutions to come together, compete, collaborate and showcase their capabilities.";
@@ -11,40 +14,69 @@ const PARAGRAPH_ONE =
 const PARAGRAPH_TWO =
   "Through a diverse lineup of ten competitions, the fest aims to identify emerging talent, encourage innovation and provide opportunities for participants to transform their knowledge and ideas into meaningful solutions. More than a competition, TechXcelerate is a celebration of ideas, ingenuity and the next generation of technological pioneers.";
 
-export default function AboutScene() {
+export default function AboutScene({ asChapter = false }: { asChapter?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const playedRef = useRef(false);
 
   useEffect(() => {
     const el = sectionRef.current;
     const stage = stageRef.current;
     if (!el || !stage) return;
 
-    realmAudio?.ascent(0.85);
+    const audioTrigger = asChapter
+      ? ScrollTrigger.create({
+          trigger: el,
+          start: "top bottom",
+          end: "bottom top",
+          onUpdate: (self) => {
+            const p = Math.sin(self.progress * Math.PI);
+            realmAudio?.ascent(p > 0.08 ? Math.min(1, p * 1.2) : 0);
+          },
+          onLeave: () => realmAudio?.ascent(0),
+          onLeaveBack: () => realmAudio?.ascent(0),
+        })
+      : null;
+    if (!asChapter) realmAudio?.ascent(0.85);
 
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const q = gsap.utils.selector(el);
-      const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+      const playEntrance = () => {
+        if (playedRef.current) return;
+        playedRef.current = true;
+        const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
 
-      // Stage 1 (0.0–0.6s): Dark citadel background emerges smoothly
-      tl.fromTo(q("[data-ab=veil]"), { autoAlpha: 0.92 }, { autoAlpha: 0, duration: 0.6 }, 0)
-        .fromTo(q("[data-ab=bg]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.6 }, 0)
-        // Stage 2 (0.3–1.2s): Environmental braziers, clouds, castle & mist activate
-        .fromTo(q("[data-ab=env]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9 }, 0.3)
-        .fromTo(q("[data-ab=ambience]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9 }, 0.35)
-        // Stage 3 (0.6–1.5s): ABOUT title fades in smoothly with silver illumination
-        .fromTo(q("[data-ab=title]"), { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.9 }, 0.6)
-        // Stage 4 (0.9–1.8s): Silver metallic panel borders illuminate
-        .fromTo(q("[data-ab=borderfx]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9 }, 0.9)
-        // Stage 5 (1.2–2.0s): Content fades clearly into view
-        .fromTo(q("[data-ab=panel]"), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 1.2)
-        .fromTo(
-          q("[data-ab=copy]"),
-          { autoAlpha: 0, y: 6 },
-          { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.16 },
-          1.32,
-        );
+        // Stage 1 (0.0–0.6s): Dark citadel background emerges smoothly
+        tl.fromTo(q("[data-ab=veil]"), { autoAlpha: 0.92 }, { autoAlpha: 0, duration: 0.6 }, 0)
+          .fromTo(q("[data-ab=bg]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.6 }, 0)
+          // Stage 2 (0.3–1.2s): Environmental braziers, clouds, castle & mist activate
+          .fromTo(q("[data-ab=env]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9 }, 0.3)
+          .fromTo(q("[data-ab=ambience]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9 }, 0.35)
+          // Stage 3 (0.6–1.5s): ABOUT title fades in smoothly with silver illumination
+          .fromTo(q("[data-ab=title]"), { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.9 }, 0.6)
+          // Stage 4 (0.9–1.8s): Silver metallic panel borders illuminate
+          .fromTo(q("[data-ab=borderfx]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.9 }, 0.9)
+          // Stage 5 (1.2–2.0s): Content fades clearly into view
+          .fromTo(q("[data-ab=panel]"), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 1.2)
+          .fromTo(
+            q("[data-ab=copy]"),
+            { autoAlpha: 0, y: 6 },
+            { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.16 },
+            1.32,
+          );
+      };
+
+      if (!asChapter) {
+        playEntrance();
+      } else {
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 75%",
+          once: true,
+          onEnter: playEntrance,
+        });
+      }
 
       // Subtle multi-layer depth parallax (3–7px), keeping ABOUT title & readable prose rock-steady
       const desktop = window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
@@ -82,15 +114,19 @@ export default function AboutScene() {
     });
 
     return () => {
+      audioTrigger?.kill();
       mm.revert();
       realmAudio?.ascent(0);
     };
-  }, []);
+  }, [asChapter]);
+
+  const TitleTag = asChapter ? "h2" : "h1";
 
   return (
     <section
       ref={sectionRef}
-      id="about-citadel"
+      id={asChapter ? "ascent" : "about-citadel"}
+      data-chapter={asChapter ? "ascent" : undefined}
       aria-labelledby="about-main-title"
       className="about-section bg-[#05090D] text-[#E5E2DA]"
     >
@@ -140,9 +176,9 @@ export default function AboutScene() {
         {/* Real HTML Monumental Silver ABOUT Title centered cleanly in Sky above Shield */}
         <div data-ab="title" className="about-title-anchor">
           <span className="about-title-aura" aria-hidden="true" />
-          <h1 id="about-main-title" className="about-title">
+          <TitleTag id="about-main-title" className="about-title">
             ABOUT
-          </h1>
+          </TitleTag>
           <span className="about-title-sweep" aria-hidden="true" />
         </div>
 
