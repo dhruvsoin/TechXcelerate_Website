@@ -19,6 +19,21 @@ export const site = {
     school: "School of Computational and Physical Sciences",
     university: "Kristu Jayanti (Deemed to be University)",
   },
+  /** Official university description (approved copy — keep wording verbatim). */
+  university: {
+    about: [
+      "Established in 1999 under Bangalore University, Kristu Jayanti (Deemed to be University) has grown into a distinguished centre of academic excellence and innovation. Managed by the St. Joseph Province of the Carmelites of Mary Immaculate (CMI), Kottayam, Kerala, the institution attained Autonomous status in 2013.",
+      "On July 8, 2025, it was conferred Deemed-to-be University status under Section 3 of the UGC Act, 1956, by the Ministry of Education, Government of India, under the General Category.",
+      "With over two decades of excellence in education, Kristu Jayanti continues to be recognised for its academic programmes, particularly in BCA and B.Sc. According to recent national surveys, the institution secured 4th rank in India and 3rd rank in Bengaluru among colleges offering BCA programmes.",
+    ],
+    /** University timeline — facts taken only from the official copy above. */
+    milestones: [
+      { year: "1999", text: "Established under Bangalore University" },
+      { year: "2013", text: "Attained Autonomous status" },
+      { year: "2025", text: "Deemed-to-be University under Section 3 of the UGC Act, 1956 (July 8)" },
+      { year: "Today", text: "4th in India and 3rd in Bengaluru among colleges offering BCA" },
+    ],
+  },
   venue: TBA,
   /** Countdown target. The start time is a placeholder until the schedule is confirmed. */
   startsAt: "2027-02-04T09:00:00+05:30",
