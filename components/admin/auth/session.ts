@@ -5,6 +5,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { findRole } from "../data/sample-data";
 import type { Role } from "../types";
@@ -15,6 +16,11 @@ type CurrentUser = { email: string | null; role: Role | null };
 
 /** Who is making this request, and what role (if any) they have. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
+  // Who someone is can only be decided for a real request, never while Next.js builds the
+  // page in advance. (The Google session check also reads the clock, which is not allowed then.)
+  // Everything that calls this sits inside <Suspense>, so the page frame still appears first.
+  await connection();
+
   const cookieStore = await cookies();
 
   // The demo cookie is only ever looked at in development.
