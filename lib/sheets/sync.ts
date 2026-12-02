@@ -52,6 +52,11 @@ async function resolveScreenshotUrl(path: string | null | undefined): Promise<st
   }
 }
 
+function extractSpreadsheetId(raw: string): string {
+  const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return (match ? match[1] : raw).trim();
+}
+
 /**
  * Appends a single confirmed registration to Google Sheets using a service account.
  * Throws if credentials are missing or the Sheets API call fails.
@@ -59,12 +64,14 @@ async function resolveScreenshotUrl(path: string | null | undefined): Promise<st
 export async function appendToSheet(row: RegistrationSheetRow): Promise<void> {
   const clientEmail = process.env.GOOGLE_SHEETS_CLIENT_EMAIL;
   const rawPrivateKey = process.env.GOOGLE_SHEETS_PRIVATE_KEY;
-  const spreadsheetId = process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
+  const rawSpreadsheetId = process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
   const tabName = process.env.GOOGLE_SHEETS_TAB_NAME || 'Registrations';
 
-  if (!clientEmail || !rawPrivateKey || !spreadsheetId) {
+  if (!clientEmail || !rawPrivateKey || !rawSpreadsheetId) {
     throw new Error('Google Sheets credentials or GOOGLE_SHEETS_SPREADSHEET_ID not configured.');
   }
+
+  const spreadsheetId = extractSpreadsheetId(rawSpreadsheetId);
 
   const privateKey = rawPrivateKey.replace(/\\n/g, '\n');
 
