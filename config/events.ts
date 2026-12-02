@@ -211,6 +211,18 @@ export function getEventById(id: string): EventConfig | undefined {
   return EVENTS_BY_ID[id];
 }
 
+// The public website spells two event names differently from this file.
+const WEBSITE_EVENT_IDS: Record<string, string> = {
+  'data-forge': 'dataforge',
+  'genesischain-quest': 'genesis-chain-quest',
+};
+
+/** The form's ID for an event named in a website link, or undefined if there is no such event. */
+export function eventIdFromWebsite(name: string): string | undefined {
+  const id = WEBSITE_EVENT_IDS[name] ?? name;
+  return EVENTS_CONFIG.find((ev) => ev.id === id)?.id;
+}
+
 export function getEventByCode(code: string): EventConfig | undefined {
   const upper = code.trim().toUpperCase();
   return EVENTS_CONFIG.find((ev) => ev.code === upper);

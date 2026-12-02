@@ -86,7 +86,7 @@ export default function Header() {
               );
             })}
             <li>
-              <a href={site.hero.register.href} onClick={go("throne-room")} className="nav-link nav-link-gold">
+              <a href={site.hero.register.href} className="nav-link nav-link-gold">
                 {site.hero.register.label}
               </a>
             </li>
@@ -121,7 +121,11 @@ export default function Header() {
             const hrefId = c.id;
             return (
               <li key={c.id}>
-                <a href={`#${hrefId}`} onClick={go(c.id)} className="mobile-link">
+                <a
+                  href={c.id === "throne-room" ? site.hero.register.href : `#${hrefId}`}
+                  onClick={c.id === "throne-room" ? () => setOpen(false) : go(c.id)}
+                  className="mobile-link"
+                >
                   <span className="mobile-link-num">{c.numeral}</span>
                   {c.menu}
                 </a>

@@ -47,7 +47,7 @@ export const site = {
     intro: "A Journey Beyond the Ordinary",
     subtitle: "Accelerating to Extraordinary", // the tagline, under the title
     enter: { label: "Scroll down to enter the Realm", href: "#realm-map" },
-    register: { label: "Register", href: "#throne-room" },
+    register: { label: "Register", href: "/register" },
   },
   social: [] as { label: string; href: string }[],
 } as const;

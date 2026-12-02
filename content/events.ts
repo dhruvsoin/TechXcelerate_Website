@@ -146,7 +146,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Siyona Sukesh", role: "Member", phone: "+91 97782 21909" },
       { name: "Likhith Latheesh", role: "Member" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=hackathon",
     seo: {
       title: "Hackathon | TechXcelerate 2027",
       description:
@@ -250,7 +250,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Raissa Fathima Khanum", role: "Member", phone: "+91 95918 84997" },
       { name: "Ayshath Raisha", role: "Member", phone: "+91 99169 81123" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=promptathon",
     seo: {
       title: "Promptathon | TechXcelerate 2027",
       description:
@@ -340,7 +340,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Subham Malla", role: "Domain Head", phone: "+91 88372 75099" },
       { name: "Aadrish Chakraborty", role: "Co-Head", phone: "+91 89108 94408" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=data-forge",
     seo: {
       title: "Data Forge | TechXcelerate 2027",
       description:
@@ -424,7 +424,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Aman Sharma", role: "Member", phone: "+91 73894 65482" },
       { name: "Agampreet Sandhu", role: "Member", phone: "+91 62830 15727" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=ctf",
     seo: {
       title: "Xcelerate CTF | TechXcelerate 2027",
       description:
@@ -533,7 +533,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Seher Inaya Altaf", role: "Member" },
       { name: "Arpitha M Nair", role: "Member" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=it-manager",
     seo: {
       title: "IT Manager | TechXcelerate 2027",
       description:
@@ -634,7 +634,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Mohammad Razil O.S", role: "Member", phone: "+91 81389 93381" },
       { name: "Prashant Sangroula", role: "Member", phone: "+91 94115 82883" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=valorant",
     seo: {
       title: "Valorant Tournament | TechXcelerate 2027",
       description:
@@ -750,7 +750,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Raghu E", role: "Member", phone: "+91 63616 23904" },
       { name: "Ankit Biyani", role: "Member", phone: "+91 91731 21381" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=architecture-pitch",
     seo: {
       title: "Architecture Pitch | TechXcelerate 2027",
       description:
@@ -847,7 +847,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Tanisha Sharma", role: "Member", phone: "+91 76181 16945" },
       { name: "Lanleichan Hope Awungashi Suirangwo", role: "Member", phone: "+91 87987 56273" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=anime-design",
     seo: {
       title: "Anime Design | TechXcelerate 2027",
       description:
@@ -957,7 +957,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "K Sejal Ghorpade", role: "Member", phone: "+91 76763 03366" },
       { name: "Shaksham Singh", role: "Member", phone: "+91 72043 50080" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=genesischain-quest",
     seo: {
       title: "GenesisChain Quest | TechXcelerate 2027",
       description:
@@ -1067,7 +1067,7 @@ export const ALL_EVENTS: EventConfig[] = [
       { name: "Ananya N", role: "Member", phone: "+91 90360 08823" },
       { name: "Tom Varghese", role: "Member", phone: "+91 86063 93694" },
     ],
-    registerHref: site.hero.register.href,
+    registerHref: "/register?event=tech-quiz",
     seo: {
       title: "Tech Quiz | TechXcelerate 2027",
       description:
