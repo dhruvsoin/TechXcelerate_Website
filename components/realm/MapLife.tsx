@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { EVENTS } from "@/content/events";
-import { LANDMARKS, PATHWAY, REALM_MAP } from "@/content/realm-map";
+import { LANDMARKS, PATHWAY, PATHWAY_STOPS, REALM_MAP } from "@/content/realm-map";
 import { detectMotionMode } from "@/components/scroll/SmoothScroll";
-import { realmCamera } from "./realm-store";
+import { realmCamera, realmStore } from "./realm-store";
 
 /**
  * Live effects over the realm map, drawn by one small WebGL pass in screen space. It follows the
@@ -26,7 +26,8 @@ import { realmCamera } from "./realm-store";
  * motion, lighter on low-power devices, and paused whenever the map isn't on screen.
  */
 
-const MASK_W = 720, MASK_H = 450;
+// Power-of-two mask dimensions enable native WebGL1 mipmapping (LINEAR_MIPMAP_LINEAR) & anisotropy
+const MASK_W = 1024, MASK_H = 512;
 
 const VERT = `
 attribute vec2 p;
@@ -46,6 +47,9 @@ uniform float u_t;
 uniform vec2 u_lm[10]; // the ten locations, map uv
 uniform vec2 u_light;  // lighthouse
 uniform vec2 u_smoke;  // village
+uniform vec2 u_ships[4]; // active merchant ships, map uv
+uniform float u_hover; // hovered event index or -1
+uniform float u_active; // active event index or -1
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) {
@@ -72,66 +76,93 @@ void main() {
   vec3 P = vec3(0.0); // premultiplied light
   float A = 0.0;      // light coverage
 
-  // --- sea: sparse sun glints, mostly inside slowly moving patches of sunlight
-  float band = smoothstep(0.45, 0.85, fbm(uv * vec2(4.0, 3.0) + vec2(t * 0.015, -t * 0.01)));
-  vec2 gq = uv * vec2(900.0, 560.0) + vec2(t * 0.6, -t * 0.35);
-  float glint = pow(n(gq), 40.0) * 2.6;
-  glint *= water * (0.12 + band) * (0.5 + 0.5 * sin(t * 2.4 + h(floor(gq)) * 6.28));
-  P += vec3(1.0, 0.93, 0.8) * glint * 0.6; A += glint * 0.6;
-  // long, slow swell highlights
-  float swell = smoothstep(0.92, 1.0, sin(dot(uv, vec2(38.0, 61.0)) * 6.28 + fbm(uv * 6.0) * 6.0 - t * 0.6));
-  P += vec3(0.75, 0.85, 0.95) * swell * water * 0.05 * (1.0 - depth * 0.5); A += swell * water * 0.05;
+  // --- sea: rhythmic rolling ocean waves, cross-swells, & drifting moonlight glints
+  float band = smoothstep(0.40, 0.86, fbm(uv * vec2(3.8, 2.8) + vec2(t * 0.018, -t * 0.012)));
+  float waveA = smoothstep(0.68, 1.0, sin(dot(uv, vec2(44.0, 72.0)) * 6.28 + fbm(uv * 6.5) * 4.8 - t * 0.72));
+  float waveB = smoothstep(0.74, 1.0, sin(dot(uv, vec2(-26.0, 54.0)) * 6.28 + fbm(uv * 5.0) * 3.6 - t * 0.50));
+  float swell = (waveA * 0.65 + waveB * 0.45) * water * (0.28 + 0.72 * depth) * (0.65 + 0.55 * band);
+  P += vec3(0.56, 0.72, 0.86) * swell * 0.22; A += swell * 0.22;
 
-  // --- surf: lines rolling in towards every coast (depth: ~0.5 at the shore, 1 out at sea)
-  float near = water * (1.0 - smoothstep(0.55, 0.9, depth)) * smoothstep(0.25, 0.5, depth);
-  float surf = smoothstep(0.75, 1.0, sin(depth * 70.0 + t * 1.5 + fbm(uv * 30.0) * 3.0));
-  float foam = near * surf * (0.55 + 0.45 * n(uv * 300.0 + t * 0.3));
-  P += vec3(0.92, 0.95, 0.97) * foam * 0.32; A += foam * 0.32;
+  vec2 gq = uv * vec2(780.0, 480.0) + vec2(t * 0.48, -t * 0.30);
+  float glint = pow(n(gq), 34.0) * 2.5;
+  glint *= water * (0.22 + band) * (0.5 + 0.5 * sin(t * 2.1 + h(floor(gq)) * 6.28));
+  P += vec3(0.95, 0.88, 0.76) * glint * 0.62; A += glint * 0.62;
 
-  // --- forest canopy: a faint ripple of light as the wind passes
-  float rip = n(uv * vec2(520.0, 330.0) + vec2(t * 0.9, t * 0.35)) * n(uv * vec2(90.0, 60.0) + vec2(t * 0.25, 0.0));
-  float leaf = forest * smoothstep(0.35, 0.7, rip) * 0.07;
-  P += vec3(0.85, 0.95, 0.7) * leaf; A += leaf;
+  // --- coastline contour surf waves breaking softly around capes, islands, and bays
+  float near = water * (1.0 - smoothstep(0.52, 0.92, depth)) * smoothstep(0.18, 0.48, depth);
+  float contourPulse = smoothstep(0.68, 1.0, sin(depth * 84.0 - t * 1.45 + fbm(uv * 24.0) * 2.8));
+  float contourSecondary = smoothstep(0.78, 1.0, sin(depth * 42.0 - t * 0.92 + fbm(uv * 16.0) * 2.2));
+  float foam = near * (contourPulse * 0.85 + contourSecondary * 0.45) * (0.52 + 0.48 * n(uv * 240.0 + t * 0.32));
+  P += vec3(0.74, 0.86, 0.94) * foam * 0.34; A += foam * 0.34;
 
-  // --- lit windows at each location: a few warm points that twinkle, sized for the zoom
-  for (int i = 0; i < 10; i++) {
-    for (int k = 0; k < 4; k++) {
-      vec2 off = (vec2(h(vec2(float(i), float(k))), h(vec2(float(k) + 7.0, float(i) + 3.0))) - 0.5) * vec2(0.010, 0.012);
-      vec2 d = (uv - u_lm[i] - off) * px;
-      float r = 1.1 + 1.4 * zoom;
-      float flick = 0.55 + 0.45 * sin(t * (2.0 + float(k)) + float(i * 7 + k) * 1.7) * n(vec2(t * 3.0, float(i * 4 + k)));
-      float g = flick * (r * r) / (dot(d, d) + r * r) * 0.9;
-      P += vec3(1.0, 0.78, 0.42) * g * 0.6; A += g * 0.6;
-    }
+  // --- localized ship waves radiating smoothly in open water around the 4 ships
+  for (int s = 0; s < 4; s++) {
+    vec2 sd = (uv - u_ships[s]) * px;
+    float sdist = length(sd);
+    float sring = smoothstep(0.80, 1.0, sin(sdist * (0.55 / max(0.5, zoom)) - t * 3.2));
+    float sfall = exp(-sdist / (26.0 * zoom)) * water;
+    P += vec3(0.82, 0.90, 0.96) * sring * sfall * 0.34;
+    A += sring * sfall * 0.34;
   }
 
-  // --- lighthouse: a sweeping beam over the water
+  // --- forest canopy: faint breeze shimmer passing over pine clusters
+  float rip = n(uv * vec2(520.0, 330.0) + vec2(t * 0.72, t * 0.28)) * n(uv * vec2(90.0, 60.0) + vec2(t * 0.22, 0.0));
+  float leaf = forest * smoothstep(0.35, 0.72, rip) * 0.075;
+  P += vec3(0.82, 0.88, 0.68) * leaf; A += leaf;
+
+  // --- terrain atmospheric edge sheen across raised mountain ridges under moving fog
+  float ridgeWave = smoothstep(0.56, 0.88, fbm(uv * vec2(4.2, 2.8) + vec2(t * 0.011, -t * 0.007)));
+  float mGlow = (1.0 - water) * ridgeWave * 0.045;
+  P += vec3(0.86, 0.74, 0.54) * mGlow; A += mGlow;
+
+  // --- lit castle windows, entrance torchlight, and hover/active illumination
+  for (int i = 0; i < 10; i++) {
+    float isFocus = 0.0;
+    if (abs(float(i) - u_hover) < 0.25 || abs(float(i) - u_active) < 0.25) isFocus = 1.0;
+    for (int k = 0; k < 4; k++) {
+      vec2 off = (vec2(h(vec2(float(i), float(k))), h(vec2(float(k) + 7.0, float(i) + 3.0))) - 0.5) * vec2(0.011, 0.013);
+      vec2 d = (uv - u_lm[i] - off) * px;
+      float r = (1.1 + 1.4 * zoom) * (1.0 + 0.35 * isFocus);
+      float flick = 0.55 + 0.45 * sin(t * (2.1 + float(k)) + float(i * 7 + k) * 1.7) * n(vec2(t * 3.0, float(i * 4 + k)));
+      float g = flick * (r * r) / (dot(d, d) + r * r) * (0.9 + 0.85 * isFocus);
+      P += vec3(1.0, 0.78, 0.42) * g * 0.62; A += g * 0.62;
+    }
+    // Restrained golden under-glow around keep entrance, intensified on hover/active
+    vec2 ed = (uv - u_lm[i]) * px;
+    float eDist = length(ed);
+    float ePool = exp(-eDist / ((14.0 + 8.0 * isFocus) * zoom)) * (0.14 + 0.28 * isFocus);
+    P += vec3(0.95, 0.74, 0.40) * ePool; A += ePool;
+  }
+
+  // --- lighthouse: a sweeping golden beam over the eastern bay
   vec2 lv = (uv - u_light) * px;
   float ld = length(lv);
-  float ang = atan(lv.y, lv.x) - t * 0.9;
-  float beam = pow(max(0.0, cos(ang)), 60.0) * (1.0 - smoothstep(10.0 * zoom, 380.0 * zoom, ld)) * smoothstep(2.0, 2.0 + 10.0 * zoom, ld);
-  float lamp = exp(-ld / (3.0 + 2.0 * zoom)) * (0.7 + 0.3 * sin(t * 5.0));
-  P += vec3(1.0, 0.92, 0.72) * (beam * 0.35 + lamp * 0.9); A += beam * 0.35 + lamp * 0.9;
+  float ang = atan(lv.y, lv.x) - t * 0.82;
+  float beam = pow(max(0.0, cos(ang)), 55.0) * (1.0 - smoothstep(10.0 * zoom, 360.0 * zoom, ld)) * smoothstep(2.0, 2.0 + 10.0 * zoom, ld);
+  float lamp = exp(-ld / (3.0 + 2.2 * zoom)) * (0.72 + 0.28 * sin(t * 5.0));
+  P += vec3(1.0, 0.90, 0.68) * (beam * 0.36 + lamp * 0.92); A += beam * 0.36 + lamp * 0.92;
 
-  // --- village chimney smoke: wisps rising and drifting with the wind
-  vec2 sv = (uv - u_smoke) * px / (24.0 * zoom); // ~24 CSS px per unit at zoom 1
+  // --- village chimney smoke: wisps rising and drifting with mountain winds
+  vec2 sv = (uv - u_smoke) * px / (24.0 * zoom);
   float rise = clamp(-sv.y, 0.0, 4.0);
   float plume = (1.0 - smoothstep(0.0, 0.9 + rise * 0.35, abs(sv.x - rise * rise * 0.12 - sin(rise * 2.0 - t) * 0.12)))
               * smoothstep(0.0, 0.4, rise) * (1.0 - smoothstep(2.6, 4.0, rise));
-  float smoke = plume * smoothstep(0.35, 0.8, fbm(sv * 1.6 + vec2(-t * 0.1, t * 0.8))) * 0.45;
+  float smoke = plume * smoothstep(0.35, 0.8, fbm(sv * 1.6 + vec2(-t * 0.1, t * 0.8))) * 0.48;
 
-  // --- cloud shadows over everything
-  float cs = smoothstep(0.52, 0.78, fbm(uv * vec2(3.0, 1.9) + vec2(t * 0.012, t * 0.004)));
-  float shade = cs * 0.2;
+  // --- dual drifting cloud/fog shadows & soft veil over mountains, forests, and oceans (45-75s cycles)
+  float f1 = smoothstep(0.48, 0.80, fbm(uv * vec2(2.8, 1.8) + vec2(t * 0.014, t * 0.005)));
+  float f2 = smoothstep(0.50, 0.84, fbm(uv * vec2(4.4, 3.0) + vec2(-t * 0.011, t * 0.008)));
+  float fogGlow = (f1 * 0.065 + f2 * 0.045) * (0.6 + 0.4 * water);
+  float shade = f1 * 0.22;
 
-  A = clamp(A, 0.0, 1.0);
-  P = min(P, vec3(A)); // keep it valid premultiplied
-  // smoke (grey) and shadow (black) sit under the light
+  A = clamp(A + fogGlow, 0.0, 1.0);
+  P = min(P + vec3(0.58, 0.66, 0.74) * fogGlow, vec3(A));
   vec3 col = P + vec3(0.72, 0.7, 0.68) * smoke * (1.0 - A);
   float a = A + smoke * (1.0 - A);
   a = a + shade * (1.0 - a);
   gl_FragColor = vec4(col, a);
-}`;
+}
+`;
 
 /** Read the map once into a small mask: R = water, G = forest, B = blurred water (rough distance from the coast). */
 function buildMask(img: HTMLImageElement): Uint8Array | null {
@@ -148,45 +179,51 @@ function buildMask(img: HTMLImageElement): Uint8Array | null {
     return null; // a cross-origin image can't be read; skip the effects
   }
   const N = MASK_W * MASK_H, d = src.data;
-  const blue = new Uint8Array(N), water = new Float32Array(N), out = new Uint8Array(N * 4);
+  const candidate = new Uint8Array(N), water = new Float32Array(N), out = new Uint8Array(N * 4);
+  const keepPts = Object.values(LANDMARKS).map((l) => [l.gx * MASK_W, l.gy * MASK_H] as const);
+  const minX = MASK_W * 0.036, maxX = MASK_W * 0.964;
+  const minY = MASK_H * 0.048, maxY = MASK_H * 0.952;
+
   for (let i = 0; i < N; i++) {
+    const x = i % MASK_W;
+    const y = (i / MASK_W) | 0;
     const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
     const lum = 0.3 * r + 0.59 * g + 0.11 * b;
-    blue[i] = b > r + 18 && b >= g - 4 ? 1 : 0; // bluish
-    const f = !blue[i] && g > r + 2 && g >= b && lum < 95 ? 1 : 0; // dark green = forest
+    const insideFrame = x >= minX && x <= maxX && y >= minY && y <= maxY;
+    // Obsidian War Table oceans are dark abyssal tones (lum < 35) outside the sculpted frame & keeps
+    const nearKeep = keepPts.some(([kx, ky]) => Math.hypot(x - kx, y - ky) < 20);
+    candidate[i] = insideFrame && !nearKeep && lum < 35 && r < 46 ? 1 : 0;
+    const f = !candidate[i] && g >= r && g >= b && lum < 85 ? 1 : 0; // dark forest pine clusters
     out[i * 4 + 1] = f * 255;
     out[i * 4 + 3] = 255;
   }
-  // The sea is the bluish area connected to the map's edges. Flood-filling from the border keeps
-  // bluish-shaded hills and mountain shadows inland from being mistaken for water (which put surf
-  // rings and glints on the land).
+
+  // Flood-fill directly from open-ocean anchor points across the War Table
   const queue = new Int32Array(N);
   let qh = 0, qt = 0;
-  const seed = (i: number) => {
-    if (blue[i] && !water[i]) {
-      water[i] = 1;
-      queue[qt++] = i;
+  const seed = (u: number, v: number) => {
+    const idx = Math.round(v * MASK_H) * MASK_W + Math.round(u * MASK_W);
+    if (idx >= 0 && idx < N && candidate[idx] && !water[idx]) {
+      water[idx] = 1;
+      queue[qt++] = idx;
     }
   };
-  for (let x = 0; x < MASK_W; x++) {
-    seed(x);
-    seed((MASK_H - 1) * MASK_W + x);
-  }
-  for (let y = 0; y < MASK_H; y++) {
-    seed(y * MASK_W);
-    seed(y * MASK_W + MASK_W - 1);
-  }
+  const oceanAnchors: [number, number][] = [
+    [0.12, 0.28], [0.50, 0.14], [0.90, 0.50], [0.52, 0.88],
+    [0.26, 0.86], [0.76, 0.88], [0.10, 0.68], [0.68, 0.12],
+  ];
+  oceanAnchors.forEach(([u, v]) => seed(u, v));
   while (qh < qt) {
     const i = queue[qh++], x = i % MASK_W;
-    if (x > 0) seed(i - 1);
-    if (x < MASK_W - 1) seed(i + 1);
-    if (i >= MASK_W) seed(i - MASK_W);
-    if (i < N - MASK_W) seed(i + MASK_W);
+    if (x > 0 && candidate[i - 1] && !water[i - 1]) { water[i - 1] = 1; queue[qt++] = i - 1; }
+    if (x < MASK_W - 1 && candidate[i + 1] && !water[i + 1]) { water[i + 1] = 1; queue[qt++] = i + 1; }
+    if (i >= MASK_W && candidate[i - MASK_W] && !water[i - MASK_W]) { water[i - MASK_W] = 1; queue[qt++] = i - MASK_W; }
+    if (i < N - MASK_W && candidate[i + MASK_W] && !water[i + MASK_W]) { water[i + MASK_W] = 1; queue[qt++] = i + MASK_W; }
   }
   for (let i = 0; i < N; i++) out[i * 4] = water[i] * 255;
-  // separable box blur, three passes ≈ gaussian, radius 7 mask px
+  // separable box blur, three passes ≈ gaussian, radius 10 mask px at 1024x512
   const blur = (a: Float32Array) => {
-    const tmp = new Float32Array(N), R = 7, k = 1 / (2 * R + 1);
+    const tmp = new Float32Array(N), R = 10, k = 1 / (2 * R + 1);
     for (let y = 0; y < MASK_H; y++) {
       let s = 0;
       for (let x = -R; x <= R; x++) s += a[y * MASK_W + Math.min(MASK_W - 1, Math.max(0, x))];
@@ -216,32 +253,37 @@ function buildMask(img: HTMLImageElement): Uint8Array | null {
 const RATIO = REALM_MAP.width / REALM_MAP.height;
 /** Sea lanes for the ships, in map uv (open water around the island). */
 const ROUTES: [number, number][][] = [
-  [[0.05, 0.12], [0.25, 0.07], [0.45, 0.08], [0.8, 0.12]],
-  [[0.985, 0.42], [0.965, 0.56], [0.9, 0.735]],
-  [[0.3, 0.965], [0.45, 0.95], [0.6, 0.93], [0.72, 0.965]],
-  [[0.03, 0.62], [0.06, 0.5], [0.12, 0.38]],
+  [[0.26, 0.115], [0.42, 0.138], [0.58, 0.128], [0.73, 0.135]],
+  [[0.935, 0.34], [0.925, 0.50], [0.915, 0.68], [0.895, 0.84]],
+  [[0.36, 0.855], [0.49, 0.905], [0.64, 0.875], [0.78, 0.885]],
+  [[0.085, 0.25], [0.115, 0.40], [0.095, 0.56]],
 ];
+/** Shared current map uv of each merchant ship for WebGL coastal ripples. */
+const shipPositions = new Float32Array(8);
 /** Pennant colours: the fest's banner palette. */
 const PENNANTS = ["#8e2b3a", "#c4772d", "#c9a23a", "#3f7d4f", "#2f6f8f", "#3b4a9a", "#6c3f8f", "#8e2b3a", "#c4772d", "#3f7d4f"];
 
-/** Point and heading at fraction p along a polyline in map uv. */
-function along(pts: [number, number][], p: number) {
-  const L: number[] = [];
-  let tot = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const l = Math.hypot((pts[i][0] - pts[i - 1][0]) * RATIO, pts[i][1] - pts[i - 1][1]);
-    L.push(l);
-    tot += l;
-  }
-  let d = p * tot;
-  for (let i = 0; i < L.length; i++) {
-    if (d <= L[i] || i === L.length - 1) {
-      const f = Math.min(1, d / L[i]), a = pts[i], b = pts[i + 1];
-      return { u: a[0] + (b[0] - a[0]) * f, v: a[1] + (b[1] - a[1]) * f, ang: Math.atan2(b[1] - a[1], (b[0] - a[0]) * RATIO) };
-    }
-    d -= L[i];
-  }
-  return { u: pts[0][0], v: pts[0][1], ang: 0 };
+/** Smooth Catmull-Rom curve point and tangent along open ocean waypoints. */
+function alongSmooth(pts: [number, number][], p: number) {
+  const n = pts.length;
+  const scaled = Math.max(0, Math.min(n - 1 - 0.0001, p * (n - 1)));
+  const i = Math.floor(scaled);
+  const t = scaled - i;
+  const p0 = pts[Math.max(0, i - 1)];
+  const p1 = pts[i];
+  const p2 = pts[Math.min(n - 1, i + 1)];
+  const p3 = pts[Math.min(n - 1, i + 2)];
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const cat = (a: number, b: number, c: number, d: number) =>
+    0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  const catDt = (a: number, b: number, c: number, d: number) =>
+    0.5 * ((-a + c) + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (-a + 3 * b - 3 * c + d) * t2);
+  const u = cat(p0[0], p1[0], p2[0], p3[0]);
+  const v = cat(p0[1], p1[1], p2[1], p3[1]);
+  const du = catDt(p0[0], p1[0], p2[0], p3[0]) * RATIO;
+  const dv = catDt(p0[1], p1[1], p2[1], p3[1]);
+  return { u, v, ang: Math.atan2(dv, du) };
 }
 /** The golden path, measured once so the lanterns walk at an even pace. */
 const PATH_LEN: number[] = [0];
@@ -254,13 +296,16 @@ function pathAt(f: number): [number, number] {
   return [PATHWAY[i - 1][0] + (PATHWAY[i][0] - PATHWAY[i - 1][0]) * k, PATHWAY[i - 1][1] + (PATHWAY[i][1] - PATHWAY[i - 1][1]) * k];
 }
 
-type Flock = { p: number; y0: number; slope: number };
-
-/** Ships with wakes, a passing flock of birds with ground shadows, pennants on each location, and a lantern procession. */
+/** Detailed wooden merchant sailing ships, castle wind pennants, chimney smoke, & golden road pulses. */
 function makeSprites(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
-  const ships = ROUTES.map((r, i) => ({ r, p: (i * 0.29) % 1, dir: i % 2 ? -1 : 1, speed: 0.003 + i * 0.0005 }));
-  let flock: Flock | null = null, nextFlock = 3;
+  // 55–88 second round-trip ocean routes across the 4 sea lanes
+  const ships = ROUTES.map((r, i) => ({
+    r,
+    p: (i * 0.27) % 1,
+    dir: i % 2 ? -1 : 1,
+    speed: 0.011 + i * 0.0021,
+  }));
   let W = 0, H = 0, dpr = 1;
 
   const resize = (w: number, h: number) => {
@@ -274,13 +319,14 @@ function makeSprites(canvas: HTMLCanvasElement) {
   const draw = (t: number, dt: number) => {
     if (!ctx) return;
     const { tx, ty, ws, hs } = realmCamera;
+    const { hover, active } = realmStore.get();
     const at = (u: number, v: number): [number, number] => [tx + u * ws, ty + v * hs];
-    const sz = Math.max(0.8, Math.min(3, ws / Math.max(1, W))); // grows as the camera zooms in
+    const sz = Math.max(0.85, Math.min(3, ws / Math.max(1, W)));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    // ships crossing the bays, leaving a wake; they turn back at the end of their lane
-    for (const s of ships) {
+    // 1. Medieval wooden merchant vessels gliding along smooth curved ocean routes
+    ships.forEach((s, si) => {
       s.p += s.dir * s.speed * dt;
       if (s.p > 1) {
         s.p = 1;
@@ -289,124 +335,168 @@ function makeSprites(canvas: HTMLCanvasElement) {
         s.p = 0;
         s.dir = 1;
       }
-      const a = along(s.r, s.p);
+      const a = alongSmooth(s.r, s.p);
+      shipPositions[si * 2] = a.u;
+      shipPositions[si * 2 + 1] = a.v;
+
       const [x, y] = at(a.u, a.v);
-      if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+      if (x < -48 || y < -48 || x > W + 48 || y > H + 48) return;
+
       const ang = a.ang + (s.dir < 0 ? Math.PI : 0);
+      const rock = Math.sin(t * 1.45 + si * 1.9) * 0.065;
+      const sailSwirl = Math.sin(t * 2.1 + si) * 0.7 * sz;
+
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(ang);
-      ctx.strokeStyle = "rgb(230 240 245)";
-      ctx.lineWidth = 0.8 * sz;
-      for (let k = 1; k <= 3; k++) {
-        ctx.globalAlpha = 0.22 / k;
+
+      // Fading V-shaped water wake + hull ripple
+      ctx.strokeStyle = "rgb(205 224 236)";
+      ctx.lineWidth = 0.85 * sz;
+      for (let k = 1; k <= 4; k++) {
+        ctx.globalAlpha = 0.24 / k;
         ctx.beginPath();
-        ctx.moveTo(-5 * sz, 0);
-        ctx.lineTo((-5 - k * 6) * sz, (2 + k * 2.2) * sz);
-        ctx.moveTo(-5 * sz, 0);
-        ctx.lineTo((-5 - k * 6) * sz, -(2 + k * 2.2) * sz);
+        ctx.moveTo(-5.5 * sz, 0);
+        ctx.lineTo((-6 - k * 6.5) * sz, (2.2 + k * 2.3) * sz);
+        ctx.moveTo(-5.5 * sz, 0);
+        ctx.lineTo((-6 - k * 6.5) * sz, -(2.2 + k * 2.3) * sz);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "#3b2616";
+
+      // Miniature wooden caravel hull & bowsprit
+      ctx.fillStyle = "#3f2614";
+      ctx.strokeStyle = "#7a5330";
+      ctx.lineWidth = 0.65 * sz;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 5.5 * sz, 1.9 * sz, 0, 0, Math.PI * 2);
+      ctx.moveTo(7 * sz, 0);
+      ctx.quadraticCurveTo(2 * sz, 2.5 * sz, -5.5 * sz, 1.8 * sz);
+      ctx.lineTo(-6.2 * sz, -1.8 * sz);
+      ctx.quadraticCurveTo(2 * sz, -2.5 * sz, 7 * sz, 0);
+      ctx.closePath();
       ctx.fill();
-      ctx.rotate(-ang); // sails stay upright on screen
-      ctx.fillStyle = "#efe2c6";
+      ctx.stroke();
+
+      // Upright rigged masts & gently billowing linen sails
+      ctx.rotate(-ang + rock);
+      ctx.strokeStyle = "#2b190d";
+      ctx.lineWidth = 0.7 * sz;
       ctx.beginPath();
       ctx.moveTo(0, -1 * sz);
-      ctx.lineTo(0, -9 * sz);
-      ctx.lineTo(4.5 * sz, -2 * sz);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-0.6 * sz, -1.5 * sz);
-      ctx.lineTo(-0.6 * sz, -7 * sz);
-      ctx.lineTo(-3.6 * sz, -2 * sz);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
+      ctx.lineTo(0, -10.5 * sz);
+      ctx.stroke();
 
-    // a pennant fluttering above each location, in the fest colours
+      ctx.fillStyle = "#efe0c4";
+      ctx.beginPath();
+      ctx.moveTo(0.2 * sz, -2.2 * sz);
+      ctx.lineTo(0.2 * sz, -10 * sz);
+      ctx.quadraticCurveTo(5.8 * sz + sailSwirl, -6.2 * sz, 4.8 * sz, -2.2 * sz);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#dfd0b2";
+      ctx.beginPath();
+      ctx.moveTo(-0.5 * sz, -2.4 * sz);
+      ctx.lineTo(-0.5 * sz, -7.8 * sz);
+      ctx.quadraticCurveTo(-4.2 * sz + sailSwirl * 0.5, -5.2 * sz, -3.5 * sz, -2.4 * sz);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tiny warm bow lantern
+      ctx.fillStyle = "rgba(255, 206, 118, 0.88)";
+      ctx.beginPath();
+      ctx.arc(4.8 * sz, -1.2 * sz, 0.9 * sz, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    });
+
+    // 2. Wind-driven castle silk pennants pinned to stationary poles + gentle chimney wisps
     EVENTS.forEach((e, i) => {
       const l = LANDMARKS[e.landmark];
-      const [x, y] = at(l.x, l.y - 0.006);
-      const s = sz * 1.1;
+      const [x, y] = at(l.x, l.y - 0.005);
+      const isFocused = i === hover || i === active;
+      const s = sz * (isFocused ? 1.25 : 1.08);
       if (x < -30 || y < -40 || x > W + 30 || y > H + 30) return;
-      ctx.strokeStyle = "#2a1d12";
-      ctx.lineWidth = 0.9 * s;
+
+      // Subtle rising chimney smoke plume on keeps
+      if (i % 2 === 0 || isFocused) {
+        for (let w = 0; w < 3; w++) {
+          const p = (t * 0.35 + w * 0.33 + i * 0.2) % 1;
+          const sy = y - (6 + p * 16) * s;
+          const sx = x - (3 + p * 7 + Math.sin(t * 2 + w) * 2) * s;
+          ctx.fillStyle = `rgba(195, 198, 204, ${(Math.sin(p * Math.PI) * 0.16).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (1.2 + p * 2.2) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Stationary antique-bronze flagpole anchored cleanly to the keep
+      ctx.strokeStyle = "#8a6a3a";
+      ctx.lineWidth = 0.95 * s;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x, y - 13 * s);
       ctx.stroke();
+
+      // Multi-segment fluttering banner fabric anchored at x (stationarity at pole)
       ctx.fillStyle = PENNANTS[i % PENNANTS.length];
       ctx.beginPath();
       ctx.moveTo(x, y - 13 * s);
-      for (let j = 0; j <= 6; j++) {
-        const f = j / 6;
-        ctx.lineTo(x + f * 10 * s, y - 13 * s + Math.sin(t * 6 + f * 4 + i) * 1.3 * s * f + f * 1.5 * s);
+      const flagLen = 11.2 * s;
+      const gust = 0.78 + 0.22 * Math.sin(t * 1.15 + i);
+      for (let j = 0; j <= 8; j++) {
+        const f = j / 8;
+        const pin = Math.pow(f, 1.2);
+        const dy = (Math.sin(t * 6.4 - f * 4.5 + i * 1.3) * 1.55 * pin * gust + f * 1.3) * s;
+        ctx.lineTo(x + f * flagLen, y - 13 * s + dy);
       }
-      for (let j = 6; j >= 0; j--) {
-        const f = j / 6;
-        ctx.lineTo(x + f * 10 * s, y - 13 * s + 4.5 * s * (1 - f * 0.6) + Math.sin(t * 6 + f * 4 + i) * 1.3 * s * f + f * 1.5 * s);
+      for (let j = 8; j >= 0; j--) {
+        const f = j / 8;
+        const pin = Math.pow(f, 1.2);
+        const dy = (Math.sin(t * 6.4 - f * 4.5 + i * 1.3) * 1.55 * pin * gust + f * 1.3) * s;
+        ctx.lineTo(x + f * flagLen, y - 13 * s + 4.4 * s * (1 - f * 0.55) + dy);
       }
       ctx.closePath();
       ctx.fill();
+
+      // Subtle antique-gold top trim edge along silk flag
+      ctx.strokeStyle = "rgba(230, 207, 156, 0.45)";
+      ctx.lineWidth = 0.55 * s;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 13 * s);
+      for (let j = 1; j <= 8; j++) {
+        const f = j / 8;
+        const pin = Math.pow(f, 1.2);
+        const dy = (Math.sin(t * 6.4 - f * 4.5 + i * 1.3) * 1.55 * pin * gust + f * 1.3) * s;
+        ctx.lineTo(x + f * flagLen, y - 13 * s + dy);
+      }
+      ctx.stroke();
     });
 
-    // the lantern procession: travellers walking the golden path towards the fest, only on the
-    // stretch that has been drawn so far
-    const drawn = realmCamera.path;
-    if (drawn > 0.01) {
-      const N = 16;
-      for (let k = 0; k < N; k++) {
-        const f = ((k / N + t * 0.006) % 1) * drawn;
+    // 3. Travelling golden light pulses gliding along illuminated & active paths
+    const routeTarget = hover >= 0 ? PATHWAY_STOPS[hover] : Math.max(realmCamera.path, active >= 0 ? PATHWAY_STOPS[active] : 0);
+    if (routeTarget > 0.01) {
+      const pulseCount = hover >= 0 ? 12 : 16;
+      for (let k = 0; k < pulseCount; k++) {
+        const f = ((k / pulseCount + t * 0.018) % 1) * routeTarget;
         const [u, v] = pathAt(f);
         const [x, y] = at(u, v);
         if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
-        const fl = 0.75 + 0.25 * Math.sin(t * 7 + k * 2.3);
-        const r = 3 * sz;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
-        g.addColorStop(0, `rgb(255 214 140 / ${(0.75 * fl).toFixed(3)})`);
+        const fl = 0.72 + 0.28 * Math.sin(t * 6.5 + k * 2.1);
+        const r = (hover >= 0 ? 3.5 : 3.0) * sz;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+        g.addColorStop(0, `rgb(255 218 145 / ${(0.82 * fl).toFixed(3)})`);
         g.addColorStop(1, "rgb(255 170 80 / 0)");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(x, y, r * 2.4, 0, Math.PI * 2);
+        ctx.arc(x, y, r * 2.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = `rgb(255 240 205 / ${fl.toFixed(3)})`;
+        ctx.fillStyle = `rgb(255 244 214 / ${fl.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(x, y, 0.9 * sz, 0, Math.PI * 2);
+        ctx.arc(x, y, 1.0 * sz, 0, Math.PI * 2);
         ctx.fill();
-      }
-    }
-
-    // a V of birds crossing now and then, with their shadows on the ground below
-    nextFlock -= dt;
-    if (!flock && nextFlock <= 0) flock = { p: 0, y0: 0.15 + Math.random() * 0.5, slope: 0.15 + Math.random() * 0.2 };
-    if (flock) {
-      flock.p += dt / 16;
-      const fu = -0.1 + flock.p * 1.25, fv = flock.y0 + flock.p * flock.slope;
-      for (let k = 0; k < 7; k++) {
-        const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
-        const [x, y] = at(fu - Math.abs(side) * 0.012, fv + side * 0.014);
-        const flap = Math.sin(t * 9 + k) * 2.2 * sz, w = 5 * sz;
-        const wing = (ox: number, oy: number, col: string) => {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1.1 * sz;
-          ctx.beginPath();
-          ctx.moveTo(x + ox - w, y + oy - flap);
-          ctx.quadraticCurveTo(x + ox - w / 2, y + oy - 2 * sz, x + ox, y + oy);
-          ctx.quadraticCurveTo(x + ox + w / 2, y + oy - 2 * sz, x + ox + w, y + oy - flap);
-          ctx.stroke();
-        };
-        wing(18 * sz, 26 * sz, "rgb(0 0 0 / 0.22)"); // shadow on the ground
-        wing(0, 0, "#141a20");
-      }
-      if (flock.p >= 1) {
-        flock = null;
-        nextFlock = 8 + Math.random() * 8;
       }
     }
   };
@@ -449,6 +539,7 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = (name: string) => gl.getUniformLocation(prog, name);
   const uView = U("u_view"), uScale = U("u_scale"), uCam = U("u_cam"), uT = U("u_t");
+  const uShips = U("u_ships"), uHover = U("u_hover"), uActive = U("u_active");
   gl.uniform2fv(U("u_lm"), new Float32Array(EVENTS.flatMap((e) => [LANDMARKS[e.landmark].gx, LANDMARKS[e.landmark].gy])));
   gl.uniform2f(U("u_light"), LANDMARKS.lighthouse.x, LANDMARKS.lighthouse.y);
   gl.uniform2f(U("u_smoke"), LANDMARKS.village.x - 0.004, LANDMARKS.village.y - 0.012);
@@ -458,6 +549,11 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
 
   let ready = false, scale = 1, lastMaskTry = 0;
   let tex: WebGLTexture | null = null;
+  const maxTextureSize = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096;
+  const anisoExt =
+    gl.getExtension("EXT_texture_filter_anisotropic") ||
+    gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
+    gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
   const tryMask = () => {
     if (gl.isContextLost()) return;
     const img = stage.querySelector<HTMLImageElement>(".realm-world-img");
@@ -469,9 +565,14 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MASK_W, MASK_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (anisoExt) {
+      const maxAniso = (gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number) || 1;
+      if (maxAniso > 1) gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, maxAniso));
+    }
     ready = true;
     canvas.classList.add("is-live");
   };
@@ -479,10 +580,9 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
   return {
     resize(w: number, h: number) {
       if (gl.isContextLost()) return;
-      // soft effects don't need full retina resolution; lower-power devices draw them at 3/4 size
-      scale = lite ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.25);
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
+      scale = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.min(maxTextureSize, Math.round(w * scale));
+      canvas.height = Math.min(maxTextureSize, Math.round(h * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
     },
     draw(now: number, w: number, h: number) {
@@ -494,10 +594,14 @@ function makeGL(canvas: HTMLCanvasElement, stage: HTMLElement, lite: boolean) {
         }
         if (!ready) return;
       }
+      const { hover, active } = realmStore.get();
       gl.uniform2f(uView, w, h);
       gl.uniform1f(uScale, scale);
       gl.uniform4f(uCam, realmCamera.tx, realmCamera.ty, realmCamera.ws, realmCamera.hs);
       gl.uniform1f(uT, now / 1000);
+      gl.uniform2fv(uShips, shipPositions);
+      gl.uniform1f(uHover, hover);
+      gl.uniform1f(uActive, active);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

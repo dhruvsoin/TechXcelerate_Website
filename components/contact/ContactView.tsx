@@ -1,286 +1,339 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
-import { site, TBA } from "@/content/site";
+import { site } from "@/content/site";
+import { realmAudio } from "@/components/sound/realm-audio";
+import LivingChamber from "./LivingChamber";
+import SeatedRaven from "./SeatedRaven";
 
-export default function ContactView({ events }: { events: EventConfig[] }) {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    category: "General Query",
-    message: "",
-  });
-  const [submitted, setSubmitted] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+gsap.registerPlugin(ScrollTrigger);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
-    setSubmitting(true);
+interface CoordinatorPerson {
+  name: string;
+  whatsappDisplay: string;
+  whatsappHref: string;
+  email: string;
+}
 
-    setTimeout(() => {
-      setSubmitting(false);
-      setSubmitted(true);
-    }, 500);
-  };
+const STUDENT_COORDINATORS: readonly CoordinatorPerson[] = [
+  {
+    name: "DHRUV SOIN",
+    whatsappDisplay: "+91 95608 55503",
+    whatsappHref: "https://wa.me/919560855503",
+    email: "24dtsa22@kristujayanti.com",
+  },
+  {
+    name: "EMY ELIZABETH OOMMEN",
+    whatsappDisplay: "+91 94970 52528",
+    whatsappHref: "https://wa.me/919497052528",
+    email: "24bcya47@kristujayanti.com",
+  },
+];
 
-  return (
-    <div className="mx-auto max-w-6xl px-6 sm:px-10 space-y-16">
-      {/* Top Details & Query Form Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        {/* Contact Info & Institution */}
-        <div className="space-y-8">
+const FACULTY_COORDINATORS: readonly CoordinatorPerson[] = [
+  {
+    name: "DR SHIVA PRASAD M S",
+    whatsappDisplay: "+91 81057 67212",
+    whatsappHref: "https://wa.me/918105767212",
+    email: "shiva.pms@kristujayanti.com",
+  },
+  {
+    name: "MS RITIKA M VYAS",
+    whatsappDisplay: "+91 96327 02981",
+    whatsappHref: "https://wa.me/919632702981",
+    email: "ritika.s@kristujayanti.com",
+  },
+];
+
+interface ContactViewProps {
+  events?: EventConfig[];
+  asChapter?: boolean;
+}
+
+export default function ContactView({ asChapter = false }: ContactViewProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const typingRef = useRef(0);
+  const focusRef = useRef(0);
+  const hasPlayedRef = useRef(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    const stage = stageRef.current;
+    if (!el || !stage) return;
+
+    const audioTrigger = ScrollTrigger.create({
+      trigger: el,
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate: (self) => {
+        const presence = Math.sin(self.progress * Math.PI);
+        realmAudio?.chamber(presence > 0.08 ? Math.min(1, presence * 1.35) : 0);
+      },
+      onLeave: () => realmAudio?.chamber(0),
+      onLeaveBack: () => realmAudio?.chamber(0),
+    });
+
+    const playEntrance = () => {
+      if (hasPlayedRef.current) return;
+      hasPlayedRef.current = true;
+      const q = gsap.utils.selector(el);
+      const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+
+      // Stage 1 (0–0.8s): Reveal moonlit environment
+      tl.fromTo(q("[data-ch=veil]"), { autoAlpha: 0.88 }, { autoAlpha: 0, duration: 0.8 }, 0)
+        .fromTo(q("[data-ch=live]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.8 }, 0)
+        // Stage 2 (0.5–1.5s): Illuminate candles and hanging lantern warmth
+        .fromTo(q("[data-ch=warmth]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.0 }, 0.5)
+        // Stage 3 (0.8–2.0s): Reveal THE RAVEN TOWER royal title
+        .fromTo(q("[data-ch=title]"), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 1.2 }, 0.8)
+        // Stage 4 (1.2–2.0s): Fade in GET IN TOUCH panel
+        .fromTo(q("[data-ch=info]"), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 1.2)
+        // Stage 5 (1.5–2.3s): Reveal Royal Parchment Coordinator Roster
+        .fromTo(q("[data-ch=parchment]"), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 1.5)
+        .fromTo(
+          q("[data-ch=field]"),
+          { autoAlpha: 0, y: 6 },
+          { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.06 },
+          1.62,
+        );
+    };
+
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!asChapter) {
+        playEntrance();
+      } else {
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 75%",
+          once: true,
+          onEnter: playEntrance,
+        });
+      }
+    });
+
+    return () => {
+      audioTrigger.kill();
+      mm.revert();
+      realmAudio?.chamber(0);
+    };
+  }, [asChapter]);
+
+  const renderInfoContent = () => (
+    <div className="chamber-info-inner">
+      <h2 className="chamber-info-title">Get in Touch</h2>
+      <p className="chamber-info-desc">
+        Questions regarding {site.name} 2027 competitions, schedules, or event guidelines? Reach our student &amp;
+        faculty coordinators directly via WhatsApp or email.
+      </p>
+      <div className="chamber-info-divider" aria-hidden="true" />
+      <ul className="chamber-info-list">
+        <li>
+          <span className="chamber-info-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m4 7 8 6 8-6" />
+            </svg>
+          </span>
           <div>
-            <p className="label text-gold/80 mb-2">Direct Correspondence</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ivory">
-              Get in Touch
-            </h2>
-            <p className="mt-2 font-serif text-lg italic text-cream/80">
-              Questions regarding event guidelines, team formation, or logistics? Reach out to our event coordinators
-              listed below or submit an inquiry.
-            </p>
+            <span className="chamber-info-label">Coordinator Desk</span>
+            <a href="mailto:24dtsa22@kristujayanti.com" className="chamber-info-link">
+              24dtsa22@kristujayanti.com
+            </a>
           </div>
-
-          <div className="space-y-6 text-sm font-sans">
-            <div className="rounded-lg border border-gold/20 bg-navy-900/60 p-6 relative overflow-hidden backdrop-blur-sm">
-              <span className="realm-corners" aria-hidden="true" />
-              <p className="label text-[0.65rem] text-gold-bright mb-1">Host Institution &amp; Department</p>
-              <h3 className="font-display text-base font-semibold text-ivory">
-                {site.organiser.university}
-              </h3>
-              <p className="text-cream/80 mt-1 leading-relaxed">
-                {site.organiser.school}
-                <br />
-                {site.organiser.department}
-              </p>
-              <p className="text-xs text-cream/60 mt-2">
-                Venue &amp; Campus Hall Details:{" "}
-                <span className="realm-tba">{site.venue}</span>
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-gold/20 bg-navy-900/60 p-6 relative overflow-hidden backdrop-blur-sm">
-              <span className="realm-corners" aria-hidden="true" />
-              <p className="label text-[0.65rem] text-gold-bright mb-1">Official Central Desk &amp; Email</p>
-              <p className="font-mono text-base text-ivory mt-1">
-                <span className="realm-tba">{TBA}</span>
-              </p>
-              <p className="text-xs text-cream/60 mt-1">
-                Official central fest email address will be published once confirmed by the organizing committee.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-gold/20 bg-navy-900/60 p-6 relative overflow-hidden backdrop-blur-sm">
-              <span className="realm-corners" aria-hidden="true" />
-              <p className="label text-[0.65rem] text-gold-bright mb-1">Faculty Advisory</p>
-              <p className="text-ivory font-medium mt-1">{site.organiser.department}</p>
-              <p className="text-xs text-cream/70 font-serif italic mt-0.5">
-                Faculty coordinator roster is currently <span className="realm-tba">{TBA}</span>.
-              </p>
-            </div>
+        </li>
+        <li>
+          <span className="chamber-info-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z" />
+            </svg>
+          </span>
+          <div>
+            <span className="chamber-info-label">Faculty Desk</span>
+            <a href="mailto:shiva.pms@kristujayanti.com" className="chamber-info-link">
+              shiva.pms@kristujayanti.com
+            </a>
           </div>
-        </div>
+        </li>
+        <li>
+          <span className="chamber-info-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+          </span>
+          <div>
+            <span className="chamber-info-label">Festival Dates &amp; Realm</span>
+            <span className="chamber-info-value">4–5 February 2027 · International IT Fest</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  );
 
-        {/* Query Form (FR-23) */}
-        <div className="rounded-lg border border-gold/25 bg-navy-900/80 p-8 backdrop-blur-md relative overflow-hidden">
-          <span className="realm-corners" aria-hidden="true" />
-
-          <p className="label text-gold/80 mb-1">Inquiry Terminal &middot; FR-23</p>
-          <h2 className="font-display text-2xl font-semibold text-ivory mb-6">
-            Dispatch a Message
-          </h2>
-
-          {submitted ? (
-            <div className="rounded border border-gold/40 bg-gold/10 p-6 text-center space-y-3">
-              <span
-                className="size-10 rounded-full border border-gold bg-gold/20 text-gold-bright font-display text-lg flex items-center justify-center mx-auto"
-                aria-hidden="true"
-              >
-                ✓
-              </span>
-              <h3 className="font-display text-lg font-semibold text-ivory">Inquiry Recorded</h3>
-              <p className="font-serif text-sm italic text-cream/80">
-                Thank you, {formData.name}. Your inquiry under &ldquo;{formData.category}&rdquo; has been noted. For
-                urgent event-specific questions, please call the designated competition coordinators below.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSubmitted(false);
-                  setFormData({ name: "", email: "", phone: "", category: "General Query", message: "" });
-                }}
-                className="realm-btn-line text-xs uppercase px-4 py-2 text-gold-bright mt-4 cursor-pointer"
-              >
-                Send Another Inquiry
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 font-sans text-sm">
-              <div>
-                <label htmlFor="name" className="label text-[0.68rem] text-gold/80 block mb-1">
-                  Full Name *
-                </label>
-                <input
-                  id="name"
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Enter your name"
-                  className="w-full rounded border border-gold/20 bg-navy-950/80 px-4 py-2.5 text-ivory placeholder:text-cream/30 focus:border-gold focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="email" className="label text-[0.68rem] text-gold/80 block mb-1">
-                    Email Address *
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="you@college.edu"
-                    className="w-full rounded border border-gold/20 bg-navy-950/80 px-4 py-2.5 text-ivory placeholder:text-cream/30 focus:border-gold focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="phone" className="label text-[0.68rem] text-gold/80 block mb-1">
-                    Contact Phone
-                  </label>
-                  <input
-                    id="phone"
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+91 98765 43210"
-                    className="w-full rounded border border-gold/20 bg-navy-950/80 px-4 py-2.5 text-ivory placeholder:text-cream/30 focus:border-gold focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="category" className="label text-[0.68rem] text-gold/80 block mb-1">
-                  Inquiry Category
-                </label>
-                <select
-                  id="category"
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full rounded border border-gold/20 bg-navy-950/80 px-4 py-2.5 text-ivory focus:border-gold focus:outline-none cursor-pointer"
-                >
-                  <option value="General Query">General Festival Inquiry</option>
-                  <option value="Registration & Eligibility">Registration &amp; Eligibility</option>
-                  <option value="Competition Rules">Competition Rules &amp; Guidelines</option>
-                  <option value="Accommodation & Travel">Accommodation &amp; Campus Logistics</option>
-                  <option value="Technical Dispute">Technical / Platform Dispute</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="message" className="label text-[0.68rem] text-gold/80 block mb-1">
-                  Message / Query Details *
-                </label>
-                <textarea
-                  id="message"
-                  required
-                  rows={4}
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="State your question or clarification request..."
-                  className="w-full rounded border border-gold/20 bg-navy-950/80 px-4 py-2.5 text-ivory placeholder:text-cream/30 focus:border-gold focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full realm-btn-gold py-3 text-xs uppercase tracking-widest font-display text-navy-950 font-semibold cursor-pointer shadow-lg hover:shadow-gold/20 disabled:opacity-60"
-              >
-                {submitting ? "Transmitting..." : "Send Message"}
-              </button>
-            </form>
-          )}
-        </div>
+  const renderCoordinatorGroup = (heading: string, members: readonly CoordinatorPerson[]) => (
+    <div data-ch="field" className="chamber-roster-col">
+      <div className="chamber-roster-badge-wrap">
+        <span className="chamber-roster-badge">{heading}</span>
       </div>
-
-      {/* Event-Wise Student Coordinators Directory */}
-      <div className="border-t border-gold/15 pt-16">
-        <div className="mb-10 text-center sm:text-left">
-          <p className="label text-gold/80 mb-2">Student Leadership Roster</p>
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ivory">
-            Competition Coordinators Directory
-          </h2>
-          <p className="mt-2 font-serif text-lg italic text-cream/75">
-            Designated student event heads and coordinators across all ten competitions.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {events.map((ev) => (
-            <div
-              key={ev.id}
-              className="rounded-lg border border-gold/20 bg-navy-900/60 p-6 relative overflow-hidden backdrop-blur-sm flex flex-col justify-between"
-            >
-              <div>
-                <span className="realm-corners" aria-hidden="true" />
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="label text-[0.65rem] text-gold-bright">{ev.domain}</span>
-                  <span className="font-mono text-xs text-cream/50">
-                    {ev.mode === "online" ? "Online" : "Offline"}
-                  </span>
-                </div>
-
-                <h3 className="font-display text-lg font-semibold text-ivory mb-4">
-                  <Link href={`/events/${ev.slug}`} className="hover:text-gold-bright transition-colors">
-                    {ev.name}
-                  </Link>
-                </h3>
-
-                {ev.coordinators.length === 0 ? (
-                  <p className="font-serif text-sm italic realm-tba">
-                    Coordinator details {TBA}
-                  </p>
-                ) : (
-                  <div className="space-y-3 font-sans text-xs">
-                    {ev.coordinators.map((c, i) => (
-                      <div key={i} className="border-t border-gold/10 pt-2.5 first:border-none first:pt-0">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-ivory">{c.name}</span>
-                          <span className="text-[0.65rem] text-gold/75 font-mono">({c.role})</span>
-                        </div>
-                        {c.phone && (
-                          <a
-                            href={`tel:${c.phone.replace(/[^0-9+]/g, "")}`}
-                            className="text-gold/90 hover:text-gold-bright font-mono block mt-0.5"
-                          >
-                            {c.phone}
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-5 pt-3 border-t border-gold/10">
-                <Link
-                  href={`/events/${ev.slug}`}
-                  className="text-[0.68rem] font-display uppercase tracking-wider text-gold-bright hover:text-white"
-                >
-                  View {ev.name} Page &rarr;
-                </Link>
-              </div>
+      <div className="chamber-roster-entries">
+        {members.map((person) => (
+          <div
+            key={person.email}
+            className="chamber-roster-person"
+            onMouseEnter={() => {
+              focusRef.current = 0.65;
+            }}
+            onMouseLeave={() => {
+              focusRef.current = 0;
+            }}
+          >
+            <div className="chamber-roster-person-head">
+              <span className="chamber-roster-node" aria-hidden="true" />
+              <h3 className="chamber-roster-name">{person.name}</h3>
+              <span className="chamber-roster-node" aria-hidden="true" />
             </div>
-          ))}
-        </div>
+            <div className="chamber-roster-rows">
+              <a
+                href={person.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="chamber-roster-row-link"
+              >
+                <span className="chamber-roster-row-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                  </svg>
+                </span>
+                <span className="chamber-roster-line">
+                  <span className="chamber-roster-line-label">WhatsApp:</span>{" "}
+                  <span className="chamber-roster-link-val">{person.whatsappDisplay}</span>
+                </span>
+              </a>
+              <a href={`mailto:${person.email}`} className="chamber-roster-row-link">
+                <span className="chamber-roster-row-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m4 7 8 6 8-6" />
+                  </svg>
+                </span>
+                <span className="chamber-roster-line">
+                  <span className="chamber-roster-line-label">Email:</span>{" "}
+                  <span className="chamber-roster-link-val">{person.email}</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
+  );
+
+  const renderParchmentContacts = () => (
+    <div className="chamber-roster-sheet">
+      <div className="chamber-roster-grid">
+        {renderCoordinatorGroup("Student Coordinators", STUDENT_COORDINATORS)}
+
+        <div data-ch="field" className="chamber-roster-vrule" aria-hidden="true">
+          <span className="chamber-roster-vline" />
+          <span className="chamber-roster-vdiamond" />
+          <span className="chamber-roster-vline" />
+        </div>
+
+        {renderCoordinatorGroup("Faculty Coordinators", FACULTY_COORDINATORS)}
+      </div>
+    </div>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      id={asChapter ? "raven-tower" : undefined}
+      data-chapter={asChapter ? "raven-tower" : undefined}
+      aria-labelledby="chamber-main-title"
+      className="chamber-section bg-[#071018] text-ivory"
+    >
+      {/* ============================================================
+          Primary 16:9 Royal Correspondence Chamber Stage
+          ============================================================ */}
+      <div ref={stageRef} className="chamber-stage">
+        {/* Decorative environmental & raven layers receive restrained mouse parallax */}
+        <div className="chamber-plx-stage">
+          <picture className="chamber-picture">
+            <source media="(min-width: 1280px)" srcSet="/contact/chamber-plate-4k.webp" />
+            <source media="(min-width: 640px)" srcSet="/contact/chamber-plate-2k.webp" />
+            <img
+              src="/contact/chamber-plate-mobile.webp"
+              alt="Moonlit medieval stone chamber with a hanging amber lantern, burgundy banner with golden tree emblem, perched raven beside a burning candle, quill and inkwell, royal parchment scroll, and distant castle under a full moon"
+              className="chamber-bg-img"
+              loading={asChapter ? "lazy" : "eager"}
+              fetchPriority={asChapter ? "auto" : "high"}
+              decoding="async"
+              draggable={false}
+            />
+          </picture>
+
+          {/* Living WebGL Sky/Cloth/Candles/Quill & ParticleFX */}
+          <div data-ch="live" className="chamber-layer-wrap">
+            <LivingChamber
+              stageRef={stageRef}
+              typingRef={typingRef}
+              focusRef={focusRef}
+            />
+          </div>
+
+          {/* Isolated Anatomical Seated Raven on Ancient Books */}
+          <SeatedRaven stageRef={stageRef} />
+
+          {/* Stage 2 Warmth Boost Veil (Candles & Hanging Lantern Ignition) */}
+          <div data-ch="warmth" className="chamber-warmth-veil" aria-hidden="true" />
+        </div>
+
+        {/* Stage 1 Nocturnal Darkness Veil */}
+        <div data-ch="veil" className="chamber-veil" aria-hidden="true" />
+
+        {/* Real HTML Royal Title centered cleanly between existing Golden Laurels */}
+        <div data-ch="title" className="chamber-title-anchor">
+          <h1 id="chamber-main-title" className="chamber-title">
+            THE RAVEN TOWER
+          </h1>
+          <span className="chamber-title-sweep" aria-hidden="true" />
+        </div>
+
+        {/* Desktop (>= 1024px): Steady Left Get in Touch Panel & Right Coordinator Parchment Scroll */}
+        <div data-ch="info" className="chamber-info-panel hidden lg:flex">
+          {renderInfoContent()}
+        </div>
+
+        <div data-ch="parchment" className="chamber-parchment-panel flex">
+          <div className="lg:hidden flex flex-col items-center justify-center text-center px-3">
+            <p className="chamber-m-plaque-kicker">Royal Dispatch</p>
+            <h2 className="chamber-m-plaque-title">Coordinators</h2>
+            <p className="chamber-m-plaque-sub">View student &amp; faculty contacts on the scroll below</p>
+          </div>
+          <div className="hidden lg:flex w-full h-full items-center">
+            {renderParchmentContacts()}
+          </div>
+        </div>
+      </div>
+
+      {/* ============================================================
+          Responsive Tablet & Mobile (< 1024px): Stacked Info + Rolled Coordinator Parchment
+          ============================================================ */}
+      <div className="lg:hidden chamber-mobile-stack">
+        <div className="chamber-mobile-info">{renderInfoContent()}</div>
+        <article className="chamber-mobile-parchment">
+          <div className="chamber-m-lip-top" aria-hidden="true" />
+          <div className="chamber-m-body">
+            <div className="px-4 py-6 sm:px-8 sm:py-8">{renderParchmentContacts()}</div>
+          </div>
+          <div className="chamber-m-lip-bottom" aria-hidden="true" />
+        </article>
+      </div>
+    </section>
   );
 }
