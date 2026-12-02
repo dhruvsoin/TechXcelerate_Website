@@ -7,6 +7,10 @@ export type BannerDomainId =
   | "quantum-computing"
   | "blockchain";
 
+const BANNER_WIDTH_PCT = 11.3;
+const BANNER_HEIGHT_PCT = 45.9;
+export const BANNER_ASPECT_RATIO = (16 * BANNER_WIDTH_PCT) / (9 * BANNER_HEIGHT_PCT);
+
 export interface SevenBannerSpec {
   id: BannerDomainId;
   index: number;
@@ -23,10 +27,8 @@ export interface SevenBannerSpec {
   texSize: { w: number; h: number };
   /** Exact normalized percentages inside 16:9 Royal Hall canvas */
   pos: {
-    leftPct: number;
+    centerPct: number;
     topPct: number;
-    widthPct: number;
-    heightPct: number;
     /** Horizontal emblem center inside banner cutout [0..1] */
     emCxU: number;
     /** Vertical emblem center inside banner cutout [0..1] */
@@ -47,6 +49,8 @@ export interface SevenBannerSpec {
   isLightFabric?: boolean;
 }
 
+export { BANNER_WIDTH_PCT, BANNER_HEIGHT_PCT };
+
 export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
   {
     id: "ai-ml",
@@ -61,10 +65,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-1.webp",
     texSize: { w: 473, h: 1056 },
     pos: {
-      leftPct: 6.0417,
+      centerPct: 12.2006,
       topPct: 27.3148,
-      widthPct: 12.3177,
-      heightPct: 48.8889,
       emCxU: 0.4989,
       emCyV: 0.3523,
       emPx: 294,
@@ -85,10 +87,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-2.webp",
     texSize: { w: 419, h: 991 },
     pos: {
-      leftPct: 19.0625,
+      centerPct: 24.5183,
       topPct: 29.1667,
-      widthPct: 10.9115,
-      heightPct: 45.8796,
       emCxU: 0.4988,
       emCyV: 0.338,
       emPx: 266,
@@ -109,10 +109,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-3.webp",
     texSize: { w: 419, h: 944 },
     pos: {
-      leftPct: 30.9375,
+      centerPct: 36.3933,
       topPct: 30.1852,
-      widthPct: 10.9115,
-      heightPct: 43.7037,
       emCxU: 0.4988,
       emCyV: 0.3263,
       emPx: 264,
@@ -134,10 +132,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-4.webp",
     texSize: { w: 555, h: 905 },
     pos: {
-      leftPct: 42.7865,
+      centerPct: 50,
       topPct: 28.8889,
-      widthPct: 14.4531,
-      heightPct: 41.8981,
       emCxU: 0.4991,
       emCyV: 0.3735,
       emPx: 344,
@@ -160,10 +156,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-5.webp",
     texSize: { w: 419, h: 944 },
     pos: {
-      leftPct: 58.1771,
+      centerPct: 63.6328,
       topPct: 30.1852,
-      widthPct: 10.9115,
-      heightPct: 43.7037,
       emCxU: 0.4988,
       emCyV: 0.3284,
       emPx: 266,
@@ -184,10 +178,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-6.webp",
     texSize: { w: 419, h: 991 },
     pos: {
-      leftPct: 70.0521,
+      centerPct: 75.5078,
       topPct: 29.1667,
-      widthPct: 10.9115,
-      heightPct: 45.8796,
       emCxU: 0.4988,
       emCyV: 0.337,
       emPx: 268,
@@ -208,10 +200,8 @@ export const SEVEN_BANNERS: readonly SevenBannerSpec[] = [
     fabricSrc: "/banners/banner-7.webp",
     texSize: { w: 473, h: 1056 },
     pos: {
-      leftPct: 81.6667,
+      centerPct: 87.8256,
       topPct: 27.3148,
-      widthPct: 12.3177,
-      heightPct: 48.8889,
       emCxU: 0.4989,
       emCyV: 0.3523,
       emPx: 294,

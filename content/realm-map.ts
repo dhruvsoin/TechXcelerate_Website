@@ -25,7 +25,8 @@ export const REALM_MAP = {
     },
   },
   /** Maximum usable zoom before source upscaling loses geological/architectural clarity. */
-  maxUsableZoom: { desktop: 2.8, mobile: 2.2 },
+  maxUsableZoom: { desktop: 1.65, mobile: 1.45 },
+  eventZoom: { desktop: 1.5, mobile: 1.35 },
   blur: "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAADQBACdASogABIAPp1Em0klpCKhMBgIALATiWUAvdARUwlkZmjyoSZsIKj81seOQAD+73pCAccOiI/T1zLm7fDN3r3mRBCdp862CLJnXslZ2zo5WUH3MyxkyvRIZR+CrqPrDWPYruc5Phc8ttROYIWClWM/2g2CF/C7VZebFpEAAA==",
 } as const;
 

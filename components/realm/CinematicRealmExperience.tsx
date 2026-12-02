@@ -36,7 +36,7 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
  */
 const HERO_CASTLE = { x: 0.635, y: 0.31 } as const;
 const MAP_CASTLE = LANDMARKS.castle;
-const CUT = { push: 3.4, zDesktop: 4, zMobile: 3.2, at: T.fade + 7.5 } as const;
+const CUT = { push: 3.4, zDesktop: 2.2, zMobile: 1.8, at: T.fade + 7.5 } as const;
 
 /**
  * Hero → castle match-cut → map → ten locations → finale, all driven by one scrubbed, pinned
@@ -133,6 +133,7 @@ export default function CinematicRealmExperience() {
     const ro = new ResizeObserver(apply);
     ro.observe(stageEl);
 
+    const viewport = () => (window.matchMedia("(min-width: 1024px)").matches ? "desktop" : "mobile");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       // Simple, accessible version: static map, instant focus on click, every event reachable.
@@ -156,7 +157,7 @@ export default function CinematicRealmExperience() {
       realmActions.goToEvent = (i) => {
         const lm = LANDMARKS[EVENTS[i].landmark];
         preloadRealmRegion(lm.gx, lm.gy);
-        Object.assign(cam, { u: lm.gx, v: lm.gy, z: Math.min(REALM_MAP.maxUsableZoom.desktop, 1.6), cy: 0.42 });
+        Object.assign(cam, { u: lm.gx, v: lm.gy, z: REALM_MAP.eventZoom[viewport()], cy: 0.42 });
         apply();
         playSfx("chime");
         realmStore.set({ active: i, arrived: true });
@@ -166,7 +167,7 @@ export default function CinematicRealmExperience() {
         if (lm) preloadRealmRegion(lm.gx, lm.gy);
         Object.assign(cam, {
           ...(lm ? { u: lm.gx, v: lm.gy, cy: 0.42 } : {}),
-          z: Math.max(1, Math.min(4, z)),
+          z: gsap.utils.clamp(1, REALM_MAP.maxUsableZoom[viewport()], z),
         });
         apply();
       };
@@ -188,7 +189,7 @@ export default function CinematicRealmExperience() {
     mm.add({ desktop: "(min-width: 1024px)", mobile: "(max-width: 1023px)" }, (ctx) => {
       const desktop = !!ctx.conditions?.desktop;
       const maxZoom = desktop ? REALM_MAP.maxUsableZoom.desktop : REALM_MAP.maxUsableZoom.mobile;
-      const zoom = desktop ? Math.min(maxZoom, 2.0) : Math.min(maxZoom, 1.6);
+      const zoom = desktop ? REALM_MAP.eventZoom.desktop : REALM_MAP.eventZoom.mobile;
       const pathProxy = { p: 0 };
       // The map camera starts close on its castle, at the same screen point as the hero's castle.
       const cutZ = desktop ? CUT.zDesktop : CUT.zMobile;
@@ -321,7 +322,7 @@ export default function CinematicRealmExperience() {
         else preloadRealmRegion(cam.u, cam.v);
         Object.assign(cam, {
           ...(target ? { u: target.gx, v: target.gy, cy: desktop ? 0.42 : 0.4 } : {}),
-          z: Math.max(1, Math.min(4, z)),
+          z: gsap.utils.clamp(1, maxZoom, z),
         });
         apply();
       };

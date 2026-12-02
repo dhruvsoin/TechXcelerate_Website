@@ -12,7 +12,6 @@ export default function Home() {
       <CinematicRealmExperience />
       <AscentSection />
       <SevenBannersSection />
-      <ChapterSlot id="great-hall" />
       <CollegeSection />
       <ChapterSlot id="schedule" />
       <ChapterSlot id="throne-room" />

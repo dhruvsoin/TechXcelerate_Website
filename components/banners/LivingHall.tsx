@@ -96,21 +96,16 @@ export default function LivingHall({
   stageMask,
 }: LivingHallProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const visibleRef = useRef(visible);
   const activeRef = useRef(activeIndex);
   const smoothCompassRef = useRef(0);
   const smoothBeamXRef = useRef(0.5);
-
-  useEffect(() => {
-    visibleRef.current = visible;
-  }, [visible]);
 
   useEffect(() => {
     activeRef.current = activeIndex;
   }, [activeIndex]);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || !visible) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -137,7 +132,7 @@ export default function LivingHall({
 
     const render = (now: number) => {
       rafId = requestAnimationFrame(render);
-      if (document.hidden || !visibleRef.current) {
+      if (document.hidden) {
         last = now;
         return;
       }
@@ -252,7 +247,7 @@ export default function LivingHall({
       smoothCompassRef.current += (targetActive - smoothCompassRef.current) * (1 - Math.exp(-6 * dt));
       if (activeIdx !== null) {
         const bSpec = SEVEN_BANNERS[activeIdx];
-        const targetBeamX = (bSpec.pos.leftPct + bSpec.pos.widthPct * 0.5) / 100;
+        const targetBeamX = bSpec.pos.centerPct / 100;
         smoothBeamXRef.current += (targetBeamX - smoothBeamXRef.current) * (1 - Math.exp(-7 * dt));
       }
 
@@ -331,7 +326,7 @@ export default function LivingHall({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [reducedMotion]);
+  }, [reducedMotion, visible]);
 
   return (
     <div
@@ -372,22 +367,6 @@ export default function LivingHall({
             }}
           />
         </>
-      )}
-
-      {/* Subtle Royal Crest Gold Light Sweep ("VII THE SEVEN BANNERS" ~18s cycle) */}
-      {!reducedMotion && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-[31%] top-[1.5%] h-[23%] w-[38%] overflow-hidden"
-          style={{
-            maskImage:
-              "radial-gradient(ellipse 92% 85% at 50% 52%, rgba(0,0,0,0.95) 45%, transparent 82%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 92% 85% at 50% 52%, rgba(0,0,0,0.95) 45%, transparent 82%)",
-          }}
-        >
-          <div className="hall-title-sheen h-full w-[42%]" />
-        </div>
       )}
 
       {/* Distant Nocturnal Bird Gliding Serenely Across Right Moonlit Fortress Arch */}

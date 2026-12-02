@@ -47,11 +47,23 @@ function getTileSrc(col: number, row: number): string {
 function preloadTileImage(col: number, row: number): void {
   if (typeof window === "undefined") return;
   const key = `${col}_${row}`;
-  if (PRELOADED_TILE_CACHE.has(key)) return;
+  const cached = PRELOADED_TILE_CACHE.get(key);
+  if (cached) {
+    PRELOADED_TILE_CACHE.delete(key);
+    PRELOADED_TILE_CACHE.set(key, cached);
+    return;
+  }
+  if (PRELOADED_TILE_CACHE.size >= 12) {
+    const oldest = PRELOADED_TILE_CACHE.keys().next().value;
+    if (oldest) PRELOADED_TILE_CACHE.delete(oldest);
+  }
   const img = new window.Image();
   img.decoding = "async";
-  img.src = getTileSrc(col, row);
+  img.onerror = () => {
+    if (PRELOADED_TILE_CACHE.get(key) === img) PRELOADED_TILE_CACHE.delete(key);
+  };
   PRELOADED_TILE_CACHE.set(key, img);
+  img.src = getTileSrc(col, row);
 }
 
 /** Preloads the 2x2 neighborhood of Level 3 tiles around map coordinates (u, v in 0..1). */
@@ -114,11 +126,11 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     if (!load) return;
 
     const updateVisibleTiles = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = window.devicePixelRatio || 1;
       const { ws, hs, tx, ty, vw, vh, z } = realmCamera;
       const effectiveWidth = ws * dpr;
 
-      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < 2600 && z < 1.35)) {
+      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < l2.width && z < 1.2)) {
         if (lastRangeRef.current !== "") {
           lastRangeRef.current = "";
           setVisibleTiles([]);
@@ -169,7 +181,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
 
     updateVisibleTiles();
     return subscribeRealmCamera(updateVisibleTiles);
-  }, [load, l3.cols, l3.rows]);
+  }, [load, l2.width, l3.cols, l3.rows]);
 
   const markLoaded = useCallback((key: string) => {
     setLoadedKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }));

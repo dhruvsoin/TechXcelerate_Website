@@ -181,7 +181,7 @@ export default function AboutPage() {
           {/* All 10 Competitions Overview */}
           <div className="border-t border-gold/15 pt-16">
             <div className="mb-10 text-center sm:text-left">
-              <p className="label text-gold/80 mb-2">Chapter IV &middot; The Great Hall</p>
+              <p className="label text-gold/80 mb-2">Competitions</p>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ivory">
                 All 10 Competitions
               </h2>

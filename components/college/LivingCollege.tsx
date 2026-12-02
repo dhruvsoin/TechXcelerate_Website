@@ -82,18 +82,18 @@ void main() {
     vec3 orig = texture2D(u_tex, uv).rgb;
 
     // 1. Burgundy Royal Banners (left & right; upper crossbars remain fixed)
-    float lSpan = clamp((uv.x - 0.014) / 0.070, 0.0, 1.0);
-    float lRod = mix(0.128, 0.165, lSpan);
-    float lTapering = smoothstep(0.42, 0.486, uv.y) * abs(uv.x - 0.049) * 1.1;
-    float lMask = boxMask(uv, vec4(0.015, lRod + 0.008, 0.083, 0.482), 0.009) * (1.0 - smoothstep(0.025, 0.038, lTapering));
+    float lSpan = clamp((uv.x - 0.038) / 0.075, 0.0, 1.0);
+    float lRod = mix(0.113, 0.145, lSpan);
+    float lTapering = smoothstep(0.42, 0.486, uv.y) * abs(uv.x - 0.075) * 1.1;
+    float lMask = boxMask(uv, vec4(0.038, lRod + 0.008, 0.113, 0.505), 0.009) * (1.0 - smoothstep(0.025, 0.038, lTapering));
     float lWeight = smoothstep(lRod + 0.020, lRod + 0.155, uv.y);
     float lWave = sin(t * 1.08 - uv.y * 12.0 + uv.x * 7.5) * 0.0038
                 + (noise(vec2(uv.x * 9.0 - t * 0.42, uv.y * 8.5 - t * 0.85)) - 0.5) * 0.0044;
 
-    float rSpan = clamp((uv.x - 0.916) / 0.070, 0.0, 1.0);
-    float rRod = mix(0.165, 0.128, rSpan);
-    float rTapering = smoothstep(0.42, 0.488, uv.y) * abs(uv.x - 0.951) * 1.1;
-    float rMask = boxMask(uv, vec4(0.917, rRod + 0.008, 0.985, 0.484), 0.009) * (1.0 - smoothstep(0.025, 0.038, rTapering));
+    float rSpan = clamp((uv.x - 0.887) / 0.075, 0.0, 1.0);
+    float rRod = mix(0.145, 0.113, rSpan);
+    float rTapering = smoothstep(0.42, 0.488, uv.y) * abs(uv.x - 0.925) * 1.1;
+    float rMask = boxMask(uv, vec4(0.887, rRod + 0.008, 0.962, 0.505), 0.009) * (1.0 - smoothstep(0.025, 0.038, rTapering));
     float rWeight = smoothstep(rRod + 0.020, rRod + 0.155, uv.y);
     float rWave = sin(t * 1.34 - uv.y * 14.5 + 2.45 + uv.x * 6.5) * 0.0036
                 + (noise(vec2(uv.x * 10.5 + t * 0.48, uv.y * 9.5 - t * 0.95 + 3.1)) - 0.5) * 0.0042;
@@ -109,6 +109,29 @@ void main() {
       col = mix(col, velvet, bWeight);
       outA = max(outA, bWeight);
     }
+
+    // Sample the photographed flame shapes in small, independently moving regions.
+    float flameLeft = boxMask(uv, vec4(0.024, 0.475, 0.069, 0.605), 0.004);
+    float flameRight = boxMask(uv, vec4(0.931, 0.475, 0.976, 0.605), 0.004);
+    float flameArea = max(flameLeft, flameRight);
+    float flameColor = smoothstep(0.55, 0.9, orig.r) * smoothstep(0.04, 0.36, orig.r - orig.b);
+    float flameMask = flameArea * flameColor;
+    if (flameMask > 0.01) {
+      float phase = flameLeft > flameRight ? 0.0 : 2.1;
+      float lift = sin(t * 3.5 + uv.y * 75.0 + phase) * 0.0015;
+      vec3 flame = texture2D(u_tex, clamp(uv - vec2(lift, abs(lift) * 1.5), 0.001, 0.999)).rgb;
+      float flicker = 0.96 + 0.08 * sin(t * 5.3 + phase);
+      col = mix(col, flame * flicker, flameMask);
+      outA = max(outA, flameMask);
+    }
+
+    // Restrict the moving reflections to the narrow polished strip below the building.
+    float ground = boxMask(uv, vec4(0.08, 0.537, 0.92, 0.575), 0.004);
+    float warmGround = smoothstep(0.25, 0.75, orig.r) * smoothstep(0.05, 0.32, orig.r - orig.b);
+    float shimmer = 0.5 + 0.5 * sin(uv.x * 75.0 + t * 0.7 + sin(uv.y * 100.0 - t * 0.9));
+    float reflection = ground * warmGround * shimmer * 0.08;
+    col += vec3(1.0, 0.63, 0.25) * reflection;
+    outA = max(outA, reflection);
 
     // 2. Hanging Golden Leaves along upper left & right stone arches (arch stones stay anchored)
     float leafBox = max(
@@ -406,7 +429,7 @@ function makeParticles(canvas: HTMLCanvasElement, lite: boolean) {
         ctx.rotate(lf.rot);
         ctx.scale(Math.cos(t * 1.3 + lf.swayPhase) * 0.55 + 0.45, 1);
         ctx.globalAlpha = fade * 0.72;
-        ctx.fillStyle = idx === 0 ? "#dfb15b" : "#c9923a";
+        ctx.fillStyle = idx === 0 ? "#a52b19" : "#d55626";
         ctx.beginPath();
         const sz = 4.6 * lf.size * scale;
         ctx.moveTo(0, -sz);
@@ -415,6 +438,36 @@ function makeParticles(canvas: HTMLCanvasElement, lite: boolean) {
         ctx.fill();
         ctx.restore();
       });
+
+      // Sparse sparks rise from each brazier and fade before reaching the title.
+      for (let side = 0; side < 2; side++) {
+        for (let i = 0; i < (lite ? 3 : 6); i++) {
+          const phase = (t * (0.12 + i * 0.009) + i * 0.17 + side * 0.37) % 1;
+          const x = (side === 0 ? 0.047 : 0.953) * W + Math.sin(t * 0.8 + i * 2) * 6 * scale;
+          const y = (0.55 - phase * 0.16) * H;
+          const alpha = Math.sin(phase * Math.PI) * 0.65;
+          ctx.fillStyle = `rgb(255 185 83 / ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, (0.7 + (i % 2) * 0.5) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Fine smoke wisps stay immediately above the flames.
+      for (let side = 0; side < 2; side++) {
+        for (let i = 0; i < (lite ? 2 : 3); i++) {
+          const phase = (t * 0.06 + i / 3 + side * 0.2) % 1;
+          const x = (side === 0 ? 0.047 : 0.953) * W + Math.sin(t * 0.3 + i) * 3 * scale;
+          const y = (0.48 - phase * 0.07) * H;
+          ctx.save();
+          ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.045;
+          ctx.fillStyle = "#c7bab0";
+          ctx.beginPath();
+          ctx.ellipse(x, y, (2 + phase * 4) * scale, (5 + phase * 6) * scale, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
 
       // 2. Restrained sunlit dust motes near horizon & lawn
       motes.forEach((m) => {
@@ -453,12 +506,7 @@ export default function LivingCollege({ stageRef }: { stageRef: React.RefObject<
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
 
-    let visible = true;
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-    });
-    io.observe(stage);
-
+    let visible = false;
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -469,10 +517,27 @@ export default function LivingCollege({ stageRef }: { stageRef: React.RefObject<
       fx?.draw(now);
       pts.draw(now / 1000, dt);
     };
-    raf = requestAnimationFrame(loop);
+    const syncAnimation = () => {
+      if (visible && !document.hidden) {
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(loop);
+        }
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncAnimation();
+    });
+    io.observe(glCanvas);
+    document.addEventListener("visibilitychange", syncAnimation);
 
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", syncAnimation);
       ro.disconnect();
       io.disconnect();
       fx?.dispose();

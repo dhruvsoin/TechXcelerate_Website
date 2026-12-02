@@ -498,12 +498,7 @@ export default function LivingChamber({ stageRef, typingRef, focusRef, crowOutRe
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
 
-    let visible = true;
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-    });
-    io.observe(stage);
-
+    let visible = false;
     let raf = 0;
     let last = performance.now();
     let smoothTyping = 0;
@@ -519,10 +514,27 @@ export default function LivingChamber({ stageRef, typingRef, focusRef, crowOutRe
       fx?.draw(now, smoothTyping, smoothFocus, crowOutRef.current);
       pts.draw(now / 1000, dt);
     };
-    raf = requestAnimationFrame(loop);
+    const syncAnimation = () => {
+      if (visible && !document.hidden) {
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(loop);
+        }
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncAnimation();
+    });
+    io.observe(stage);
+    document.addEventListener("visibilitychange", syncAnimation);
 
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", syncAnimation);
       ro.disconnect();
       io.disconnect();
       fx?.dispose();

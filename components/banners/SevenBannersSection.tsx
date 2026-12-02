@@ -3,13 +3,23 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SEVEN_BANNERS, type SevenBannerSpec } from "@/content/seven-banners";
+import { BANNER_ASPECT_RATIO, BANNER_HEIGHT_PCT, SEVEN_BANNERS, type SevenBannerSpec } from "@/content/seven-banners";
 import { playSfx, realmAudio } from "@/components/sound/realm-audio";
 import { BannerEmblemSvg } from "./BannerEmblems";
 import ClothBanner from "./ClothBanner";
 import LivingHall from "./LivingHall";
 
 gsap.registerPlugin(ScrollTrigger);
+
+function BannersTitle() {
+  return (
+    <h2 className="banners-hall-title">
+      <span className="banners-hall-numeral">VII</span>
+      <span className="banners-hall-article">The</span>
+      <span className="banners-hall-name">Seven Banners</span>
+    </h2>
+  );
+}
 
 function RoyalPlaqueCard({
   spec,
@@ -88,8 +98,6 @@ function RoyalPlaqueCard({
 export default function SevenBannersSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const hallStageRef = useRef<HTMLDivElement | null>(null);
-  const backdropParallaxRef = useRef<HTMLDivElement | null>(null);
-  const bannersParallaxRef = useRef<HTMLDivElement | null>(null);
   const bannerElRefs = useRef<(HTMLDivElement | null)[]>([]);
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,7 +150,7 @@ export default function SevenBannersSection() {
 
   // Viewport IntersectionObserver for WebGL / Canvas suspension when offscreen
   useEffect(() => {
-    const el = sectionRef.current;
+    const el = hallStageRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
       ([entry]) => setVisible(entry.isIntersecting),
@@ -244,58 +252,6 @@ export default function SevenBannersSection() {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  // Subtle Desktop Mouse Parallax (3-7px architectural depth; never tilts plaque)
-  useEffect(() => {
-    const stage = hallStageRef.current;
-    if (!stage || reducedMotion) return;
-
-    const isDesktop = () => window.innerWidth >= 1024;
-    let tx = 0;
-    let ty = 0;
-    let cx = 0;
-    let cy = 0;
-    let raf = 0;
-    let hoveringStage = false;
-
-    const onMove = (e: MouseEvent) => {
-      if (!isDesktop()) return;
-      hoveringStage = true;
-      const r = stage.getBoundingClientRect();
-      tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
-    };
-
-    const onLeave = () => {
-      hoveringStage = false;
-      tx = 0;
-      ty = 0;
-    };
-
-    const loop = () => {
-      raf = requestAnimationFrame(loop);
-      if (document.hidden || !isDesktop()) return;
-      const speed = hoveringStage ? 0.08 : 0.05;
-      cx += (tx - cx) * speed;
-      cy += (ty - cy) * speed;
-      if (backdropParallaxRef.current) {
-        backdropParallaxRef.current.style.transform = `translate3d(${(-cx * 5).toFixed(2)}px, ${(-cy * 3).toFixed(2)}px, 0) scale(1.012)`;
-      }
-      if (bannersParallaxRef.current) {
-        bannersParallaxRef.current.style.transform = `translate3d(${(cx * 2.5).toFixed(2)}px, ${(cy * 1.5).toFixed(2)}px, 0)`;
-      }
-    };
-
-    stage.addEventListener("mousemove", onMove, { passive: true });
-    stage.addEventListener("mouseleave", onLeave, { passive: true });
-    raf = requestAnimationFrame(loop);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      stage.removeEventListener("mousemove", onMove);
-      stage.removeEventListener("mouseleave", onLeave);
-    };
-  }, [reducedMotion]);
-
   // Sync mobile carousel centering smoothly onto selected slide
   const scrollToMobileSlide = (idx: number) => {
     const clamped = Math.max(0, Math.min(SEVEN_BANNERS.length - 1, idx));
@@ -318,26 +274,18 @@ export default function SevenBannersSection() {
   }, []);
 
   const activeBanner = activeIndex !== null ? SEVEN_BANNERS[activeIndex] : null;
-  const activeCenterPct = activeBanner
-    ? activeBanner.pos.leftPct + activeBanner.pos.widthPct * 0.5
-    : 50;
+  const activeCenterPct = activeBanner?.pos.centerPct ?? 50;
   const plaqueTopPct = activeBanner
-    ? activeBanner.isCentral
-      ? 67.2
-      : Math.min(73.2, activeBanner.pos.topPct + activeBanner.pos.heightPct - 1.2)
+    ? Math.min(73.2, activeBanner.pos.topPct + BANNER_HEIGHT_PCT - 1.2)
     : 67.2;
 
   return (
     <section
       id="banners"
       ref={sectionRef}
-      aria-labelledby="seven-banners-heading"
+      aria-label="The Seven Banners"
       className="banners-section relative w-full overflow-x-clip bg-[#07090d] pt-14 md:pt-16"
     >
-      <h2 id="seven-banners-heading" className="sr-only">
-        VII — The Seven Banners: Interactive Technology Domains
-      </h2>
-
       {/* Subtle top blend transition band connecting from Chapter II Ascent */}
       <div
         aria-hidden="true"
@@ -352,22 +300,17 @@ export default function SevenBannersSection() {
         style={{ aspectRatio: "16 / 9" }}
       >
         {/* Background Living Royal Hall Architecture */}
-        <div
-          ref={backdropParallaxRef}
-          className="pointer-events-none absolute inset-0 origin-center will-change-transform"
-        >
-          <LivingHall
-            visible={visible}
-            reducedMotion={reducedMotion}
-            activeIndex={activeIndex}
-            stageMask={stageMask}
-          />
-        </div>
+        <LivingHall
+          visible={visible}
+          reducedMotion={reducedMotion}
+          activeIndex={activeIndex}
+          stageMask={stageMask}
+        />
+        <BannersTitle />
 
         {/* Interactive Seven Velvet Banners */}
         <div
-          ref={bannersParallaxRef}
-          className="absolute inset-0 z-10 will-change-transform"
+          className="absolute inset-0 z-10"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               clearPendingClose();
@@ -415,13 +358,15 @@ export default function SevenBannersSection() {
       <div className="banners-mobile-shell md:hidden">
         {/* Atmospheric Royal Crest Hall Banner Header */}
         <div className="relative aspect-[16/7] w-full overflow-hidden border-y border-[#c9a15d]/25">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/banners/hall-fhd.webp"
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover object-[50%_2%]"
-          />
+          <div className="absolute inset-x-0 top-0 aspect-video">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/banners/hall-fhd.webp"
+              alt=""
+              className="h-full w-full object-cover"
+            />
+            <BannersTitle />
+          </div>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090d] via-transparent to-[#07090d]/35"
@@ -468,12 +413,12 @@ export default function SevenBannersSection() {
                     aria-label={`Banner ${spec.roman}: ${spec.name}`}
                     className={`relative -mt-0.5 w-full transition-all duration-300 ${
                       isSelected
-                        ? "-translate-y-1.5 scale-[1.04] drop-shadow-[0_0_20px_rgba(232,198,129,0.52)]"
+                        ? "drop-shadow-[0_0_20px_rgba(232,198,129,0.52)]"
                         : isDim
                           ? "opacity-60 brightness-75"
                           : "opacity-100"
                     }`}
-                    style={{ aspectRatio: `${spec.texSize.w} / ${spec.texSize.h}` }}
+                    style={{ aspectRatio: BANNER_ASPECT_RATIO }}
                   >
                     <span className="sr-only">
                       {spec.roman} — {spec.name}: {spec.description}
@@ -559,7 +504,7 @@ export default function SevenBannersSection() {
         </div>
       </div>
 
-      {/* Subtle bottom vignette blending cleanly into Chapter IV Great Hall */}
+      {/* Subtle bottom vignette blending into the next section */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-16 bg-gradient-to-t from-[#07090d] via-[#07090d]/45 to-transparent"

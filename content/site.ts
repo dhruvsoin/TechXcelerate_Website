@@ -42,7 +42,7 @@ export const chapters = [
   { id: "valley", numeral: "I", title: "The Valley", menu: "Home" },
   { id: "ascent", numeral: "II", title: "The Ascent", menu: "About" },
   { id: "banners", numeral: "III", title: "The Seven Banners", menu: "Domains" },
-  { id: "great-hall", numeral: "IV", title: "The Great Hall", menu: "Events" },
+  { id: "realm-map", numeral: "IV", title: "The Realm of TechXcelerate", menu: "Events" },
   { id: "courtyard", numeral: "V", title: "The Courtyard", menu: "College" },
   { id: "schedule", numeral: "VI", title: "The Schedule", menu: "Schedule" },
   { id: "throne-room", numeral: "VII", title: "The Throne Room", menu: "Register" },

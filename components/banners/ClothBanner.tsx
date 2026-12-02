@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { SevenBannerSpec } from "@/content/seven-banners";
+import { BANNER_ASPECT_RATIO, BANNER_HEIGHT_PCT, BANNER_WIDTH_PCT, type SevenBannerSpec } from "@/content/seven-banners";
 import { BannerEmblemSvg, buildEmblemSvgMarkup } from "./BannerEmblems";
 
 const CLOTH_VERT = `
@@ -14,7 +14,6 @@ const CLOTH_VERT = `
   uniform float uFreq;
   uniform float uSpeed;
   uniform float uPhase;
-  uniform float uHover;
   uniform float uGravity;
 
   varying vec2 vUv;
@@ -27,16 +26,15 @@ const CLOTH_VERT = `
     float w = pow(clamp((aUv.y - 0.032) / 0.968, 0.0, 1.0), 1.38);
     vWeight = w;
 
-    float damp = 1.0 - uHover * 0.28;
     float t = uTime * uSpeed + uPhase;
 
     float wave1 = sin(aUv.x * (uFreq * 1.9) + aUv.y * (uFreq * 2.8) - t * 2.3);
     float wave2 = cos(aUv.y * 5.2 - t * 3.1 + aUv.x * 2.1);
     float sway = sin(t * 0.85) * 0.0085 / uGravity;
 
-    float dx = (wave1 * uAmpX * 0.55 + sway) * w * damp;
-    float dy = (wave2 * uAmpZ * 0.42) * w * damp;
-    float zCurve = (wave1 * 0.65 + wave2 * 0.35) * uAmpZ * 18.0 * w * damp;
+    float dx = (wave1 * uAmpX * 0.55 + sway) * w;
+    float dy = (wave2 * uAmpZ * 0.42) * w;
+    float zCurve = (wave1 * 0.65 + wave2 * 0.35) * uAmpZ * 18.0 * w;
 
     vShade = zCurve;
 
@@ -163,7 +161,6 @@ export default function ClothBanner({
 
   const hoveredRef = useRef(hovered);
   const dimmedRef = useRef(dimmed);
-  const visibleRef = useRef(visible);
 
   useEffect(() => {
     hoveredRef.current = hovered;
@@ -174,11 +171,7 @@ export default function ClothBanner({
   }, [dimmed]);
 
   useEffect(() => {
-    visibleRef.current = visible;
-  }, [visible]);
-
-  useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || !visible) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -252,10 +245,9 @@ export default function ClothBanner({
         ctx.clearRect(0, 0, tw, th);
         ctx.drawImage(fabricImg, 0, 0, tw, th);
 
-        const scaleX = tw / spec.texSize.w;
-        const scaleY = th / spec.texSize.h;
-        const emSizeW = spec.pos.emPx * scaleX;
-        const emSizeH = spec.pos.emPx * scaleY;
+        const emblemWidth = spec.pos.emPx / spec.texSize.w;
+        const emSizeW = emblemWidth * tw;
+        const emSizeH = emblemWidth * BANNER_ASPECT_RATIO * th;
         const cx = spec.pos.emCxU * tw;
         const cy = spec.pos.emCyV * th;
         ctx.drawImage(emblemImg, cx - emSizeW * 0.5, cy - emSizeH * 0.5, emSizeW, emSizeH);
@@ -322,7 +314,7 @@ export default function ClothBanner({
       if (disposed) return;
       rafId = requestAnimationFrame(frame);
 
-      if (document.hidden || !visibleRef.current || !textureReady) {
+      if (document.hidden || !textureReady) {
         lastTs = now;
         return;
       }
@@ -370,6 +362,7 @@ export default function ClothBanner({
 
     return () => {
       disposed = true;
+      setWebglReady(false);
       cancelAnimationFrame(rafId);
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       gl.deleteTexture(tex);
@@ -380,7 +373,7 @@ export default function ClothBanner({
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [spec, reducedMotion]);
+  }, [spec, reducedMotion, visible]);
 
   const emblemWidthPct = (spec.pos.emPx / spec.texSize.w) * 100;
 
@@ -391,10 +384,10 @@ export default function ClothBanner({
       data-banner-roman={spec.roman}
       className="banner-slot"
       style={{
-        left: `${spec.pos.leftPct}%`,
+        left: `${spec.pos.centerPct - BANNER_WIDTH_PCT / 2}%`,
         top: `${spec.pos.topPct}%`,
-        width: `${spec.pos.widthPct}%`,
-        height: `${spec.pos.heightPct}%`,
+        width: `${BANNER_WIDTH_PCT}%`,
+        height: `${BANNER_HEIGHT_PCT}%`,
         zIndex: hovered ? 32 : spec.isCentral ? 22 : 18 + (3 - spec.revealTier),
       }}
     >
@@ -424,7 +417,7 @@ export default function ClothBanner({
         />
 
         {/* Crisp DOM fallback until WebGL cloth mesh finishes compositing, or when reduced-motion */}
-        {(!webglReady || reducedMotion) && (
+        {(!webglReady || reducedMotion || !visible) && (
           <div className="pointer-events-none absolute inset-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -454,7 +447,7 @@ export default function ClothBanner({
             ref={canvasRef}
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${
-              webglReady ? "opacity-100" : "opacity-0"
+              webglReady && visible ? "opacity-100" : "opacity-0"
             }`}
           />
         )}
