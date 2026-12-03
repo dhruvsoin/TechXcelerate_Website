@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { MAX_UPLOAD_BYTES, shrinkImage } from '@/lib/uploads/shrink-image';
 import { COUNTRIES } from '@/config/countries';
-import { useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { v4 as uuidv4 } from 'uuid';
 import {
@@ -17,6 +17,11 @@ import {
   type EventMode,
   type ParticipantCategory,
 } from '@/config/events';
+import {
+  clearRegistrationDraft,
+  loadRegistrationDraft,
+  saveRegistrationDraft,
+} from '@/lib/forms/registration-draft';
 import {
   RegistrationEntrySchema,
   type RegistrationEntryInput,
@@ -179,10 +184,14 @@ function resizeMembersForEvent(
   return current;
 }
 
-export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEventId?: string }) {
+export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }) {
   const formId = useId();
-  const initialEvent = getEventById(defaultEventId) ?? EVENTS_CONFIG[0];
+  // Set only when the student arrived from an event's Register button (/register?event=ctf).
+  const requestedEvent = defaultEventId ? getEventById(defaultEventId) : undefined;
+  const initialEvent = requestedEvent ?? getEventById('hackathon') ?? EVENTS_CONFIG[0];
 
+  // False until a saved draft (if any) has been loaded from this browser.
+  const [ready, setReady] = useState(false);
   const [step, setStep] = useState<WizardStep>('details');
   const [selectedMode, setSelectedMode] = useState<EventMode>(initialEvent.mode);
   const [queuedEvents, setQueuedEvents] = useState<QueuedEventEntry[]>([]);
@@ -253,6 +262,121 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     (ev) => isEventEligible(ev, category) && ev.mode === selectedMode
   );
   const queuedEventIds = new Set(queuedEvents.map((q) => q.eventId));
+  const leadNameValue = useWatch({ control, name: 'leadName' }) ?? '';
+  const allValues = useWatch({ control });
+
+  // ---- Saved progress (this browser only) ---------------------------------------------------
+  // Restored once, after the page has loaded, so a refresh returns to the same step.
+  // localStorage does not exist while the server renders the page, so this cannot happen earlier.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    const draft = loadRegistrationDraft<RegistrationEntryInput, QueuedEventEntry>();
+    const savedStep = draft ? WIZARD_STEPS.find((s) => s === draft.step) : undefined;
+    const savedEvent = draft ? getEventById(String(draft.values.eventId)) : undefined;
+
+    if (draft && savedStep && savedEvent) {
+      const values: RegistrationEntryInput = { ...getValues(), ...draft.values };
+      const queued = draft.queuedEvents.filter(
+        (q) => typeof q?.idempotencyKey === 'string' && getEventById(String(q.eventId))
+      );
+      let mode: EventMode = draft.selectedMode === 'offline' ? 'offline' : 'online';
+      const nextStep: WizardStep = savedStep === 'review' && queued.length === 0 ? 'event' : savedStep;
+
+      // They came from a different event's Register button: open that event, keep everything else.
+      if (
+        requestedEvent &&
+        requestedEvent.id !== values.eventId &&
+        nextStep === 'event' &&
+        isEventEligible(requestedEvent, values.participantCategory) &&
+        !queued.some((q) => q.eventId === requestedEvent.id)
+      ) {
+        values.eventId = requestedEvent.id;
+        values.teamName = '';
+        values.leadRiotId = '';
+        values.transactionId = '';
+        values.paymentScreenshotPath = '';
+        values.ruleAcknowledged = false;
+        values.paymentSplit = values.participantCategory === 'international' ? 'free' : 'combined';
+        values.members = resizeMembersForEvent(requestedEvent, []);
+        mode = requestedEvent.mode;
+      }
+
+      // keepDefaultValues: "Clear saved details" must go back to a blank form, not to this draft.
+      reset(values, { keepDefaultValues: true });
+      setQueuedEvents(queued);
+      setSelectedMode(mode);
+      setStep(nextStep);
+    }
+    // Loading from localStorage is only possible in the browser, after hydration.
+    setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // The latest state, for the save below (which also runs when the page is being closed).
+  const latestRef = useRef({ ready, step, selectedMode, queuedEvents, results });
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const persistDraftNow = useCallback(() => {
+    const s = latestRef.current;
+    if (!s.ready) return;
+    if (s.results) {
+      clearRegistrationDraft(); // submitted: nothing left to resume
+      return;
+    }
+    const values = getValues();
+    const isBlank =
+      s.step === 'details' &&
+      s.queuedEvents.length === 0 &&
+      !values.leadName.trim() &&
+      !values.leadEmail.trim() &&
+      !values.collegeName.trim() &&
+      !values.leadRegisterNumber.trim();
+    if (isBlank) {
+      clearRegistrationDraft();
+      return;
+    }
+    saveRegistrationDraft({
+      step: s.step,
+      selectedMode: s.selectedMode,
+      queuedEvents: s.queuedEvents,
+      values,
+    });
+  }, [getValues]);
+
+  const schedulePersist = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(persistDraftNow, 400);
+  }, [persistDraftNow]);
+
+  // Step, mode, queued events and the submitted state change: save soon after.
+  useEffect(() => {
+    latestRef.current = { ready, step, selectedMode, queuedEvents, results };
+    schedulePersist();
+  }, [ready, step, selectedMode, queuedEvents, results, schedulePersist]);
+
+  // Typing in any field: save soon after.
+  useEffect(() => {
+    if (ready) schedulePersist();
+  }, [ready, allValues, schedulePersist]);
+
+  // Closing or refreshing the page: save right away.
+  useEffect(() => {
+    if (!ready) return;
+    const saveNow = () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      persistDraftNow();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') saveNow();
+    };
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', saveNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [ready, persistDraftNow]);
 
   function handleSelectEvent(nextEventId: string) {
     const nextEvent = getEventById(nextEventId);
@@ -579,6 +703,12 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     }
   }
 
+  function handleClearSaved() {
+    if (window.confirm('Clear everything you have entered so far and start again?')) {
+      handleStartOver();
+    }
+  }
+
   function handleStartOver() {
     setCategoryError(null);
     setQueuedEvents([]);
@@ -589,6 +719,10 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     setTurnstileKey((k) => k + 1);
     setStep('details');
     reset();
+  }
+
+  if (!ready) {
+    return <div className="text-sm text-cream/70">Loading registration form...</div>;
   }
 
   if (results) {
@@ -675,6 +809,19 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
           </button>
         ))}
       </nav>
+
+      {(step !== 'details' || queuedEvents.length > 0 || leadNameValue.trim()) && (
+        <p className="text-[11px] text-cream/60">
+          Your progress is saved on this device, so a refresh will not lose it.{' '}
+          <button
+            type="button"
+            onClick={handleClearSaved}
+            className="underline hover:text-cream"
+          >
+            Clear saved details
+          </button>
+        </p>
+      )}
 
       {/* Honeypot */}
       <input
