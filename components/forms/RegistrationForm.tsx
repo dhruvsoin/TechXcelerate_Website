@@ -240,6 +240,8 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
   const leadScreenshotPath = useWatch({ control, name: 'paymentScreenshotPath' }) ?? '';
   const studentIdProofPath = useWatch({ control, name: 'studentIdProofPath' }) ?? '';
   const watchedMembers = useWatch({ control, name: 'members' }) ?? [];
+  const countryValue = useWatch({ control, name: 'country' }) ?? '';
+  const studiesInIndia = isIndiaCountry(countryValue);
 
   const selectedEvent = getEventById(eventId) ?? EVENTS_CONFIG[0];
   const minAdditional = Math.max(0, selectedEvent.minTeamSize - 1);
@@ -285,6 +287,12 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       );
       return;
     }
+    if (nextCategory === 'national' && !isIndiaCountry(getValues('country'))) {
+      setCategoryError(
+        'Indian – National registration is for students studying in India. Your country of study is outside India, so register as an International student; to change your country, go back to Participant Details.'
+      );
+      return;
+    }
     setValue('participantCategory', nextCategory);
     setQueuedEvents([]); // Category determines fee & eligibility across all events
     setServerError(null);
@@ -320,6 +328,11 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
         setCategoryError('Upload your student ID card to continue as an International student.');
         return false;
       }
+    } else if (!isIndiaCountry(getValues('country'))) {
+      setCategoryError(
+        'Indian – National registration is for students studying in India. Register as an International student, or go back to Participant Details to change your country.'
+      );
+      return false;
     }
     return true;
   }
@@ -342,16 +355,14 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
   /** Checks the details step; returns false (and shows the errors) if something is missing. */
   async function detailsStepIsComplete(): Promise<boolean> {
     setServerError(null);
-    // Match the category to the country of study before validating: the form rejects
-    // International + India, so a student who picked International and then changed their
-    // country to India would otherwise be stuck. The student can still change it afterwards.
+    // The country of study decides the category (India = Indian – National, anywhere else =
+    // International). Match it before validating, so a student who changes their country after
+    // choosing a category is not left with a combination the form rejects. A changed category
+    // clears events already added, because fees and eligible events differ.
     const country = getValues('country');
-    const studiesInIndia = isIndiaCountry(country);
-    const current = getValues('participantCategory');
-    if (studiesInIndia && current === 'international') handleCategoryChange('national');
-    // Only a suggestion, so never at the cost of events the student already added.
-    if (country && !studiesInIndia && current === 'national' && queuedEvents.length === 0) {
-      handleCategoryChange('international');
+    if (country) {
+      const wanted: ParticipantCategory = isIndiaCountry(country) ? 'national' : 'international';
+      if (getValues('participantCategory') !== wanted) handleCategoryChange(wanted);
     }
 
     return trigger([
@@ -844,14 +855,18 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             A valid college / university student ID card is mandatory for all participants.
           </p>
 
+          {/* The country of study decides the category, so the other card is shown but locked. */}
           <div className="grid gap-4 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => handleCategoryChange('international')}
+              disabled={studiesInIndia}
               className={`rounded-lg border p-4 text-left ${
                 category === 'international'
                   ? 'border-gold bg-gold/15'
-                  : 'border-gold/25 bg-navy-950 hover:border-gold/50'
+                  : studiesInIndia
+                    ? 'cursor-not-allowed border-gold/10 bg-navy-950 opacity-50'
+                    : 'border-gold/25 bg-navy-950 hover:border-gold/50'
               }`}
             >
               <p className="font-semibold text-gold-bright">International Student</p>
@@ -859,15 +874,21 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                 For students studying outside India. Eligible for the 5 Online events only.{' '}
                 <strong>Free registration (₹0)</strong> — no payment required.
               </p>
+              {studiesInIndia && (
+                <p className="mt-2 text-xs text-cream/60">Not available: your country of study is India.</p>
+              )}
             </button>
 
             <button
               type="button"
               onClick={() => handleCategoryChange('national')}
+              disabled={!studiesInIndia}
               className={`rounded-lg border p-4 text-left ${
                 category === 'national'
                   ? 'border-gold bg-gold/15'
-                  : 'border-gold/25 bg-navy-950 hover:border-gold/50'
+                  : !studiesInIndia
+                    ? 'cursor-not-allowed border-gold/10 bg-navy-950 opacity-50'
+                    : 'border-gold/25 bg-navy-950 hover:border-gold/50'
               }`}
             >
               <p className="font-semibold text-gold-bright">Indian – National Student</p>
@@ -875,8 +896,16 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                 For students studying in India. Eligible for all 10 events (5 Online + 5 Offline). Event
                 registration fee applies per event.
               </p>
+              {!studiesInIndia && (
+                <p className="mt-2 text-xs text-cream/60">
+                  Not available: your country of study is {countryValue || 'outside India'}.
+                </p>
+              )}
             </button>
           </div>
+          <p className="text-xs text-cream/60">
+            Your category follows your country of study. To change it, go back to Participant Details.
+          </p>
 
           {category === 'international' && (
             <div className="space-y-2 rounded border border-gold/30 bg-navy-950 p-4">

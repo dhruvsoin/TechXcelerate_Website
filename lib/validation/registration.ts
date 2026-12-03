@@ -153,6 +153,14 @@ function validateRegistrationRules(data: RegistrationFields, ctx: z.RefinementCt
   });
 
   if (data.participantCategory === 'national') {
+    if (data.country.length >= 2 && !isIndiaCountry(data.country)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['country'],
+        message:
+          'Indian – National registration is for students studying in India. Students studying outside India register as International.',
+      });
+    }
     if (data.paymentSplit === 'free') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
