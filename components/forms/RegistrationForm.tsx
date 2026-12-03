@@ -23,6 +23,7 @@ import {
 } from '@/lib/validation/registration';
 
 type WizardStep = 'details' | 'category' | 'event' | 'review';
+const WIZARD_STEPS: WizardStep[] = ['details', 'category', 'event', 'review'];
 
 interface QueuedEventEntry extends RegistrationEntryInput {
   idempotencyKey: string;
@@ -201,6 +202,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     getValues,
     setValue,
     reset,
+    clearErrors,
     formState: { errors },
   } = useForm<RegistrationEntryInput>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -262,7 +264,8 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     if (nextEvent.teamMode === 'solo') {
       setValue('teamName', '');
     }
-    if (category === 'international') {
+    // Read the form, not `category`: this also runs inside handleCategoryChange, before re-render.
+    if (getValues('participantCategory') === 'international') {
       setValue('paymentSplit', 'free');
     } else if (nextEvent.teamMode === 'solo' || nextEvent.feeBasis === 'per_team') {
       setValue('paymentSplit', 'combined');
@@ -303,21 +306,27 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     }
   }
 
-  function handleContinueFromCategory() {
+  /** Checks the category step; returns false (and shows why) if the student cannot go on yet. */
+  function categoryStepIsComplete(): boolean {
     setCategoryError(null);
-    if (category === 'international') {
+    // Read the form, not `category`: this can run straight after the category was changed.
+    if (getValues('participantCategory') === 'international') {
       if (isIndiaCountry(getValues('country'))) {
         setCategoryError(
           'Your country of study is India, so register as an Indian – National student. To change your country, go back to Participant Details.'
         );
-        return;
+        return false;
       }
       if (!getValues('studentIdProofPath')) {
         setCategoryError('Upload your student ID card to continue as an International student.');
-        return;
+        return false;
       }
     }
-    setStep('event');
+    return true;
+  }
+
+  function handleContinueFromCategory() {
+    if (categoryStepIsComplete()) setStep('event');
   }
 
   function handleModeSwitch(mode: EventMode) {
@@ -331,9 +340,21 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     }
   }
 
-  async function handleNextFromDetails() {
+  /** Checks the details step; returns false (and shows the errors) if something is missing. */
+  async function detailsStepIsComplete(): Promise<boolean> {
     setServerError(null);
-    const ok = await trigger([
+    // Match the category to the country of study before validating: the form rejects
+    // International + India, so a student who picked International and then changed their
+    // country to India would otherwise be stuck. The student can still change it afterwards.
+    const studiesInIndia = isIndiaCountry(getValues('country'));
+    const current = getValues('participantCategory');
+    if (studiesInIndia && current === 'international') handleCategoryChange('national');
+    // Only a suggestion, so never at the cost of events the student already added.
+    if (!studiesInIndia && current === 'national' && queuedEvents.length === 0) {
+      handleCategoryChange('international');
+    }
+
+    return trigger([
       'leadName',
       'leadRegisterNumber',
       'leadCourse',
@@ -343,13 +364,46 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       'leadEmail',
       'leadPhone',
     ]);
-    if (ok) {
-      // Pre-select the category that matches the country of study; the student can still change it.
-      const studiesInIndia = isIndiaCountry(getValues('country'));
-      if (studiesInIndia && category === 'international') handleCategoryChange('national');
-      if (!studiesInIndia && category === 'national') handleCategoryChange('international');
-      setStep('category');
+  }
+
+  async function handleNextFromDetails() {
+    if (await detailsStepIsComplete()) setStep('category');
+  }
+
+  /**
+   * Step tabs: going back is always allowed; going forward checks each step on the way,
+   * stopping at the first one that is not complete.
+   */
+  async function goToStep(target: WizardStep) {
+    const from = WIZARD_STEPS.indexOf(step);
+    const to = WIZARD_STEPS.indexOf(target);
+    if (to === from) return;
+
+    if (to < from) {
+      // The review step leaves the last queued event in the fields; clear them so the
+      // events step starts on a fresh event.
+      if (step === 'review') resetPerEventFields(selectedMode);
+      // Old error messages would greet the student when they come forward again.
+      clearErrors();
+      setServerError(null);
+      setCategoryError(null);
+      setStep(target);
+      return;
     }
+
+    if (from < 1) {
+      if (!(await detailsStepIsComplete())) return;
+      if (target === 'category') return setStep('category');
+    }
+    if (from < 2) {
+      if (!categoryStepIsComplete()) return setStep('category');
+      if (target === 'event') return setStep('event');
+    }
+    // target is 'review'
+    if (queuedEvents.length > 0) return setStep('review');
+    if (step === 'event') return handleGoToReview();
+    setServerError('Add at least one event before going to Review.');
+    setStep('event');
   }
 
   function resetPerEventFields(nextMode: EventMode) {
@@ -453,6 +507,10 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       return;
     }
 
+    // The lead's details and student ID come from steps 1–2 as they are now, not as they were
+    // when each event was queued, so corrections made by going back are not lost.
+    const lead = getValues();
+
     setSubmittingBatch(true);
     try {
       const res = await fetch('/api/register', {
@@ -463,20 +521,20 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             participantCategory: item.participantCategory,
             eventId: item.eventId,
             teamName: item.teamName,
-            collegeName: item.collegeName,
-            country: item.country,
-            leadName: item.leadName,
-            leadRegisterNumber: item.leadRegisterNumber,
-            leadCourse: item.leadCourse,
-            leadSemesterSection: item.leadSemesterSection,
-            leadEmail: item.leadEmail,
-            leadPhone: item.leadPhone,
+            collegeName: lead.collegeName,
+            country: lead.country,
+            leadName: lead.leadName,
+            leadRegisterNumber: lead.leadRegisterNumber,
+            leadCourse: lead.leadCourse,
+            leadSemesterSection: lead.leadSemesterSection,
+            leadEmail: lead.leadEmail,
+            leadPhone: lead.leadPhone,
             leadRiotId: item.leadRiotId,
             members: item.members,
             paymentSplit: item.paymentSplit,
             transactionId: item.transactionId,
             paymentScreenshotPath: item.paymentScreenshotPath,
-            studentIdProofPath: item.participantCategory === 'international' ? item.studentIdProofPath : '',
+            studentIdProofPath: item.participantCategory === 'international' ? lead.studentIdProofPath : '',
             ruleAcknowledged: item.ruleAcknowledged,
             idempotencyKey: item.idempotencyKey,
           })),
@@ -591,16 +649,19 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             ['review', `4. Review (${queuedEvents.length})`],
           ] as const
         ).map(([key, label]) => (
-          <span
+          <button
             key={key}
+            type="button"
+            onClick={() => void goToStep(key)}
+            aria-current={step === key ? 'step' : undefined}
             className={`rounded px-2.5 py-1 ${
               step === key
                 ? 'bg-gold font-semibold text-navy-950'
-                : 'border border-gold/25 text-cream/70'
+                : 'border border-gold/25 text-cream/70 hover:border-gold/60 hover:text-cream'
             }`}
           >
             {label}
-          </span>
+          </button>
         ))}
       </nav>
 
