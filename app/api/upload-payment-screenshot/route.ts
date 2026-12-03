@@ -2,9 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getEventById } from '@/config/events';
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
+import { MAX_UPLOAD_BYTES } from '@/lib/uploads/shrink-image';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+// The form shrinks photos to a few hundred KB before upload (lib/uploads/shrink-image.ts);
+// 2 MB leaves room for PDFs and browsers that could not shrink the photo.
+const MAX_FILE_BYTES = MAX_UPLOAD_BYTES;
 const IMAGE_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -93,7 +96,7 @@ export async function POST(request: Request) {
 
   if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
     return NextResponse.json(
-      { error: `The ${kind.noun} must be 5 MB or smaller.` },
+      { error: `The ${kind.noun} must be 2 MB or smaller.` },
       { status: 400 }
     );
   }

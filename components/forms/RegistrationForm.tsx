@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Turnstile } from '@marsidev/react-turnstile';
+import { MAX_UPLOAD_BYTES, shrinkImage } from '@/lib/uploads/shrink-image';
 import { useId, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { v4 as uuidv4 } from 'uuid';
@@ -78,10 +79,21 @@ function ScreenshotUploadField({
     setUploading(true);
 
     try {
+      const upload = await shrinkImage(file);
+      if (upload.size > MAX_UPLOAD_BYTES) {
+        setUploadError(
+          upload.type === 'application/pdf'
+            ? 'This PDF is larger than 2 MB. Upload a photo of your ID card instead.'
+            : 'This file is larger than 2 MB. Try a screenshot or a smaller photo.'
+        );
+        onUploaded('');
+        return;
+      }
+
       const formData = new FormData();
       formData.append('kind', kind);
       if (eventId) formData.append('eventId', eventId);
-      formData.append('file', file);
+      formData.append('file', upload);
 
       const res = await fetch('/api/upload-payment-screenshot', {
         method: 'POST',
@@ -108,8 +120,11 @@ function ScreenshotUploadField({
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-cream">
-        {label} ({UPLOAD_KINDS[kind].formats}, max 5 MB)
+        {label} ({UPLOAD_KINDS[kind].formats}, max 2 MB)
       </label>
+      <p className="mt-0.5 text-[11px] text-cream/60">
+        Phone photos are made smaller automatically before upload.
+      </p>
       <input
         id={id}
         type="file"
