@@ -296,12 +296,11 @@ export default function ContactView({ asChapter = false }: ContactViewProps) {
         {/* Stage 1 Nocturnal Darkness Veil */}
         <div data-ch="veil" className="chamber-veil" aria-hidden="true" />
 
-        {/* Real HTML Royal Title centered cleanly between existing Golden Laurels */}
         <div data-ch="title" className="chamber-title-anchor">
           <h1 id="chamber-main-title" className="chamber-title">
-            THE RAVEN TOWER
+            <span>THE RAVEN</span>
+            <span>TOWER</span>
           </h1>
-          <span className="chamber-title-sweep" aria-hidden="true" />
         </div>
 
         {/* Desktop (>= 1024px): Steady Left Get in Touch Panel & Right Coordinator Parchment Scroll */}

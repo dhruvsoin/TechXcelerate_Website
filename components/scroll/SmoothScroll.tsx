@@ -42,6 +42,13 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === "reload") {
+      window.history.scrollRestoration = "manual";
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+
     const m = detectMotionMode();
     document.documentElement.dataset.motion = m;
 

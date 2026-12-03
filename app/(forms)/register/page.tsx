@@ -5,7 +5,6 @@ import { eventIdFromWebsite } from '@/config/events';
 
 type Search = Promise<{ [key: string]: string | string[] | undefined }>;
 
-/** Chooses the event named in the address, for example /register?event=ctf */
 async function FormForEvent({ searchParams }: { searchParams: Search }) {
   const { event } = await searchParams;
   const id = typeof event === 'string' ? eventIdFromWebsite(event) : undefined;
@@ -21,7 +20,10 @@ export default function RegisterPage({ searchParams }: { searchParams: Search })
       >
         <span aria-hidden="true">←</span> Home
       </Link>
-      <h1 className="font-display text-3xl text-gold-bright">Event Registration</h1>
+      <h1 className="registration-title" aria-label="Event Registration">
+        <span>Event</span>
+        <span>Registration</span>
+      </h1>
       <p className="mt-2 text-sm text-cream/80">
         TechXcelerate · Kristu Jayanti University · 4–5 February 2027
       </p>
@@ -30,6 +32,15 @@ export default function RegisterPage({ searchParams }: { searchParams: Search })
           <FormForEvent searchParams={searchParams} />
         </Suspense>
       </div>
+      <footer className="mt-12 border-t border-gold/30 pt-6 text-center">
+        <p className="font-serif text-base text-cream/80">Travelling from out of town?</p>
+        <Link
+          href="/accommodation"
+          className="mt-2 inline-flex min-h-11 items-center justify-center border border-gold/70 px-6 py-2 font-[family-name:var(--font-display)] text-xs font-semibold uppercase tracking-[0.18em] text-gold-bright transition-colors hover:bg-gold/10"
+        >
+          Request Accommodation
+        </Link>
+      </footer>
     </main>
   );
 }

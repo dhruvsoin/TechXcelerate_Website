@@ -4,8 +4,14 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { EVENTS, isTBA } from "@/content/events";
 import { LANDMARKS } from "@/content/realm-map";
+import { eventRegistrationHref } from "@/content/site";
 import { realmActions, useRealm } from "./realm-store";
 import { playSfx } from "@/components/sound/realm-audio";
+
+function register() {
+  playSfx("seal");
+  realmActions.closeDetails();
+}
 
 const Value = ({ v }: { v: string }) => (isTBA(v) ? <span className="realm-tba">{v}</span> : <>{v}</>);
 
@@ -14,11 +20,6 @@ export default function EventDetailsPanel() {
   const active = useRealm((s) => s.active);
   const arrived = useRealm((s) => s.arrived);
   const open = useRealm((s) => s.detailsOpen);
-  // Each Register Now link opens the registration form with this event already chosen.
-  const onRegister = () => {
-    playSfx("seal");
-    realmActions.closeDetails();
-  };
   const dialogRef = useRef<HTMLDivElement>(null);
   const ev = active >= 0 ? EVENTS[active] : null;
 
@@ -52,9 +53,9 @@ export default function EventDetailsPanel() {
           <div><dt>Team</dt><dd><Value v={ev.teamSize} /></dd></div>
         </dl>
         <div className="realm-card-actions">
-          <a href={ev.registerHref} onClick={onRegister} className="realm-btn-gold">
+          <Link href={eventRegistrationHref(ev.id)} onClick={register} className="realm-btn-gold">
             Register Now
-          </a>
+          </Link>
           <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
             Event Page
           </Link>
@@ -98,9 +99,9 @@ export default function EventDetailsPanel() {
               <p className="realm-details-desc"><span className="realm-tba">To be announced</span></p>
             )}
             <div className="realm-card-actions">
-              <a href={ev.registerHref} onClick={onRegister} className="realm-btn-gold">
+              <Link href={eventRegistrationHref(ev.id)} onClick={register} className="realm-btn-gold">
                 Register Now
-              </a>
+              </Link>
               <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
                 Open Full Event Page &rarr;
               </Link>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
+import { eventRegistrationHref } from "@/content/site";
 import { DecreeDivider, MobileBorderCorners } from "./DecreePrimitives";
 import { LivingParchment } from "./LivingParchment";
 import { EventHero } from "./EventHero";
@@ -25,7 +26,7 @@ export function EventDetailView({ event }: { event: EventConfig }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const handleRegister = () => {
-    router.push(`/register?event=${event.slug}`);
+    router.push(eventRegistrationHref(event.slug));
   };
 
   useEffect(() => {

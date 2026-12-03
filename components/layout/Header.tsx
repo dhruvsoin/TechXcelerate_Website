@@ -117,13 +117,13 @@ export default function Header() {
         inert={!open}
       >
         <ul className="flex flex-col items-center gap-6">
-          {[...navLinks, { id: "throne-room", menu: site.hero.register.label, numeral: "✦" }].map((c) => {
+          {navLinks.map((c) => {
             const hrefId = c.id;
             return (
               <li key={c.id}>
                 <a
-                  href={c.id === "throne-room" ? site.hero.register.href : `#${hrefId}`}
-                  onClick={c.id === "throne-room" ? () => setOpen(false) : go(c.id)}
+                  href={`#${hrefId}`}
+                  onClick={go(c.id)}
                   className="mobile-link"
                 >
                   <span className="mobile-link-num">{c.numeral}</span>
@@ -132,6 +132,12 @@ export default function Header() {
               </li>
             );
           })}
+          <li>
+            <a href={site.hero.register.href} onClick={() => setOpen(false)} className="mobile-link">
+              <span className="mobile-link-num" aria-hidden="true">✦</span>
+              {site.hero.register.label}
+            </a>
+          </li>
         </ul>
       </div>
     </header>

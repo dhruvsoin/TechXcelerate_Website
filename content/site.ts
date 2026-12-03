@@ -60,11 +60,14 @@ export const chapters = [
   { id: "realm-map", numeral: "IV", title: "The Realm of TechXcelerate", menu: "Events" },
   { id: "courtyard", numeral: "V", title: "The Courtyard", menu: "University" },
   { id: "schedule", numeral: "VI", title: "The Schedule", menu: "Schedule" },
-  { id: "throne-room", numeral: "VII", title: "The Throne Room", menu: "Register" },
   { id: "raven-tower", numeral: "VIII", title: "The Raven Tower", menu: "Contact" },
 ] as const;
 
 export type ChapterId = (typeof chapters)[number]["id"];
 
 /** Links shown in the top navigation (Register is styled separately). */
-export const navLinks = chapters.filter((c) => !["valley", "throne-room"].includes(c.id));
+export const navLinks = chapters.filter((c) => c.id !== "valley");
+
+export function eventRegistrationHref(event: string) {
+  return `${site.hero.register.href}?event=${encodeURIComponent(event)}`;
+}

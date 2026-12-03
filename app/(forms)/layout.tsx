@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cinzel, Geist } from 'next/font/google';
+import { Cinzel, Cinzel_Decorative, Geist } from 'next/font/google';
 import SmoothScroll from '@/components/scroll/SmoothScroll';
 import '../(site)/globals.css';
 
@@ -7,6 +7,12 @@ const display = Cinzel({
   variable: '--font-cinzel',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
+});
+
+const decorative = Cinzel_Decorative({
+  variable: '--font-cinzel-deco',
+  subsets: ['latin'],
+  weight: '700',
 });
 
 const sans = Geist({
@@ -21,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function FormsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} antialiased`}>
+    <html lang="en" className={`${display.variable} ${decorative.variable} ${sans.variable} antialiased`}>
       <body className="min-h-screen bg-navy-950 text-ivory">
         <SmoothScroll>{children}</SmoothScroll>
       </body>

@@ -4,7 +4,7 @@ import AboutScene from "@/components/about/AboutScene";
 
 export const metadata: Metadata = {
   title: `About ${site.name} 2027 | ${site.label}`,
-  description: `Learn about ${site.name} 2027, the Inter-Institution IT Fest of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru.`,
+  description: `Learn about ${site.name} 2027, the ${site.label} of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru.`,
   openGraph: {
     title: `About ${site.name} 2027 | ${site.label}`,
     description: `${site.name}: Ten competitions celebrating ideas, ingenuity, and the next generation of technological pioneers.`,

@@ -14,7 +14,6 @@ gsap.registerPlugin(ScrollTrigger);
 function BannersTitle() {
   return (
     <h2 className="banners-hall-title">
-      <span className="banners-hall-numeral">VII</span>
       <span className="banners-hall-article">The</span>
       <span className="banners-hall-name">Seven Banners</span>
     </h2>
