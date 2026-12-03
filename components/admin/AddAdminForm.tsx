@@ -21,7 +21,7 @@ export function AddAdminForm() {
         />
       </label>
       <button type="submit" disabled={pending} className={`${styles.primaryButton} w-full md:w-auto`}>
-        Add admin
+        {pending ? "Adding…" : "Add admin"}
       </button>
       {/* Always on the page, even when empty, so screen readers notice new messages. */}
       <p role="status" className={`w-full ${state.ok ? "" : "text-red-800"}`}>

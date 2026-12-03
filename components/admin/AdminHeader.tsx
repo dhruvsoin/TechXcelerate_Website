@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "./auth/session";
 import { NavTab, TabLink } from "./NavTab";
-import { styles } from "./styles";
+import { SignOutForm } from "./SignOutForm";
 
 const links = [
   { href: "/admin", label: "Overview" },
@@ -73,11 +73,7 @@ async function Account() {
       <span title={signedInAs} className="min-w-0 truncate text-(--muted)">
         {signedInAs}
       </span>
-      <form method="post" action="/admin/auth/signout">
-        <button type="submit" className={styles.button}>
-          Sign out
-        </button>
-      </form>
+      <SignOutForm />
     </div>
   );
 }

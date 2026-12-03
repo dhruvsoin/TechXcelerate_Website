@@ -5,12 +5,13 @@ type StatusWord = {
   label: string; // shown on screen
   tone: "green" | "amber" | "grey";
   button: string; // the button that changes a record to this status
+  colour?: "green" | "red"; // that button's colour: green to approve, red to reject
 };
 
 export const accommodationStatuses = {
   pending: { label: "Pending", tone: "amber", button: "Move to pending" },
-  approved: { label: "Approved", tone: "green", button: "Approve" },
-  rejected: { label: "Rejected", tone: "grey", button: "Reject" },
+  approved: { label: "Approved", tone: "green", button: "Approve", colour: "green" },
+  rejected: { label: "Rejected", tone: "grey", button: "Reject", colour: "red" },
 } satisfies Record<string, StatusWord>;
 
 export const queryStatuses = {
@@ -22,8 +23,8 @@ export const queryStatuses = {
 /** Student ID check for International (free) registrations. National ones are "not_required". */
 export const verificationStatuses = {
   pending: { label: "ID to check", tone: "amber", button: "Move to pending" },
-  approved: { label: "ID approved", tone: "green", button: "Approve ID" },
-  rejected: { label: "ID rejected", tone: "grey", button: "Reject ID" },
+  approved: { label: "ID approved", tone: "green", button: "Approve ID", colour: "green" },
+  rejected: { label: "ID rejected", tone: "grey", button: "Reject ID", colour: "red" },
 } satisfies Record<string, StatusWord>;
 
 /**
@@ -33,8 +34,8 @@ export const verificationStatuses = {
  */
 export const paymentStatuses = {
   not_required: { label: "Payment to check", tone: "amber", button: "Check again later" },
-  approved: { label: "Payment approved", tone: "green", button: "Approve payment" },
-  rejected: { label: "Payment rejected", tone: "grey", button: "Reject payment" },
+  approved: { label: "Payment approved", tone: "green", button: "Approve payment", colour: "green" },
+  rejected: { label: "Payment rejected", tone: "grey", button: "Reject payment", colour: "red" },
 } satisfies Record<string, StatusWord>;
 
 export type StatusWords = Record<string, StatusWord>;

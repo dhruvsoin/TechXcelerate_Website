@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { announce } from "./Announcer";
 import { styles } from "./styles";
 
@@ -25,6 +26,7 @@ export function ConfirmButton({
 }: Props) {
   const confirmed = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const { pending } = useFormStatus();
 
   // The cleanup runs as this button disappears from the page. Without it, keyboard
   // focus would be dropped when a deleted row vanishes.
@@ -46,14 +48,20 @@ export function ConfirmButton({
     <button
       ref={buttonRef}
       type="submit"
-      className={small ? styles.smallButton : styles.button}
-      aria-label={label}
+      className={`${small ? styles.smallButton : styles.button} ${styles.waiting}`}
+      aria-label={pending && label ? `Working…: ${label}` : label}
+      aria-disabled={pending || undefined}
       onClick={(event) => {
+        // Already being done: ignore the extra press.
+        if (pending) {
+          event.preventDefault();
+          return;
+        }
         confirmed.current = window.confirm(question);
         if (!confirmed.current) event.preventDefault();
       }}
     >
-      {children}
+      {pending ? "Working…" : children}
     </button>
   );
 }

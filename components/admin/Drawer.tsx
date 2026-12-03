@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
+import { startTransition, useLayoutEffect, useOptimistic, useRef } from "react";
 import { styles } from "./styles";
 
 type Props = {
@@ -16,7 +16,14 @@ type Props = {
 export function Drawer({ title, closeHref, returnFocusId, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const close = () => router.replace(closeHref, { scroll: false });
+  // "closing" is true from the press until the list's address has loaded. The panel is hidden
+  // straight away instead of waiting for that.
+  const [closing, setClosing] = useOptimistic(false);
+  const close = () =>
+    startTransition(() => {
+      setClosing(true);
+      router.replace(closeHref, { scroll: false });
+    });
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -30,6 +37,13 @@ export function Drawer({ title, closeHref, returnFocusId, children }: Props) {
     };
   }, [returnFocusId]);
 
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (closing) dialog?.close();
+    // The panel is still wanted after all (the same row was opened again).
+    else if (dialog && !dialog.open) dialog.showModal();
+  }, [closing]);
+
   return (
     <dialog
       ref={ref}
@@ -40,7 +54,7 @@ export function Drawer({ title, closeHref, returnFocusId, children }: Props) {
       }}
       onClose={() => {
         // Some browsers close on a second Escape without asking first.
-        if (!ref.current?.open) close();
+        if (!closing && !ref.current?.open) close();
       }}
       onClick={(event) => {
         // Only a click on the dimmed area outside the panel reaches the dialog itself.
@@ -57,7 +71,9 @@ export function Drawer({ title, closeHref, returnFocusId, children }: Props) {
             Close
           </button>
         </div>
-        <div className={`flex-1 overflow-y-auto ${styles.pad}`}>{children}</div>
+        {/* "relative" keeps hidden table captions inside this box. Without it the whole panel
+            could scroll too, pushing the Close button off the screen. */}
+        <div className={`relative flex-1 overflow-y-auto ${styles.pad}`}>{children}</div>
       </div>
     </dialog>
   );

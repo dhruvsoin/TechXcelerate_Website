@@ -5,7 +5,7 @@ import { styles } from "./styles";
 
 type Props = {
   reference: string; // short name for the record, used by screen readers
-  choices: { value: string; label: string }[];
+  choices: { value: string; label: string; colour?: "green" | "red" }[];
 };
 
 // The buttons that change a status. While a change is being saved, the pressed button says
@@ -15,7 +15,9 @@ export function StatusButtons({ reference, choices }: Props) {
 
   return (
     <div className="flex gap-2 py-1">
-      {choices.map(({ value, label }) => {
+      {choices.map(({ value, label, colour }) => {
+        const look =
+          colour === "green" ? styles.approveButton : colour === "red" ? styles.rejectButton : styles.smallButton;
         const text = pending && data?.get("status") === value ? "Saving…" : label;
         return (
           <button
@@ -27,7 +29,7 @@ export function StatusButtons({ reference, choices }: Props) {
             onClick={(event) => {
               if (pending) event.preventDefault();
             }}
-            className={`${styles.smallButton} aria-disabled:cursor-progress aria-disabled:opacity-60`}
+            className={`${look} ${styles.waiting}`}
             aria-label={`${text}: ${reference}`}
           >
             {text}

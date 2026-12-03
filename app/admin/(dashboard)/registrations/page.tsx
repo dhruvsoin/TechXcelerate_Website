@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/components/admin/auth/session";
@@ -13,6 +14,7 @@ import { RegistrationDetails } from "@/components/admin/RegistrationDetails";
 import { paymentStatuses, verificationStatuses, type StatusWords } from "@/components/admin/status";
 import { StatusLabel } from "@/components/admin/StatusLabel";
 import { styles } from "@/components/admin/styles";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { cleanId, maxLength } from "@/components/admin/validate";
 
 export const metadata: Metadata = { title: "Registrations" };
@@ -45,12 +47,12 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const listHref = `/admin/registrations${query ? `?${query}` : ""}`;
   const viewHref = (id: string) => `${listHref}${query ? "&" : "?"}view=${encodeURIComponent(id)}`;
 
-  // A plain form: it puts the values in the web address and reloads the page.
+  // It puts the values in the web address, then shows that page without a full reload.
   const searchForm = (
-    <form
+    <Form
       key={query}
-      method="get"
       action="/admin/registrations"
+      scroll={false}
       role="search"
       className="flex w-full min-w-0 flex-wrap items-end gap-2 md:w-auto"
     >
@@ -83,15 +85,15 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <option value="no">No accommodation</option>
         </select>
       </label>
-      <button type="submit" className={`${styles.primaryButton} w-full md:w-auto`}>
+      <SubmitButton waiting="Searching…" className={`${styles.primaryButton} w-full md:w-auto`}>
         Search
-      </button>
+      </SubmitButton>
       {/* A full page load on purpose, so anything typed in the boxes is emptied too. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/admin/registrations" className={`${styles.link} flex h-(--control-height) w-full items-center justify-center px-2 md:w-auto`}>
         Clear
       </a>
-    </form>
+    </Form>
   );
 
   return (

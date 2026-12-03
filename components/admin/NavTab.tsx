@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 type Props = { href: string; label: string };
@@ -16,9 +16,15 @@ export function TabLink({ href, label, active = false }: Props & { active?: bool
           : "border-transparent text-(--muted) hover:text-(--text)"
       }`}
     >
-      {label}
+      <TabText label={label} />
     </Link>
   );
+}
+
+// useLinkStatus only works inside a <Link>, so the word is its own small component.
+function TabText({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+  return <span data-link-pending={pending || undefined}>{label}</span>;
 }
 
 /** A header tab that knows whether you are on its page. */

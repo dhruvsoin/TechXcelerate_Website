@@ -9,10 +9,14 @@ const quiet = "border-(--line) bg-white text-(--text) hover:border-(--line-hover
 export const styles = {
   button: `${buttonBase} ${quiet} px-4`,
   smallButton: `${buttonBase} ${quiet} px-3`, // used inside table rows
+  approveButton: `${buttonBase} border-green-700 bg-green-700 px-3 text-white hover:border-green-900 hover:bg-green-800`,
+  rejectButton: `${buttonBase} border-red-700 bg-red-700 px-3 text-white hover:border-red-900 hover:bg-red-800`,
   primaryButton: `${buttonBase} border-(--navy) bg-(--navy) px-4 text-white hover:border-(--navy-dark)`,
   // Inputs use a darker border than cards so their edges are easy to see.
   input:
     "h-(--control-height) rounded-md border border-(--field) bg-white px-2.5 text-(length:--control-text) hover:border-(--field-hover)",
+  // How a button looks while its work is being done.
+  waiting: "aria-disabled:cursor-progress aria-disabled:opacity-60",
   // A visible label above its box. Full width on phones.
   field: "flex w-full flex-col gap-1 text-xs font-medium text-(--muted) md:w-auto",
   fieldControl: "w-full font-normal text-(--text)", // the box inside such a label

@@ -1,6 +1,6 @@
 import { ActionForm } from "./ActionForm";
-import { CurrentStatus } from "./CurrentStatus";
 import { StatusButtons } from "./StatusButtons";
+import { StatusNow } from "./StatusNow";
 import type { StatusWords } from "./status";
 import type { ActionResult } from "./types";
 
@@ -20,12 +20,12 @@ export function StatusCell({ action, id, reference, status, words }: Props) {
     <ActionForm action={action} className="flex flex-col items-start">
       <input type="hidden" name="id" value={id} />
       {/* A word that is not in the list is shown exactly as the database has it. */}
-      <CurrentStatus reference={reference} label={current?.label ?? status} tone={current?.tone ?? "grey"} />
+      <StatusNow reference={reference} label={current?.label ?? status} tone={current?.tone ?? "grey"} words={words} />
       <StatusButtons
         reference={reference}
         choices={Object.entries(words)
           .filter(([value]) => value !== status)
-          .map(([value, word]) => ({ value, label: word.button }))}
+          .map(([value, word]) => ({ value, label: word.button, colour: word.colour }))}
       />
     </ActionForm>
   );

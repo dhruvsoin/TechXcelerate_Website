@@ -76,6 +76,26 @@
   }
 }
 
+/* Every button, tab and link answers the moment it is pressed, before anything has loaded. */
+.admin :is(button, summary, a):active:not([aria-disabled="true"], :disabled) {
+  transform: scale(0.96);
+  filter: brightness(0.9);
+}
+
+/* A tab that has been clicked pulses until its page arrives. */
+.admin [data-link-pending] {
+  cursor: progress;
+  animation: admin-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes admin-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
 /* A row that has been clicked says so until its details arrive. */
 .admin tr[data-pending] {
   cursor: progress;

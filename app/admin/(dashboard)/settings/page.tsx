@@ -42,12 +42,15 @@ async function Settings() {
     return <p role="alert">Access denied. Only the SuperAdmin can use this page.</p>;
   }
 
-  const open = await isRegistrationOpen();
-  const superAdmin = await getSuperAdminEmail();
-  const admins = await listAdminEmails();
-  const registrations = await listRegistrations({ search: "", eventId: "", accommodation: "" });
-  const stays = await listAccommodationRequests();
-  const queries = await listQueries();
+  // Everything is asked for at the same time, so the page appears sooner.
+  const [open, superAdmin, admins, registrations, stays, queries] = await Promise.all([
+    isRegistrationOpen(),
+    getSuperAdminEmail(),
+    listAdminEmails(),
+    listRegistrations({ search: "", eventId: "", accommodation: "" }),
+    listAccommodationRequests(),
+    listQueries(),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
