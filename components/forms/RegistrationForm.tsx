@@ -212,7 +212,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       eventId: initialEvent.id,
       teamName: '',
       collegeName: '',
-      country: 'India',
+      country: '', // the student must choose it
       leadName: '',
       leadRegisterNumber: '',
       leadCourse: '',
@@ -300,7 +300,6 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
         handleSelectEvent(firstOnline.id);
       }
     } else {
-      setValue('country', getValues('country') || 'India');
       setValue('paymentSplit', 'combined');
       setValue('studentIdProofPath', '');
     }
@@ -346,11 +345,12 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     // Match the category to the country of study before validating: the form rejects
     // International + India, so a student who picked International and then changed their
     // country to India would otherwise be stuck. The student can still change it afterwards.
-    const studiesInIndia = isIndiaCountry(getValues('country'));
+    const country = getValues('country');
+    const studiesInIndia = isIndiaCountry(country);
     const current = getValues('participantCategory');
     if (studiesInIndia && current === 'international') handleCategoryChange('national');
     // Only a suggestion, so never at the cost of events the student already added.
-    if (!studiesInIndia && current === 'national' && queuedEvents.length === 0) {
+    if (country && !studiesInIndia && current === 'national' && queuedEvents.length === 0) {
       handleCategoryChange('international');
     }
 
@@ -775,6 +775,9 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                 className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
                 {...register('country')}
               >
+                <option value="" disabled>
+                  Choose your country
+                </option>
                 {/* India first: most participants study there. */}
                 <option value="India">India</option>
                 <option disabled>──────────</option>

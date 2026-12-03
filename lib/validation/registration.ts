@@ -30,7 +30,7 @@ const RegistrationFieldsBase = z.object({
   eventId: z.string().trim().min(1, 'Select an event.'),
   teamName: z.string().trim().max(80, 'Team name must be 80 characters or fewer.').optional().default(''),
   collegeName: nonEmptyString('Institution / College name', 2, 160),
-  country: nonEmptyString('Country of study', 2, 80),
+  country: z.string().trim().min(2, 'Choose your country of study.').max(80, 'Country of study is too long.'),
   leadName: nonEmptyString('Full name', 2, 100),
   leadRegisterNumber: nonEmptyString('Register Number / Student ID', 2, 60),
   leadCourse: nonEmptyString('Course / Program', 2, 80),
