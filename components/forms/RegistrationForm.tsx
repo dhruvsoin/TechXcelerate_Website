@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { MAX_UPLOAD_BYTES, shrinkImage } from '@/lib/uploads/shrink-image';
+import { COUNTRIES } from '@/config/countries';
 import { useId, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { v4 as uuidv4 } from 'uuid';
@@ -277,7 +278,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     setCategoryError(null);
     if (nextCategory === 'international' && isIndiaCountry(getValues('country'))) {
       setCategoryError(
-        'Your country of study is India, so register as a National student. International registration is for students studying outside India; to change your country, go back to Participant Details.'
+        'Your country of study is India, so register as an Indian – National student. International registration is for students studying outside India; to change your country, go back to Participant Details.'
       );
       return;
     }
@@ -307,7 +308,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
     if (category === 'international') {
       if (isIndiaCountry(getValues('country'))) {
         setCategoryError(
-          'Your country of study is India, so register as a National student. To change your country, go back to Participant Details.'
+          'Your country of study is India, so register as an Indian – National student. To change your country, go back to Participant Details.'
         );
         return;
       }
@@ -343,6 +344,10 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
       'leadPhone',
     ]);
     if (ok) {
+      // Pre-select the category that matches the country of study; the student can still change it.
+      const studiesInIndia = isIndiaCountry(getValues('country'));
+      if (studiesInIndia && category === 'international') handleCategoryChange('national');
+      if (!studiesInIndia && category === 'national') handleCategoryChange('international');
       setStep('category');
     }
   }
@@ -704,12 +709,20 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
               <label htmlFor={`${formId}-country`} className="block text-sm font-medium text-cream">
                 Country of Study
               </label>
-              <input
+              <select
                 id={`${formId}-country`}
-                type="text"
                 className="mt-1 w-full rounded border border-gold/30 bg-navy-950 px-3 py-2 text-sm text-ivory"
                 {...register('country')}
-              />
+              >
+                {/* India first: most participants study there. */}
+                <option value="India">India</option>
+                <option disabled>──────────</option>
+                {COUNTRIES.filter((c) => c !== 'India').map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
               {errors.country && (
                 <p className="mt-1 text-xs text-red-400">{errors.country.message}</p>
               )}
@@ -770,21 +783,6 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
           <div className="grid gap-4 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => handleCategoryChange('national')}
-              className={`rounded-lg border p-4 text-left ${
-                category === 'national'
-                  ? 'border-gold bg-gold/15'
-                  : 'border-gold/25 bg-navy-950 hover:border-gold/50'
-              }`}
-            >
-              <p className="font-semibold text-gold-bright">National Student</p>
-              <p className="mt-1 text-xs text-cream/80">
-                Eligible for all 10 events (5 Online + 5 Offline). Event registration fee applies per event.
-              </p>
-            </button>
-
-            <button
-              type="button"
               onClick={() => handleCategoryChange('international')}
               className={`rounded-lg border p-4 text-left ${
                 category === 'international'
@@ -794,7 +792,24 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             >
               <p className="font-semibold text-gold-bright">International Student</p>
               <p className="mt-1 text-xs text-cream/80">
-                Eligible for the 5 Online events only. <strong>Free registration (₹0)</strong> — no payment required.
+                For students studying outside India. Eligible for the 5 Online events only.{' '}
+                <strong>Free registration (₹0)</strong> — no payment required.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleCategoryChange('national')}
+              className={`rounded-lg border p-4 text-left ${
+                category === 'national'
+                  ? 'border-gold bg-gold/15'
+                  : 'border-gold/25 bg-navy-950 hover:border-gold/50'
+              }`}
+            >
+              <p className="font-semibold text-gold-bright">Indian – National Student</p>
+              <p className="mt-1 text-xs text-cream/80">
+                For students studying in India. Eligible for all 10 events (5 Online + 5 Offline). Event
+                registration fee applies per event.
               </p>
             </button>
           </div>
@@ -825,36 +840,6 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             <p role="alert" className="rounded border border-red-400/40 bg-red-950/30 p-3 text-xs text-red-300">
               {categoryError}
             </p>
-          )}
-
-          {category === 'national' && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-cream">Which events would you like to browse first?</p>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleModeSwitch('online')}
-                  className={`rounded border px-4 py-2 text-xs ${
-                    selectedMode === 'online'
-                      ? 'border-gold bg-gold/20 text-gold-bright'
-                      : 'border-gold/30 text-cream/80'
-                  }`}
-                >
-                  Online Events (5)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleModeSwitch('offline')}
-                  className={`rounded border px-4 py-2 text-xs ${
-                    selectedMode === 'offline'
-                      ? 'border-gold bg-gold/20 text-gold-bright'
-                      : 'border-gold/30 text-cream/80'
-                  }`}
-                >
-                  Offline Events (5)
-                </button>
-              </div>
-            </div>
           )}
 
           <div className="flex gap-3">
@@ -926,7 +911,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
               )}
             </div>
             <span className="text-xs text-cream/70">
-              Category: <strong>{category === 'international' ? 'International (Free)' : 'National'}</strong>
+              Category: <strong>{category === 'international' ? 'International (Free)' : 'Indian – National'}</strong>
             </span>
           </div>
 

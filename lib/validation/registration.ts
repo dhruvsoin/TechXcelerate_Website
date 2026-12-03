@@ -84,7 +84,7 @@ function validateRegistrationRules(data: RegistrationFields, ctx: z.RefinementCt
         code: z.ZodIssueCode.custom,
         path: ['country'],
         message:
-          'International registration is for students studying outside India. Students in India register as National.',
+          'International registration is for students studying outside India. Students in India register as Indian – National.',
       });
     }
     if (!data.studentIdProofPath) {
@@ -157,7 +157,7 @@ function validateRegistrationRules(data: RegistrationFields, ctx: z.RefinementCt
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['paymentSplit'],
-        message: 'Select a payment option for National student registration.',
+        message: 'Select a payment option for Indian – National student registration.',
       });
     }
     if (
