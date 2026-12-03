@@ -1067,7 +1067,8 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-medium text-cream">
-                  Teammates (optional · {fields.length} added · max {maxAdditional})
+                  Teammates ({minAdditional > 0 ? `${minAdditional} required` : 'optional'} ·{' '}
+                  {fields.length} added · max {maxAdditional})
                 </h3>
                 {fields.length < maxAdditional && (
                   <button
@@ -1088,6 +1089,7 @@ export function RegistrationForm({ defaultEventId = 'hackathon' }: { defaultEven
                     <div className="flex items-center justify-between">
                       <legend className="text-xs uppercase tracking-wider text-gold">
                         Member {index + 2}
+                        {minAdditional > 0 && (index < minAdditional ? ' (required)' : ' (optional)')}
                       </legend>
                       {fields.length > minAdditional && (
                         <button

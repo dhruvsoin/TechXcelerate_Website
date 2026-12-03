@@ -62,7 +62,7 @@ export const EVENTS_CONFIG: readonly EventConfig[] = [
     name: 'Hackathon',
     mode: 'online',
     teamMode: 'team',
-    minTeamSize: 1,
+    minTeamSize: 2, // Event Guidelines: "Team event consisting of 2–4 members."
     maxTeamSize: 4,
     perCollegeLimit: 'unlimited',
     feeBasis: 'per_team',
