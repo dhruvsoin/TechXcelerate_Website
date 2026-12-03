@@ -6,6 +6,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
 import { isTBA } from "@/content/events";
+import { eventRegistrationHref } from "@/content/site";
 import { realmAudio } from "@/components/sound/realm-audio";
 import ScheduleLiving from "./ScheduleLiving";
 import ScheduleRaven from "./ScheduleRaven";
@@ -149,8 +150,7 @@ export default function ScheduleView({
           .fromTo(q("[data-sc=bg]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.5 }, 0)
           // 0.2–0.8s: Brazier flame & environmental shader activate
           .fromTo(q("[data-sc=env]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0.2)
-          // 0.4–1.1s: SCHEDULE metallic gold title illuminates
-          .fromTo(q("[data-sc=title]"), { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.4)
+          .fromTo(q("[data-sc=title]"), { autoAlpha: 0, y: 18, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.85, ease: "back.out(1.35)" }, 0.35)
           // 0.6–1.5s: Map routes, panel border sweeps, compass & central hourglass glow
           .fromTo(q("[data-sc=instruments]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.85 }, 0.6)
           // 1.0–1.7s: Online & Offline panel headings emerge
@@ -285,7 +285,7 @@ export default function ScheduleView({
                   <span className="schedule-meta-dot" aria-hidden="true">
                     ·
                   </span>
-                  <Link href={ev.registerHref} className="schedule-row-register">
+                  <Link href={eventRegistrationHref(ev.slug)} className="schedule-row-register">
                     Register
                   </Link>
                 </div>
@@ -352,12 +352,8 @@ export default function ScheduleView({
         {/* Entrance Veil */}
         <div data-sc="veil" className="schedule-veil" aria-hidden="true" />
 
-        {/* Digital Engraved Antique Gold SCHEDULE Title between Top Horizontal Rules */}
         <div data-sc="title" className="schedule-title-anchor">
-          <TitleTag id="schedule-main-title" className="schedule-title">
-            SCHEDULE
-          </TitleTag>
-          <span className="schedule-title-sweep" aria-hidden="true" />
+          <TitleTag id="schedule-main-title" className="schedule-title">SCHEDULE</TitleTag>
         </div>
 
         {/* Desktop (>= 1024px): Left Online Events Panel & Right Offline Events Panel */}

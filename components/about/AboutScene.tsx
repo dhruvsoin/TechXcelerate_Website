@@ -4,12 +4,13 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { realmAudio } from "@/components/sound/realm-audio";
+import { site } from "@/content/site";
 import LivingAbout from "./LivingAbout";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const PARAGRAPH_ONE =
-  "TechXcelerate is the Inter-Institution IT Fest of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru. It serves as a dynamic platform for students from diverse institutions to come together, compete, collaborate and showcase their capabilities.";
+  `TechXcelerate is the ${site.label} of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru. It serves as a dynamic platform for students from diverse institutions to come together, compete, collaborate and showcase their capabilities.`;
 
 const PARAGRAPH_TWO =
   "Through a diverse lineup of ten competitions, the fest aims to identify emerging talent, encourage innovation and provide opportunities for participants to transform their knowledge and ideas into meaningful solutions. More than a competition, TechXcelerate is a celebration of ideas, ingenuity and the next generation of technological pioneers.";
@@ -186,7 +187,7 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
         <div data-ab="panel" className="about-panel-shell flex">
           <div className="md:hidden about-m-plaque">
             <p className="about-m-kicker">Kristu Jayanti University · Bengaluru</p>
-            <p className="about-m-lead">Inter-Institution IT Fest</p>
+            <p className="about-m-lead">{site.label}</p>
             <p className="about-m-hint">Scroll below to read the charter</p>
           </div>
           <div className="hidden md:flex about-panel-glass">

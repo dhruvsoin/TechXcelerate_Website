@@ -17,7 +17,7 @@ export default function ChapterSlot({ id, children }: { id: ChapterId; children?
       {children ?? (
         <div className="text-center">
           <p className="label text-xs opacity-60">Chapter {c.numeral}</p>
-          <h2 id={`${id}-title`} className="mt-3 font-display text-4xl sm:text-5xl">
+          <h2 id={`${id}-title`} className="mt-3 public-page-title text-[clamp(1.6rem,5vw,3.2rem)]">
             {c.title}
           </h2>
           <p className="mt-3 font-serif text-lg italic opacity-60">Scenery and content coming soon</p>

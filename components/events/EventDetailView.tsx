@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
+import { eventRegistrationHref } from "@/content/site";
 import { DecreeDivider, MobileBorderCorners } from "./DecreePrimitives";
 import { LivingParchment } from "./LivingParchment";
 import { EventHero } from "./EventHero";
@@ -25,15 +26,7 @@ export function EventDetailView({ event }: { event: EventConfig }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const handleRegister = () => {
-    try {
-      sessionStorage.setItem("txc:preselect-event", event.slug);
-    } catch {
-      // sessionStorage may be blocked in strict privacy modes
-    }
-    window.dispatchEvent(
-      new CustomEvent("txc:register", { detail: { event: event.slug } }),
-    );
-    router.push("/#throne-room");
+    router.push(eventRegistrationHref(event.slug));
   };
 
   useEffect(() => {
