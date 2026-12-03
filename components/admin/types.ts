@@ -31,7 +31,10 @@ export type Registration = {
   hasAccommodation: boolean; // true if an accommodation request is linked to this ID
   category: "national" | "international";
   country: string;
-  verificationStatus: string; // see verificationStatuses in status.ts; "not_required" for National
+  // International: the student ID check (verificationStatuses in status.ts).
+  // National with a fee: the payment check (paymentStatuses in status.ts).
+  verificationStatus: string;
+  feeInr: number; // the total for the whole team; 0 means free
   studentIdProofPath: string; // "" if none; International registrations upload one
   members: TeamMember[]; // other than the lead; filled for details and CSV only
 };

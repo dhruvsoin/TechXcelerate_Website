@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/components/admin/auth/actions";
 import { isDemoMode, isSupabaseConfigured } from "@/components/admin/auth/config";
+import { GoogleButton } from "@/components/admin/GoogleButton";
 import { styles } from "@/components/admin/styles";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -50,9 +51,7 @@ async function SignInOptions({ searchParams }: { searchParams: SearchParams }) {
 
       {isSupabaseConfigured && (
         <form action={signInWithGoogle}>
-          <button type="submit" className={`${styles.primaryButton} w-full`}>
-            Sign in with Google
-          </button>
+          <GoogleButton />
         </form>
       )}
 

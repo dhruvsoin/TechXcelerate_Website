@@ -54,16 +54,18 @@ const PAGE_SIZE = 1000;
 /** Reads every matching row, in pages, because Supabase returns at most 1000 at a time. */
 export async function readAll<Row>(
   doing: string,
-  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: DatabaseError | null }>,
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: DatabaseError | null; count?: number | null }>,
 ): Promise<Row[]> {
   const rows: Row[] = [];
   // The upper limit is only a safety stop; a college fest will not reach it.
   while (rows.length < 50_000) {
-    const { data, error } = await page(rows.length, rows.length + PAGE_SIZE - 1);
+    const { data, error, count } = await page(rows.length, rows.length + PAGE_SIZE - 1);
     checkRead(error, doing);
     const batch = (data ?? []) as Row[];
     if (batch.length === 0) break;
     rows.push(...batch);
+    // When the query asked for the total, stop there instead of asking once more for an empty page.
+    if (typeof count === "number" && rows.length >= count) break;
   }
   return rows;
 }

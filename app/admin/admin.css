@@ -75,3 +75,17 @@
     scroll-padding-top: 9rem;
   }
 }
+
+/* A row that has been clicked says so until its details arrive. */
+.admin tr[data-pending] {
+  cursor: progress;
+}
+.admin tr[data-pending] > td {
+  background: var(--line);
+}
+.admin tr[data-pending] > td:first-child::after {
+  content: "Opening…";
+  display: block;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}

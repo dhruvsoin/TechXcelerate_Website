@@ -26,10 +26,22 @@ export const verificationStatuses = {
   rejected: { label: "ID rejected", tone: "grey", button: "Reject ID" },
 } satisfies Record<string, StatusWord>;
 
+/**
+ * Payment check for National registrations that have a fee. It is saved in the same
+ * "verification_status" column as the ID check, which National registrations do not otherwise
+ * use. The registration form saves them as "not_required", so that word means "not checked yet".
+ */
+export const paymentStatuses = {
+  not_required: { label: "Payment to check", tone: "amber", button: "Check again later" },
+  approved: { label: "Payment approved", tone: "green", button: "Approve payment" },
+  rejected: { label: "Payment rejected", tone: "grey", button: "Reject payment" },
+} satisfies Record<string, StatusWord>;
+
 export type StatusWords = Record<string, StatusWord>;
 export type AccommodationStatus = keyof typeof accommodationStatuses;
 export type QueryStatus = keyof typeof queryStatuses;
 export type VerificationStatus = keyof typeof verificationStatuses;
+export type PaymentStatus = keyof typeof paymentStatuses;
 
 /** Queries that still need attention. */
 export const unresolvedQueryStatuses: QueryStatus[] = ["open", "in_progress"];

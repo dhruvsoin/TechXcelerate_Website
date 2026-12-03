@@ -1,7 +1,7 @@
 // Everything about one registration (PRD FR-10). Used by the side panel and the full page.
 // This runs on the server. The page that shows it must call requireAdmin() first.
 
-import { setVerificationStatusAction } from "@/app/admin/(dashboard)/status-actions";
+import { setPaymentStatusAction, setVerificationStatusAction } from "@/app/admin/(dashboard)/status-actions";
 import {
   getRegistrationExtras,
   getStudentIdProofUrl,
@@ -11,7 +11,7 @@ import {
 import { DataTable } from "./DataTable";
 import { DetailList } from "./DetailList";
 import { formatDate, formatDateTime, shortId } from "./format";
-import { verificationStatuses } from "./status";
+import { paymentStatuses, verificationStatuses } from "./status";
 import { StatusCell } from "./StatusCell";
 import { StatusLabel } from "./StatusLabel";
 import { styles } from "./styles";
@@ -40,12 +40,15 @@ function Screenshot({ file, who }: { file: PrivateFile | undefined; who: string 
 }
 
 export async function RegistrationDetails({ registration }: { registration: Registration }) {
-  const events = await listEvents();
-  const event = events.find((item) => item.id === registration.eventId);
-  const stays = await listAccommodationRequests(registration.code);
   const isInternational = registration.category === "international";
-  const proofUrl = isInternational ? await getStudentIdProofUrl(registration.studentIdProofPath) : null;
-  const extras = await getRegistrationExtras(registration.id);
+  // Everything is asked for at the same time, so the panel fills sooner.
+  const [events, stays, proofUrl, extras] = await Promise.all([
+    listEvents(),
+    listAccommodationRequests(registration.code),
+    isInternational ? getStudentIdProofUrl(registration.studentIdProofPath) : null,
+    getRegistrationExtras(registration.id),
+  ]);
+  const event = events.find((item) => item.id === registration.eventId);
   const paidSeparately = extras?.paymentSplit === "per_member";
 
   return (
@@ -85,7 +88,8 @@ export async function RegistrationDetails({ registration }: { registration: Regi
           ) : (
             <>
               <p className={styles.subtle}>
-                Sent in by the participant and not verified. Check it against the bank or UPI statement.
+                Sent in by the participant. Check it against the bank or UPI statement before you approve.
+                {paidSeparately && " Each member paid separately, so check every screenshot, including those under Other team members."}
               </p>
               <DetailList
                 items={[
@@ -98,6 +102,15 @@ export async function RegistrationDetails({ registration }: { registration: Regi
                   ],
                 ]}
               />
+              {!isInternational && (
+                <StatusCell
+                  action={setPaymentStatusAction}
+                  id={registration.id}
+                  reference={registration.code}
+                  status={registration.verificationStatus}
+                  words={paymentStatuses}
+                />
+              )}
             </>
           )}
         </section>

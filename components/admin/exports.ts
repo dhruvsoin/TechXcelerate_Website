@@ -11,6 +11,12 @@ import type { RegistrationFilters } from "./types";
 export const exportTypes = ["registrations", "accommodation", "queries"] as const;
 export type ExportType = (typeof exportTypes)[number];
 
+/** Where the payment check stands, for National registrations with a fee. */
+function paymentCheck(item: { category: string; feeInr: number; verificationStatus: string }) {
+  if (item.category === "international" || item.feeInr === 0) return "Not needed";
+  return item.verificationStatus === "not_required" ? "to check" : item.verificationStatus;
+}
+
 export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
   if (type === "registrations") {
     const events = await listEvents();
@@ -18,7 +24,7 @@ export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
     const registrations = await listRegistrations(filters, { withMembers: true });
 
     return toCsv(
-      ["Registration ID", "Received", "Event", "Team name", "Team lead", "Email", "Phone", "College", "Category", "Country", "Student ID check", "Team size", "Other team members", "Accommodation request"],
+      ["Registration ID", "Received", "Event", "Team name", "Team lead", "Email", "Phone", "College", "Category", "Country", "Student ID check", "Payment check", "Team size", "Other team members", "Accommodation request"],
       registrations.map((item) => [
         item.code,
         item.createdAt,
@@ -31,6 +37,7 @@ export async function buildCsv(type: ExportType, filters: RegistrationFilters) {
         item.category === "international" ? "International" : "National",
         item.country,
         item.category === "international" ? item.verificationStatus : "Not needed",
+        paymentCheck(item),
         item.teamSize,
         item.members.map((member) => `${member.name} <${member.email}> ${member.phone}`).join("; "),
         item.hasAccommodation ? "Yes" : "No",

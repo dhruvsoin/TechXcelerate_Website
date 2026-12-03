@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { requireAdmin } from "@/components/admin/auth/session";
 import { getRegistration, listEvents, listRegistrations } from "@/components/admin/data/sample-data";
 import { DataTable } from "@/components/admin/DataTable";
@@ -9,7 +10,7 @@ import { filtersToQuery, parseFilters } from "@/components/admin/filters";
 import { formatDateTime } from "@/components/admin/format";
 import { PageSection } from "@/components/admin/PageSection";
 import { RegistrationDetails } from "@/components/admin/RegistrationDetails";
-import { verificationStatuses } from "@/components/admin/status";
+import { paymentStatuses, verificationStatuses, type StatusWords } from "@/components/admin/status";
 import { StatusLabel } from "@/components/admin/StatusLabel";
 import { styles } from "@/components/admin/styles";
 import { cleanId, maxLength } from "@/components/admin/validate";
@@ -31,13 +32,16 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
 
   const params = await searchParams;
   const filters = parseFilters(params);
-  const [events, registrations] = await Promise.all([listEvents(), listRegistrations(filters)]);
+  // The side panel is open when the address has ?view=<registration ID>.
+  const viewId = cleanId(params.view);
+  const [events, registrations, viewed] = await Promise.all([
+    listEvents(),
+    listRegistrations(filters),
+    viewId ? getRegistration(viewId) : null,
+  ]);
   const eventNames = new Map(events.map((event) => [event.id, event.name]));
   const query = filtersToQuery(filters);
 
-  // The side panel is open when the address has ?view=<registration ID>.
-  const viewId = cleanId(params.view);
-  const viewed = viewId ? await getRegistration(viewId) : null;
   const listHref = `/admin/registrations${query ? `?${query}` : ""}`;
   const viewHref = (id: string) => `${listHref}${query ? "&" : "?"}view=${encodeURIComponent(id)}`;
 
@@ -119,7 +123,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             </div>,
             <span key="college" className="block min-w-48">{item.college}</span>,
             <span key="event" className="whitespace-nowrap">{eventNames.get(item.eventId) ?? item.eventId}</span>,
-            <CategoryCell key="category" category={item.category} status={item.verificationStatus} />,
+            <CategoryCell key="category" category={item.category} status={item.verificationStatus} feeInr={item.feeInr} />,
             item.teamSize,
             <StatusLabel key="stay" tone={item.hasAccommodation ? "amber" : "grey"}>
               {item.hasAccommodation ? "Yes" : "No"}
@@ -132,7 +136,10 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       {viewId && (
         <Drawer key={viewId} title="Registration details" closeHref={listHref} returnFocusId={`open-${viewId}`}>
           {viewed ? (
-            <RegistrationDetails registration={viewed} />
+            // The panel opens at once and its details follow.
+            <Suspense fallback={<p role="status">Loading details…</p>}>
+              <RegistrationDetails registration={viewed} />
+            </Suspense>
           ) : (
             <p>No registration has this ID. It may have been deleted.</p>
           )}
@@ -142,15 +149,18 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-/** National, or International with where its student ID check stands. */
-function CategoryCell({ category, status }: { category: string; status: string }) {
-  if (category !== "international") return <span className="whitespace-nowrap">National</span>;
-  const word = Object.hasOwn(verificationStatuses, status)
-    ? verificationStatuses[status as keyof typeof verificationStatuses]
-    : undefined;
+/** The category, with where its check stands: payment for National, student ID for International. */
+function CategoryCell({ category, status, feeInr }: { category: string; status: string; feeInr: number }) {
+  const isInternational = category === "international";
+  const name = isInternational ? "International" : "National";
+  // A free National registration has nothing to check.
+  if (!isInternational && feeInr === 0) return <span className="whitespace-nowrap">{name}</span>;
+
+  const words: StatusWords = isInternational ? verificationStatuses : paymentStatuses;
+  const word = Object.hasOwn(words, status) ? words[status] : undefined;
   return (
     <div className="whitespace-nowrap">
-      International
+      {name}
       <div>
         <StatusLabel tone={word?.tone ?? "grey"}>{word?.label ?? status}</StatusLabel>
       </div>

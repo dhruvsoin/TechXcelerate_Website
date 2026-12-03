@@ -7,12 +7,14 @@
  *   accommodation_requests, queries : the "status" column, and delete
  *   admins                          : add and remove
  *   settings                        : the "registrations_open" row
- *   registrations, team_members     : delete
+ *   registrations                   : the "verification_status" column (ID or payment check), and delete
+ *   team_members                    : delete
  * "event_counters" is only read, and "rate_limit_hits" is never touched.
  *
  * Values are passed to Supabase as parameters, never pasted into SQL.
  */
 
+import { cache } from "react";
 import type {
   AccommodationRequest,
   ActionResult,
@@ -27,6 +29,7 @@ import type {
 import {
   type AccommodationStatus,
   type QueryStatus,
+  type PaymentStatus,
   type VerificationStatus,
   unresolvedQueryStatuses,
 } from "../status";
@@ -65,7 +68,7 @@ export function isBlockedEmail(email: string): boolean {
  */
 async function findAdminRows(email: string) {
   const rows = await readAll<{ email: string; role: string }>("checking the admin list", (from, to) =>
-    getDatabase().from("admins").select("email, role").order("email").range(from, to),
+    getDatabase().from("admins").select("email, role", { count: "exact" }).order("email").range(from, to),
   );
   const wanted = email.trim().toLowerCase();
   return rows.filter((row) => row.email.trim().toLowerCase() === wanted);
@@ -129,7 +132,7 @@ export async function removeAdminEmail(email: string): Promise<ActionResult> {
 
 // ---------- Events and counts (real database) ----------
 
-export async function listEvents(): Promise<FestEvent[]> {
+export const listEvents = cache(async (): Promise<FestEvent[]> => {
   const { data, error } = await getDatabase()
     .from("event_counters") // only ever read: the dashboard never writes to it
     .select("event_id");
@@ -141,14 +144,14 @@ export async function listEvents(): Promise<FestEvent[]> {
       name: eventNames[String(row.event_id)] ?? String(row.event_id),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
+});
 
 /** The registration IDs that have at least one accommodation request. */
 async function readAccommodationCodes(): Promise<Set<string>> {
   const rows = await readAll<{ registration_code: string }>("reading accommodation links", (from, to) =>
     getDatabase()
       .from("accommodation_requests")
-      .select("registration_code")
+      .select("registration_code", { count: "exact" })
       .not("registration_code", "is", null)
       .order("id")
       .range(from, to),
@@ -193,7 +196,7 @@ export async function getSummary() {
 // ---------- Registrations (real database: "registrations" and "team_members") ----------
 
 const REGISTRATION_COLUMNS =
-  "id, registration_code, created_at, event_id, team_name, lead_name, lead_email, lead_phone, college_name, team_size, participant_category, country, verification_status, student_id_proof_path";
+  "id, registration_code, created_at, event_id, team_name, lead_name, lead_email, lead_phone, college_name, team_size, participant_category, country, verification_status, student_id_proof_path, fee_amount_inr";
 const WITH_MEMBERS = `${REGISTRATION_COLUMNS}, team_members(id, full_name, email, phone)`;
 
 type RegistrationRow = {
@@ -211,6 +214,7 @@ type RegistrationRow = {
   country: string;
   verification_status: string;
   student_id_proof_path: string | null;
+  fee_amount_inr: number;
   team_members?: { id: string; full_name: string; email: string; phone: string }[];
 };
 
@@ -230,6 +234,7 @@ function toRegistration(row: RegistrationRow, withStay: Set<string>): Registrati
     category: row.participant_category === "international" ? "international" : "national",
     country: row.country,
     verificationStatus: row.verification_status,
+    feeInr: row.fee_amount_inr,
     studentIdProofPath: row.student_id_proof_path ?? "",
     members: (row.team_members ?? []).map((member) => ({
       id: member.id,
@@ -253,13 +258,25 @@ export async function listRegistrations(
   filters: RegistrationFilters,
   { withMembers = false } = {},
 ): Promise<Registration[]> {
+  const [rows, withStay] = await Promise.all([findRegistrationRows(filters, withMembers), readAccommodationCodes()]);
+  return rows
+    .map((row) => toRegistration(row, withStay))
+    .filter((item) => {
+      if (filters.accommodation === "yes") return item.hasAccommodation;
+      if (filters.accommodation === "no") return !item.hasAccommodation;
+      return true;
+    });
+}
+
+/** The registrations that match the search and event filters, newest first. */
+async function findRegistrationRows(filters: RegistrationFilters, withMembers: boolean) {
   const db = getDatabase();
   const search = cleanSearch(filters.search);
   const eventId = cleanId(filters.eventId);
 
   const readRegistrations = (extra: { anyOf?: string; ids?: string[] }) =>
     readAll<RegistrationRow>("reading registrations", (from, to) => {
-      let query = db.from("registrations").select(withMembers ? WITH_MEMBERS : REGISTRATION_COLUMNS);
+      let query = db.from("registrations").select(withMembers ? WITH_MEMBERS : REGISTRATION_COLUMNS, { count: "exact" });
       if (eventId) query = query.eq("event_id", eventId);
       if (extra.anyOf) query = query.or(extra.anyOf);
       if (extra.ids) query = query.in("id", extra.ids);
@@ -274,7 +291,7 @@ export async function listRegistrations(
     const members = await readAll<{ registration_id: string }>("searching team members", (from, to) =>
       db
         .from("team_members")
-        .select("registration_id")
+        .select("registration_id", { count: "exact" })
         .or(matchAny(["full_name", "email", "phone"], search))
         .order("id")
         .range(from, to),
@@ -289,15 +306,7 @@ export async function listRegistrations(
     }
     rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   }
-
-  const withStay = await readAccommodationCodes();
-  return rows
-    .map((row) => toRegistration(row, withStay))
-    .filter((item) => {
-      if (filters.accommodation === "yes") return item.hasAccommodation;
-      if (filters.accommodation === "no") return !item.hasAccommodation;
-      return true;
-    });
+  return rows;
 }
 
 /** One registration with its team members, looked up by its public ID (TXC-…). */
@@ -305,15 +314,16 @@ export async function getRegistration(code: string): Promise<Registration | null
   const wanted = cleanId(code);
   if (!wanted) return null;
 
-  const { data, error } = await getDatabase()
-    .from("registrations")
-    .select(WITH_MEMBERS)
-    .eq("registration_code", wanted)
-    .limit(1);
-  checkRead(error, "reading one registration");
+  const db = getDatabase();
+  const [found, stay] = await Promise.all([
+    db.from("registrations").select(WITH_MEMBERS).eq("registration_code", wanted).limit(1),
+    db.from("accommodation_requests").select("registration_code").eq("registration_code", wanted).limit(1),
+  ]);
+  checkRead(found.error, "reading one registration");
+  checkRead(stay.error, "reading its accommodation link");
 
-  const row = data?.[0] as unknown as RegistrationRow | undefined;
-  return row ? toRegistration(row, await readAccommodationCodes()) : null;
+  const row = found.data?.[0] as unknown as RegistrationRow | undefined;
+  return row ? toRegistration(row, new Set(stay.data?.length ? [row.registration_code] : [])) : null;
 }
 
 // ---------- Course and payment details (read only, for the details view) ----------
@@ -366,7 +376,7 @@ export async function getRegistrationExtras(id: string): Promise<RegistrationExt
   const row = data?.[0] as unknown as ExtraRow | undefined;
   if (!row) return null;
 
-  const members = await Promise.all(
+  const memberDetails = Promise.all(
     (row.team_members ?? []).map(async (member) => {
       const details = {
         registerNumber: member.register_number ?? "",
@@ -377,6 +387,7 @@ export async function getRegistrationExtras(id: string): Promise<RegistrationExt
       return [member.id, details] as const;
     }),
   );
+  const [members, screenshot] = await Promise.all([memberDetails, paymentScreenshot(row.payment_screenshot_path)]);
 
   return {
     registerNumber: row.lead_register_number ?? "",
@@ -385,7 +396,7 @@ export async function getRegistrationExtras(id: string): Promise<RegistrationExt
     feeInr: row.fee_amount_inr,
     paymentSplit: row.payment_split,
     transactionId: row.transaction_id ?? "",
-    screenshot: await paymentScreenshot(row.payment_screenshot_path),
+    screenshot,
     members: Object.fromEntries(members),
   };
 }
@@ -419,7 +430,7 @@ export async function listAccommodationRequests(registrationCode?: string): Prom
   if (code === "") return [];
 
   const rows = await readAll<AccommodationRow>("reading accommodation requests", (from, to) => {
-    let query = getDatabase().from("accommodation_requests").select(ACCOMMODATION_COLUMNS);
+    let query = getDatabase().from("accommodation_requests").select(ACCOMMODATION_COLUMNS, { count: "exact" });
     if (code) query = query.eq("registration_code", code);
     return query.order("created_at", { ascending: false }).order("id").range(from, to);
   });
@@ -473,6 +484,20 @@ export async function setVerificationStatus(id: string, status: VerificationStat
     .select("id");
   if (error) return writeFailure(error, "changing a student ID check");
   if (!data?.length) return { ok: false, message: "That international registration was not found. Reload the page." };
+  return { ok: true, message: "" };
+}
+
+/** Approve or reject the payment of a National registration that has a fee. */
+export async function setPaymentStatus(id: string, status: PaymentStatus): Promise<ActionResult> {
+  const { data, error } = await getDatabase()
+    .from("registrations")
+    .update({ verification_status: status })
+    .eq("id", id)
+    .eq("participant_category", "national")
+    .gt("fee_amount_inr", 0)
+    .select("id");
+  if (error) return writeFailure(error, "changing a payment check");
+  if (!data?.length) return { ok: false, message: "That paid registration was not found. Reload the page." };
   return { ok: true, message: "" };
 }
 
