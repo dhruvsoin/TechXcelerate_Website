@@ -343,7 +343,7 @@ export default function LivingHall({
         alt=""
         aria-hidden="true"
         draggable={false}
-        className="h-full w-full object-cover select-none"
+        className="banners-hall-art h-full w-full object-cover select-none"
       />
 
       {/* Subtle Corner Velvet Curtain Ambient Breeze Motion */}

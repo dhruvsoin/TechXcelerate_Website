@@ -21,20 +21,7 @@ export default function SchedulePage() {
       <link
         rel="preload"
         as="image"
-        href="/schedule/schedule-plate-4k.webp"
-        media="(min-width: 1280px)"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/schedule/schedule-plate-2k.webp"
-        media="(min-width: 640px) and (max-width: 1279.98px)"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/schedule/schedule-plate-mobile.webp"
-        media="(max-width: 639.98px)"
+        href="/schedule/schedule-council-chamber.webp"
       />
       <ScheduleView events={ALL_EVENTS} />
     </main>

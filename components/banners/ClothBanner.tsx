@@ -51,6 +51,7 @@ const CLOTH_FRAG = `
   uniform float uHover;
   uniform float uDim;
   uniform vec3 uGlowColor;
+  uniform vec3 uVelvetColor;
 
   varying vec2 vUv;
   varying float vShade;
@@ -62,12 +63,14 @@ const CLOTH_FRAG = `
 
     // Subtle directional fold highlight + shadow without altering velvet pigment
     float foldLight = 1.0 + vShade * 0.16;
-    vec3 col = tex.rgb * foldLight;
+    vec3 sourceCol = tex.rgb * foldLight;
 
     // Gold embroidery detection for metallic candlelight catch & hover awaken
     float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
     float warmth = tex.r - tex.b;
     float isGold = smoothstep(0.08, 0.24, warmth) * smoothstep(0.22, 0.68, lum);
+    vec3 velvetCol = uVelvetColor * (0.34 + lum * 0.92);
+    vec3 col = mix(velvetCol, sourceCol, smoothstep(0.15, 0.48, isGold));
 
     // Subtle slow metallic glint across gold threads (~14s cycle)
     float sweepCoord = fract(vUv.x * 0.72 + vUv.y * 0.45 - uTime * 0.07);
@@ -142,6 +145,7 @@ export interface ClothBannerProps {
   visible: boolean;
   reducedMotion: boolean;
   onActivate: () => void;
+  onSelect: () => void;
   onDeactivate: () => void;
   bannerRef?: (el: HTMLDivElement | null) => void;
 }
@@ -153,6 +157,7 @@ export default function ClothBanner({
   visible,
   reducedMotion,
   onActivate,
+  onSelect,
   onDeactivate,
   bannerRef,
 }: ClothBannerProps) {
@@ -302,7 +307,9 @@ export default function ClothBanner({
     const uGravity = gl.getUniformLocation(prog, "uGravity");
     const uDim = gl.getUniformLocation(prog, "uDim");
     const uGlowColor = gl.getUniformLocation(prog, "uGlowColor");
+    const uVelvetColor = gl.getUniformLocation(prog, "uVelvetColor");
     const glowRgb = hexToRgbNorm(spec.glowHex);
+    const velvetRgb = hexToRgbNorm(spec.velvetHex);
 
     let rafId = 0;
     const start = performance.now();
@@ -353,6 +360,7 @@ export default function ClothBanner({
       gl.uniform1f(uGravity, spec.wave.gravity);
       gl.uniform1f(uDim, curDim);
       gl.uniform3f(uGlowColor, glowRgb[0], glowRgb[1], glowRgb[2]);
+      gl.uniform3f(uVelvetColor, velvetRgb[0], velvetRgb[1], velvetRgb[2]);
 
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
       gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
@@ -396,7 +404,8 @@ export default function ClothBanner({
         onMouseEnter={onActivate}
         onFocus={onActivate}
         onMouseLeave={onDeactivate}
-        onClick={onActivate}
+        onBlur={onDeactivate}
+        onClick={onSelect}
         aria-expanded={hovered}
         aria-controls={`plaque-${spec.id}`}
         aria-label={`Banner ${spec.roman}: ${spec.name}`}
@@ -404,6 +413,10 @@ export default function ClothBanner({
       >
         <span className="sr-only">
           {spec.roman} — {spec.name}: {spec.description}
+        </span>
+
+        <span aria-hidden="true" className="banner-domain-title">
+          {spec.name}
         </span>
 
         {/* Soft floor/hall warm aura directly behind awakened banner */}
@@ -424,7 +437,12 @@ export default function ClothBanner({
               src={spec.fabricSrc}
               alt=""
               draggable={false}
-              className="h-full w-full object-fill select-none"
+              className="banner-fabric-fallback h-full w-full object-fill select-none"
+            />
+            <span
+              aria-hidden="true"
+              className="banner-color-wash"
+              style={{ backgroundColor: spec.velvetHex }}
             />
             <div
               className="pointer-events-none absolute"

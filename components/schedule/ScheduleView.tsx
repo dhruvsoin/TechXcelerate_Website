@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
 import { isTBA } from "@/content/events";
 import { eventRegistrationHref } from "@/content/site";
 import { realmAudio } from "@/components/sound/realm-audio";
-import ScheduleLiving from "./ScheduleLiving";
-import ScheduleRaven from "./ScheduleRaven";
-import ScheduleInstruments from "./ScheduleInstruments";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -51,15 +49,20 @@ function EventDomainGlyph({ id }: { id: string }) {
     case "valorant":
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="8" />
-          <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-          <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+          <path d="M4 4h5l3 8 4-8h4l-7 16h-3L4 4Z" />
+          <path d="M4 4l8 8M20 4l-8 8" opacity="0.72" />
         </svg>
       );
     case "tech-quiz":
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2" />
+          <path d="M11.8 4.1a4 4 0 0 0-6.8 2.8 3.5 3.5 0 0 0-.6 6 3.5 3.5 0 0 0 2.9 5.3 3.6 3.6 0 0 0 4.5 1.7V4.1Z" />
+          <path d="M12.2 4.1A4 4 0 0 1 19 6.9a3.5 3.5 0 0 1 .6 6 3.5 3.5 0 0 1-2.9 5.3 3.6 3.6 0 0 1-4.5 1.7V4.1Z" />
+          <path d="M8.5 8.1h1.8M7.6 12.4h2.2m4-3.2h1.8m-1.7 5.2h2" />
+          <circle cx="8.1" cy="8.1" r=".55" fill="currentColor" />
+          <circle cx="16" cy="9.2" r=".55" fill="currentColor" />
+          <circle cx="9.8" cy="12.4" r=".55" fill="currentColor" />
+          <circle cx="14.9" cy="14.4" r=".55" fill="currentColor" />
         </svg>
       );
     case "data-forge":
@@ -73,9 +76,10 @@ function EventDomainGlyph({ id }: { id: string }) {
     case "it-manager":
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="7" width="18" height="13" rx="2" />
-          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-          <line x1="3" y1="12" x2="21" y2="12" />
+          <circle cx="12" cy="7" r="2.4" />
+          <circle cx="5.4" cy="9" r="1.8" />
+          <circle cx="18.6" cy="9" r="1.8" />
+          <path d="M7.8 19v-1.1a4.2 4.2 0 0 1 8.4 0V19M1.8 18v-.8a3.6 3.6 0 0 1 5.9-2.8M22.2 18v-.8a3.6 3.6 0 0 0-5.9-2.8M3 20h18" />
         </svg>
       );
     case "architecture-pitch":
@@ -111,16 +115,52 @@ export default function ScheduleView({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const hoverSideRef = useRef<0 | 1 | 2>(0);
   const playedRef = useRef(false);
+  const [expandedMobileEvents, setExpandedMobileEvents] = useState<Record<"online" | "offline", string | null>>({ online: null, offline: null });
 
   const onlineEvents = sortByOrder(events, ONLINE_ORDER);
   const offlineEvents = sortByOrder(events, OFFLINE_ORDER);
 
+  // Keep the artwork's depth movement subtle and separate from the clickable event panels.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const canParallax = window.matchMedia(
+      "(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
+    if (!canParallax.matches) return;
+
+    let frame = 0;
+    const moveBackground = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const bounds = stage.getBoundingClientRect();
+      const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+      const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        stage.style.setProperty("--sc-px", `${(x * 3).toFixed(2)}px`);
+        stage.style.setProperty("--sc-py", `${(y * 2).toFixed(2)}px`);
+      });
+    };
+    const resetBackground = () => {
+      cancelAnimationFrame(frame);
+      stage.style.setProperty("--sc-px", "0px");
+      stage.style.setProperty("--sc-py", "0px");
+    };
+
+    stage.addEventListener("pointermove", moveBackground, { passive: true });
+    stage.addEventListener("pointerleave", resetBackground);
+    return () => {
+      cancelAnimationFrame(frame);
+      stage.removeEventListener("pointermove", moveBackground);
+      stage.removeEventListener("pointerleave", resetBackground);
+    };
+  }, []);
+
   useEffect(() => {
     const el = sectionRef.current;
-    const stage = stageRef.current;
-    if (!el || !stage) return;
+    if (!el) return;
 
     const audioTrigger = asChapter
       ? ScrollTrigger.create({
@@ -148,11 +188,9 @@ export default function ScheduleView({
         // 0.0–0.5s: Dark citadel backdrop fades into view
         tl.fromTo(q("[data-sc=veil]"), { autoAlpha: 0.9 }, { autoAlpha: 0, duration: 0.5 }, 0)
           .fromTo(q("[data-sc=bg]"), { autoAlpha: 0.15 }, { autoAlpha: 1, duration: 0.5 }, 0)
-          // 0.2–0.8s: Brazier flame & environmental shader activate
-          .fromTo(q("[data-sc=env]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0.2)
-          .fromTo(q("[data-sc=title]"), { autoAlpha: 0, y: 18, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.85, ease: "back.out(1.35)" }, 0.35)
-          // 0.6–1.5s: Map routes, panel border sweeps, compass & central hourglass glow
-          .fromTo(q("[data-sc=instruments]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.85 }, 0.6)
+          .fromTo(q("[data-sc=title]"), { autoAlpha: 0, y: 18, filter: "blur(7px)" }, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.85, ease: "power2.out" }, 0.35)
+          .fromTo(q("[data-sc=subtitle]"), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.55 }, 0.72)
+          .fromTo(q("[data-sc=date]"), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.55 }, 0.9)
           // 1.0–1.7s: Online & Offline panel headings emerge
           .fromTo(q("[data-sc=heading]"), { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 1.0)
           // 1.2–2.0s: Staggered 5-event row reveal
@@ -175,39 +213,6 @@ export default function ScheduleView({
         });
       }
 
-      // Restrained desktop cursor parallax (3–7px), keeping titles, panels & event rows stationary
-      const desktop = window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
-      let raf = 0;
-      let tx = 0;
-      let ty = 0;
-      let cx = 0;
-      let cy = 0;
-
-      const onMove = (e: PointerEvent) => {
-        if (!desktop || e.pointerType !== "mouse") return;
-        tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-        ty = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      };
-      const tick = () => {
-        raf = requestAnimationFrame(tick);
-        if (document.hidden || !desktop) return;
-        cx += (tx - cx) * 0.055;
-        cy += (ty - cy) * 0.055;
-        stage.style.setProperty("--sc-px", `${(-cx * 3.8).toFixed(2)}px`);
-        stage.style.setProperty("--sc-py", `${(-cy * 2.6).toFixed(2)}px`);
-        stage.style.setProperty("--sc-fgx", `${(cx * 6.2).toFixed(2)}px`);
-        stage.style.setProperty("--sc-fgy", `${(cy * 4.2).toFixed(2)}px`);
-      };
-
-      if (desktop) {
-        window.addEventListener("pointermove", onMove, { passive: true });
-        raf = requestAnimationFrame(tick);
-      }
-
-      return () => {
-        cancelAnimationFrame(raf);
-        window.removeEventListener("pointermove", onMove);
-      };
     });
 
     return () => {
@@ -222,6 +227,7 @@ export default function ScheduleView({
     dateLabel: string,
     items: EventConfig[],
     side: "online" | "offline",
+    mobile = false,
   ) => (
     <div className="schedule-panel-inner">
       <header data-sc="heading" className="schedule-panel-header">
@@ -235,61 +241,59 @@ export default function ScheduleView({
 
       <ul className="schedule-event-list">
         {items.map((ev, idx) => {
-          const timingText = isTBA(ev.time) ? "Timing: TBA" : ev.time;
-          const durationLabel =
-            ev.rounds.length > 0
-              ? `${ev.rounds.length} ${ev.rounds.length === 1 ? "Round" : "Rounds"} · ${isTBA(ev.duration) ? "Duration TBA" : ev.duration}`
-              : ev.status === "pending"
-                ? "Details Pending"
-                : side === "online"
-                  ? "Online Competition"
-                  : "On-Campus Trial";
+          const timingText = isTBA(ev.time) ? "TBA" : ev.time;
+          const roundsText = ev.rounds.length > 0 ? `${ev.rounds.length} ${ev.rounds.length === 1 ? "Round" : "Rounds"}` : "Rounds TBA";
+          const durationText = isTBA(ev.duration) ? "Duration TBA" : ev.duration;
+          const venueLabel = side === "online" ? "Platform" : "Venue";
+          const venueText = isTBA(ev.venue) ? `${venueLabel}: TBA` : `${venueLabel}: ${ev.venue}`;
+          const expanded = mobile && expandedMobileEvents[side] === ev.id;
+          const detailsId = `schedule-${side}-${ev.id}${mobile ? "-mobile" : ""}-details`;
+          const details = (
+            <div className="schedule-row-details" id={mobile ? detailsId : undefined} hidden={mobile && !expanded}>
+              <p>{roundsText} <span aria-hidden="true">·</span> {durationText}</p>
+              <p>Mode: {ev.mode === "online" ? "Online" : "Offline"}</p>
+              <p>{venueText}</p>
+              <p title={`${ev.date} · ${timingText}`}>Timing: {timingText}</p>
+              <div className="schedule-row-actions">
+                <Link href={`/events/${ev.slug}`} className="schedule-row-cta" aria-label={`View ${ev.name} details and timings`}>Details</Link>
+                <Link href={eventRegistrationHref(ev.slug)} className="schedule-row-register">Register</Link>
+              </div>
+            </div>
+          );
 
           return (
-            <li key={ev.id} data-sc="row" className="schedule-event-item">
+            <li key={ev.id} data-sc="row" className={`schedule-event-item${mobile ? " is-mobile-row" : ""}`}>
               <div className="schedule-row-glow" aria-hidden="true" />
-              <div className="schedule-row-motion">
-                <div className="schedule-row-top">
-                  <div className="schedule-row-title-wrap">
-                    <span className="schedule-row-diamond" aria-hidden="true" />
-                    <span className="schedule-row-icon" aria-hidden="true">
-                      <EventDomainGlyph id={ev.id} />
-                    </span>
-                    <Link href={`/events/${ev.slug}`} className="schedule-row-link">
-                      <h3 className="schedule-row-name">{ev.name}</h3>
-                    </Link>
-                  </div>
-
-                  <div className="schedule-row-meta-right">
-                    <span className="schedule-row-time" title={`${ev.date} · ${ev.time}`}>
-                      {timingText}
-                    </span>
-                    <Link
-                      href={`/events/${ev.slug}`}
-                      className="schedule-row-cta"
-                      aria-label={`View ${ev.name} details and timings`}
+              {mobile ? (
+                <div className={`schedule-row-motion${expanded ? " is-expanded" : ""}`}>
+                  <span className="schedule-row-icon" aria-hidden="true"><EventDomainGlyph id={ev.id} /></span>
+                  <div className="schedule-row-copy">
+                    <button
+                      type="button"
+                      className="schedule-mobile-event-toggle"
+                      aria-expanded={expanded}
+                      aria-controls={detailsId}
+                      onClick={() => setExpandedMobileEvents((current) => ({ ...current, [side]: expanded ? null : ev.id }))}
                     >
-                      Details →
-                    </Link>
+                      <h3 className="schedule-row-name">{ev.name}</h3>
+                      <span className="schedule-row-subtitle">{ev.subtitle}</span>
+                      <span className="schedule-mobile-chevron" aria-hidden="true">›</span>
+                    </button>
                   </div>
+                  {details}
                 </div>
-
-                <p className="schedule-row-subtitle">{ev.subtitle}</p>
-
-                <div className="schedule-row-submeta">
-                  <span>{durationLabel}</span>
-                  <span className="schedule-meta-dot" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="schedule-row-venue">{ev.venue}</span>
-                  <span className="schedule-meta-dot" aria-hidden="true">
-                    ·
-                  </span>
-                  <Link href={eventRegistrationHref(ev.slug)} className="schedule-row-register">
-                    Register
-                  </Link>
+              ) : (
+                <div className="schedule-row-motion">
+                  <span className="schedule-row-icon" aria-hidden="true"><EventDomainGlyph id={ev.id} /></span>
+                  <div className="schedule-row-copy">
+                    <div className="schedule-row-top">
+                      <Link href={`/events/${ev.slug}`} className="schedule-row-link"><h3 className="schedule-row-name">{ev.name}</h3></Link>
+                    </div>
+                    <p className="schedule-row-subtitle">{ev.subtitle}</p>
+                  </div>
+                  {details}
                 </div>
-              </div>
+              )}
 
               {idx < items.length - 1 && (
                 <div className="schedule-row-divider" aria-hidden="true">
@@ -311,42 +315,30 @@ export default function ScheduleView({
       id={asChapter ? "schedule" : "schedule-citadel"}
       data-chapter={asChapter ? "schedule" : undefined}
       aria-labelledby="schedule-main-title"
-      className="schedule-section bg-[#05090D] text-[#E9E1CF]"
+      className={`schedule-section bg-[#05090D] text-[#E9E1CF]`}
     >
       {/* ============================================================
           Primary 16:9 Royal Chronicle Schedule Stage
           ============================================================ */}
       <div ref={stageRef} className="schedule-stage">
-        {/* Decorative Background + WebGL Brazier/Clouds/Borders/Fabric (3.8px Parallax) */}
         <div data-sc="bg" className="schedule-plx-bg">
-          <picture className="schedule-picture">
-            <source media="(min-width: 1280px)" srcSet="/schedule/schedule-plate-4k.webp" />
-            <source media="(min-width: 640px)" srcSet="/schedule/schedule-plate-2k.webp" />
-            <img
-              src="/schedule/schedule-plate-mobile.webp"
-              alt="Moonlit medieval archway with a burning brazier and perched raven on the left, luminous ancient map routes, two golden-framed midnight schedule panels, central golden hourglass, and rotating brass compass"
-              className="schedule-bg-img"
-              loading={asChapter ? "lazy" : "eager"}
-              fetchPriority={asChapter ? "low" : "high"}
-              decoding="async"
-              draggable={false}
-            />
-          </picture>
-
-          <div data-sc="env" className="schedule-layer-wrap">
-            <ScheduleLiving stageRef={stageRef} hoverSideRef={hoverSideRef} />
-          </div>
-
-          <ScheduleRaven stageRef={stageRef} />
-
-          <div data-sc="instruments" className="schedule-instruments-wrap">
-            <ScheduleInstruments />
-          </div>
+          <Image
+            src="/schedule/schedule-council-chamber.webp"
+            alt="Moonlit Gothic council chamber with two hanging schedule boards and an ancient map table"
+            className="schedule-bg-img"
+            fill
+            sizes="100vw"
+            priority={!asChapter}
+            loading={asChapter ? "lazy" : undefined}
+            draggable={false}
+          />
         </div>
 
-        {/* Foreground Atmospheric Lighting & Dust Layer (6px Counter-Parallax) */}
-        <div data-sc="env" className="schedule-plx-fg" aria-hidden="true">
-          <div className="schedule-atmo-veil" />
+        <div className="schedule-atmosphere" aria-hidden="true">
+          <span className="schedule-fog schedule-fog-back" />
+          <span className="schedule-fog schedule-fog-front" />
+          <span className="schedule-dust schedule-dust-one" />
+          <span className="schedule-dust schedule-dust-two" />
         </div>
 
         {/* Entrance Veil */}
@@ -354,29 +346,19 @@ export default function ScheduleView({
 
         <div data-sc="title" className="schedule-title-anchor">
           <TitleTag id="schedule-main-title" className="schedule-title">SCHEDULE</TitleTag>
+          <p data-sc="subtitle" className="schedule-main-subtitle">TECHXCELERATE 2027</p>
+          <p data-sc="date" className="schedule-main-date">4–5 FEBRUARY 2027</p>
         </div>
 
         {/* Desktop (>= 1024px): Left Online Events Panel & Right Offline Events Panel */}
         <div
           className="schedule-panel-slot is-left hidden lg:flex"
-          onMouseEnter={() => {
-            hoverSideRef.current = 1;
-          }}
-          onMouseLeave={() => {
-            hoverSideRef.current = 0;
-          }}
         >
           {renderPanelBody("ONLINE EVENTS", "4TH FEBRUARY 2027", onlineEvents, "online")}
         </div>
 
         <div
           className="schedule-panel-slot is-right hidden lg:flex"
-          onMouseEnter={() => {
-            hoverSideRef.current = 2;
-          }}
-          onMouseLeave={() => {
-            hoverSideRef.current = 0;
-          }}
         >
           {renderPanelBody("OFFLINE EVENTS", "5TH FEBRUARY 2027", offlineEvents, "offline")}
         </div>
@@ -395,7 +377,7 @@ export default function ScheduleView({
           ============================================================ */}
       <div className="lg:hidden schedule-mobile-stack">
         <article className="schedule-mobile-panel">
-          {renderPanelBody("ONLINE EVENTS", "4TH FEBRUARY 2027", onlineEvents, "online")}
+          {renderPanelBody("ONLINE EVENTS", "4TH FEBRUARY 2027", onlineEvents, "online", true)}
         </article>
 
         {/* Decorative Hourglass Divider */}
@@ -403,15 +385,15 @@ export default function ScheduleView({
           <span className="schedule-m-rule" />
           <div className="schedule-m-hg-medallion">
             <svg viewBox="0 0 40 40" className="h-full w-full">
-              <circle cx="20" cy="20" r="18" fill="#07131E" stroke="#C89B45" strokeWidth="1.5" />
-              <path d="M13 11h14M13 29h14M15 11c0 5 5 7 5 9s-5 4-5 9M25 11c0 5-5 7-5 9s5 4 5 9" stroke="#FFC66D" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+              <circle cx="20" cy="20" r="18" fill="#07131E" stroke="var(--antique-gold)" strokeWidth="1.5" />
+              <path d="M13 11h14M13 29h14M15 11c0 5 5 7 5 9s-5 4-5 9M25 11c0 5-5 7-5 9s5 4 5 9" stroke="var(--gold-highlight)" strokeWidth="1.4" fill="none" strokeLinecap="round" />
             </svg>
           </div>
           <span className="schedule-m-rule" />
         </div>
 
         <article className="schedule-mobile-panel">
-          {renderPanelBody("OFFLINE EVENTS", "5TH FEBRUARY 2027", offlineEvents, "offline")}
+          {renderPanelBody("OFFLINE EVENTS", "5TH FEBRUARY 2027", offlineEvents, "offline", true)}
         </article>
       </div>
     </section>

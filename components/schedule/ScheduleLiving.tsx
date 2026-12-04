@@ -130,15 +130,15 @@ void main() {
                    * smoothstep(0.125, 0.160, uv.y) * (1.0 - smoothstep(0.822, 0.846, uv.y));
 
   float edgeSweep = exp(-abs(uv.x - sweepX) * 14.0);
-  col += vec3(0.26, 0.19, 0.06) * goldChroma * (panelLMask + panelRMask) * (edgeSweep * 0.45 + 0.06);
-  col += vec3(0.30, 0.22, 0.07) * goldChroma * panelLMask * u_hoverL * 0.45;
-  col += vec3(0.30, 0.22, 0.07) * goldChroma * panelRMask * u_hoverR * 0.45;
+  col += vec3(0.10, 0.075, 0.035) * goldChroma * (panelLMask + panelRMask) * (edgeSweep * 0.18 + 0.02);
+  col += vec3(0.12, 0.095, 0.045) * goldChroma * panelLMask * u_hoverL * 0.28;
+  col += vec3(0.12, 0.095, 0.045) * goldChroma * panelRMask * u_hoverR * 0.28;
 
   // Vertical Central Hourglass Divider Pulse (x = 0.5005, y = 0.17..0.79)
   float divMask = exp(-abs(uv.x - 0.5005) * 95.0)
                 * smoothstep(0.165, 0.195, uv.y) * (1.0 - smoothstep(0.775, 0.805, uv.y));
   float pulseWave = 0.5 + 0.5 * sin(uv.y * 18.0 - t * 2.2);
-  col += vec3(0.32, 0.24, 0.08) * goldChroma * divMask * (0.25 + 0.55 * pulseWave);
+  col += vec3(0.12, 0.09, 0.04) * goldChroma * divMask * (0.10 + 0.22 * pulseWave);
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -219,10 +219,10 @@ export default function ScheduleLiving({ stageRef, hoverSideRef }: ScheduleLivin
 
             const plateUrl =
               window.innerWidth >= 1440 || (window.devicePixelRatio || 1) > 1.5
-                ? "/schedule/schedule-plate-4k.webp"
+                ? "/schedule/schedule-plate-ancient2-4k.webp"
                 : window.innerWidth >= 640
-                  ? "/schedule/schedule-plate-2k.webp"
-                  : "/schedule/schedule-plate-mobile.webp";
+                  ? "/schedule/schedule-plate-ancient2-2k.webp"
+                  : "/schedule/schedule-plate-ancient2-mobile.webp";
 
             const img = new Image();
             img.decoding = "async";
@@ -384,7 +384,7 @@ export default function ScheduleLiving({ stageRef, hoverSideRef }: ScheduleLivin
           if (p.kind === "ember") {
             ctx2d.fillStyle = `rgba(255, 140, 50, ${(p.alpha * env).toFixed(3)})`;
           } else if (p.kind === "mapSpark") {
-            ctx2d.fillStyle = `rgba(255, 198, 109, ${(p.alpha * env).toFixed(3)})`;
+            ctx2d.fillStyle = `rgba(139, 113, 61, ${(p.alpha * env * 0.58).toFixed(3)})`;
           } else {
             ctx2d.fillStyle = `rgba(233, 225, 207, ${(p.alpha * env).toFixed(3)})`;
           }

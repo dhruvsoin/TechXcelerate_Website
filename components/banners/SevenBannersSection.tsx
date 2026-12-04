@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { BANNER_ASPECT_RATIO, BANNER_HEIGHT_PCT, SEVEN_BANNERS, type SevenBannerSpec } from "@/content/seven-banners";
+import { SEVEN_BANNERS, type SevenBannerSpec } from "@/content/seven-banners";
 import { playSfx, realmAudio } from "@/components/sound/realm-audio";
 import { BannerEmblemSvg } from "./BannerEmblems";
 import ClothBanner from "./ClothBanner";
@@ -14,8 +14,9 @@ gsap.registerPlugin(ScrollTrigger);
 function BannersTitle() {
   return (
     <h2 className="banners-hall-title">
-      <span className="banners-hall-article">The</span>
-      <span className="banners-hall-name">Seven Banners</span>
+      <span aria-hidden="true" className="banners-title-crest">✦</span>
+      <span className="banners-hall-name">The Seven Domains</span>
+      <span aria-hidden="true" className="banners-title-divider"><i /></span>
     </h2>
   );
 }
@@ -35,12 +36,13 @@ function RoyalPlaqueCard({
 }) {
   return (
     <div
-      id={`plaque-${spec.id}`}
+      id={`plaque-${spec.id}${mobile ? "-mobile" : ""}`}
       role="region"
       aria-live="polite"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className={`banners-plaque ${mobile ? "is-mobile" : ""}`}
+      style={{ "--domain-velvet": spec.velvetHex } as React.CSSProperties}
     >
       {/* Top golden diamond keystone linking plaque to hovered banner point */}
       {!mobile && (
@@ -82,14 +84,19 @@ function RoyalPlaqueCard({
         </button>
       )}
 
-      <p className="banners-plaque-kicker">Banner {spec.roman}</p>
-      <h3 className="banners-plaque-title">{spec.name}</h3>
-      <div className="banners-plaque-rule" aria-hidden="true">
-        <span />
-        <i />
-        <span />
+      <div className="banners-plaque-content">
+        <span aria-hidden="true" className="banners-plaque-emblem">
+          <BannerEmblemSvg id={spec.id} lightFabric={spec.isLightFabric} className="h-full w-full" />
+        </span>
+        <p className="banners-plaque-kicker">Banner {spec.roman}</p>
+        <h3 className="banners-plaque-title">{spec.name}</h3>
+        <div className="banners-plaque-rule" aria-hidden="true">
+          <span />
+          <i />
+          <span />
+        </div>
+        <p className="banners-plaque-desc">{spec.description}</p>
       </div>
-      <p className="banners-plaque-desc">{spec.description}</p>
     </div>
   );
 }
@@ -98,14 +105,14 @@ export default function SevenBannersSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const hallStageRef = useRef<HTMLDivElement | null>(null);
   const bannerElRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const carouselRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [visible, setVisible] = useState(false);
+  const [documentVisible, setDocumentVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [stageMask, setStageMask] = useState(0);
-  const [mobileSlide, setMobileSlide] = useState(3); // Default centered visually on Cloud IV
 
   const clearPendingClose = useCallback(() => {
     if (closeTimerRef.current) {
@@ -117,7 +124,7 @@ export default function SevenBannersSection() {
   const activateBanner = useCallback(
     (idx: number) => {
       clearPendingClose();
-      setActiveIndex((prev) => {
+      setHoveredIndex((prev) => {
         if (prev !== idx) {
           playSfx("bannerAwaken");
           playSfx("plaqueReveal");
@@ -131,7 +138,7 @@ export default function SevenBannersSection() {
   const scheduleDeactivate = useCallback(() => {
     clearPendingClose();
     closeTimerRef.current = setTimeout(() => {
-      setActiveIndex(null);
+      setHoveredIndex(null);
     }, 95);
   }, [clearPendingClose]);
 
@@ -145,6 +152,13 @@ export default function SevenBannersSection() {
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const syncVisibility = () => setDocumentVisible(!document.hidden);
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => document.removeEventListener("visibilitychange", syncVisibility);
   }, []);
 
   // Viewport IntersectionObserver for WebGL / Canvas suspension when offscreen
@@ -164,7 +178,8 @@ export default function SevenBannersSection() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         clearPendingClose();
-        setActiveIndex(null);
+        setHoveredIndex(null);
+        setSelectedIndex(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -251,39 +266,25 @@ export default function SevenBannersSection() {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  // Sync mobile carousel centering smoothly onto selected slide
-  const scrollToMobileSlide = (idx: number) => {
-    const clamped = Math.max(0, Math.min(SEVEN_BANNERS.length - 1, idx));
-    setMobileSlide(clamped);
-    const wrap = carouselRef.current;
-    if (!wrap) return;
-    const item = wrap.children[clamped] as HTMLElement | undefined;
-    if (item) {
-      item.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", inline: "center", block: "nearest" });
-    }
-  };
-
-  useEffect(() => {
-    const wrap = carouselRef.current;
-    if (!wrap) return;
-    const item = wrap.children[3] as HTMLElement | undefined;
-    if (item && window.innerWidth < 768) {
-      wrap.scrollLeft = Math.max(0, item.offsetLeft - (wrap.clientWidth - item.clientWidth) / 2);
-    }
-  }, []);
-
+  const activeIndex = hoveredIndex ?? selectedIndex;
   const activeBanner = activeIndex !== null ? SEVEN_BANNERS[activeIndex] : null;
-  const activeCenterPct = activeBanner?.pos.centerPct ?? 50;
-  const plaqueTopPct = activeBanner
-    ? Math.min(73.2, activeBanner.pos.topPct + BANNER_HEIGHT_PCT - 1.2)
-    : 67.2;
+  const plaqueTopPct = 74;
+  const sceneActive = visible && documentVisible;
 
   return (
     <section
       id="banners"
       ref={sectionRef}
-      aria-label="The Seven Banners"
+      aria-label="The Seven Domains"
       className="banners-section relative w-full overflow-x-clip bg-[#07090d] pt-14 md:pt-16"
+      onClick={(event) => {
+        const target = event.target;
+        if (target instanceof Element && !target.closest("[data-banner-id]")) {
+          clearPendingClose();
+          setHoveredIndex(null);
+          setSelectedIndex(null);
+        }
+      }}
     >
       {/* ================= DESKTOP & TABLET INTERACTIVE ROYAL HALL (>= 768px) ================= */}
       <div
@@ -294,7 +295,7 @@ export default function SevenBannersSection() {
       >
         {/* Background Living Royal Hall Architecture */}
         <LivingHall
-          visible={visible}
+          visible={sceneActive}
           reducedMotion={reducedMotion}
           activeIndex={activeIndex}
           stageMask={stageMask}
@@ -304,12 +305,6 @@ export default function SevenBannersSection() {
         {/* Interactive Seven Velvet Banners */}
         <div
           className="absolute inset-0 z-10"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              clearPendingClose();
-              setActiveIndex(null);
-            }
-          }}
         >
           {SEVEN_BANNERS.map((spec, idx) => (
             <ClothBanner
@@ -317,9 +312,17 @@ export default function SevenBannersSection() {
               spec={spec}
               hovered={activeIndex === idx}
               dimmed={activeIndex !== null && activeIndex !== idx}
-              visible={visible}
+              visible={sceneActive}
               reducedMotion={reducedMotion}
               onActivate={() => activateBanner(idx)}
+              onSelect={() => {
+                clearPendingClose();
+                setHoveredIndex(idx);
+                setSelectedIndex((previous) => {
+                  if (previous === idx) return null;
+                  return idx;
+                });
+              }}
               onDeactivate={scheduleDeactivate}
               bannerRef={(el) => {
                 bannerElRefs.current[idx] = el;
@@ -332,7 +335,7 @@ export default function SevenBannersSection() {
         <div
           className={`banners-plaque-anchor ${activeBanner ? "is-open" : ""}`}
           style={{
-            left: `clamp(178px, ${activeCenterPct}%, calc(100% - 178px))`,
+            left: "50%",
             top: `${plaqueTopPct}%`,
           }}
           aria-hidden={!activeBanner}
@@ -347,154 +350,52 @@ export default function SevenBannersSection() {
         </div>
       </div>
 
-      {/* ================= MOBILE INTERACTIVE ROYAL BANNER CAROUSEL (< 768px) ================= */}
+      {/* ================= MOBILE VERTICAL DOMAIN BANNERS (< 768px) ================= */}
       <div className="banners-mobile-shell md:hidden">
-        {/* Atmospheric Royal Crest Hall Banner Header */}
-        <div className="relative aspect-[16/7] w-full overflow-hidden border-y border-[#c9a15d]/25">
-          <div className="absolute inset-x-0 top-0 aspect-video">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/banners/hall-fhd.webp"
-              loading="lazy"
-              alt=""
-              className="h-full w-full object-cover"
-            />
-            <BannersTitle />
+        <div className="banners-mobile-chamber">
+          <div className="banners-mobile-arch" aria-hidden="true">
+            <span className="banners-mobile-window" />
+            <span className="banners-mobile-ivy banners-mobile-ivy-left">❧</span>
+            <span className="banners-mobile-ivy banners-mobile-ivy-right">❧</span>
           </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090d] via-transparent to-[#07090d]/35"
-          />
-          <div className="absolute inset-x-0 bottom-2 text-center">
-            <p className="font-mono text-[10px] tracking-[0.34em] text-[#e8c681]/90 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
-              Chapter III · Tap a Banner to Unveil
-            </p>
-          </div>
-        </div>
-
-        {/* Horizontal Snap Carousel */}
-        <div className="relative pb-6 pt-3">
-          <div
-            ref={carouselRef}
-            className="banners-mobile-track flex snap-x snap-mandatory gap-4 overflow-x-auto px-12 pb-3"
-          >
+          <BannersTitle />
+          <div className="banners-mobile-list">
             {SEVEN_BANNERS.map((spec, idx) => {
-              const isSelected = activeIndex === idx;
-              const isDim = activeIndex !== null && !isSelected;
+              const isSelected = selectedIndex === idx;
               return (
-                <div
-                  key={spec.id}
-                  className="w-[54vw] max-w-[218px] shrink-0 snap-center flex flex-col items-center"
-                >
-                  {/* Gold hanging mini-rod matching velvet banner width */}
-                  <div
-                    aria-hidden="true"
-                    className="h-2 w-[92%] rounded-full border border-[#f2d288]/50 bg-gradient-to-b from-[#f3d48b] via-[#b48236] to-[#593a10] shadow-[0_2px_10px_rgba(0,0,0,0.8)]"
-                  />
+                <article className={`banners-mobile-item${isSelected ? " is-expanded" : ""}`} key={spec.id} data-banner-id={spec.id} style={{ "--domain-velvet": spec.velvetHex } as React.CSSProperties}>
+                  <span className="banners-mobile-rod" aria-hidden="true" />
                   <button
                     type="button"
+                    className="banners-mobile-button"
+                    aria-expanded={isSelected}
+                    aria-controls={`domain-description-${spec.id}`}
+                    aria-label={`${isSelected ? "Collapse" : "Expand"} ${spec.name}`}
                     onClick={() => {
-                      setMobileSlide(idx);
-                      if (isSelected) {
-                        setActiveIndex(null);
-                      } else {
+                      setHoveredIndex(null);
+                      setSelectedIndex((current) => {
+                        if (current === idx) return null;
                         playSfx("bannerAwaken");
                         playSfx("plaqueReveal");
-                        setActiveIndex(idx);
-                      }
+                        return idx;
+                      });
                     }}
-                    aria-expanded={isSelected}
-                    aria-label={`Banner ${spec.roman}: ${spec.name}`}
-                    className={`relative -mt-0.5 w-full transition-all duration-300 ${
-                      isSelected
-                        ? "drop-shadow-[0_0_20px_rgba(232,198,129,0.52)]"
-                        : isDim
-                          ? "opacity-60 brightness-75"
-                          : "opacity-100"
-                    }`}
-                    style={{ aspectRatio: BANNER_ASPECT_RATIO }}
                   >
-                    <span className="sr-only">
-                      {spec.roman} — {spec.name}: {spec.description}
+                    <span className="banners-mobile-emblem" aria-hidden="true">
+                      <BannerEmblemSvg id={spec.id} lightFabric={spec.isLightFabric} className="h-full w-full" />
                     </span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={spec.fabricSrc}
-                      alt=""
-                      draggable={false}
-                      className="h-full w-full object-fill select-none"
-                    />
-                    <div
-                      className="pointer-events-none absolute"
-                      style={{
-                        left: `${spec.pos.emCxU * 100}%`,
-                        top: `${spec.pos.emCyV * 100}%`,
-                        width: `${(spec.pos.emPx / spec.texSize.w) * 100}%`,
-                        aspectRatio: "1 / 1",
-                        transform: "translate(-50%, -50%)",
-                      }}
-                    >
-                      <BannerEmblemSvg
-                        id={spec.id}
-                        lightFabric={spec.isLightFabric}
-                        className="h-full w-full"
-                      />
-                    </div>
+                    <span className="banners-mobile-divider" aria-hidden="true" />
+                    <span className="banners-mobile-label">{spec.name}</span>
+                    <span className="banners-mobile-chevron" aria-hidden="true">›</span>
                   </button>
-                </div>
+                  <div className="banners-mobile-description" id={`domain-description-${spec.id}`} hidden={!isSelected}>
+                    {spec.description}
+                  </div>
+                </article>
               );
             })}
           </div>
-
-          {/* Mobile Carousel Prev / Next Controls & Roman Pip Strip */}
-          <div className="mt-1 flex items-center justify-center gap-3 px-4">
-            <button
-              type="button"
-              onClick={() => scrollToMobileSlide(mobileSlide - 1)}
-              disabled={mobileSlide === 0}
-              aria-label="Previous banner"
-              className="banners-nav-arrow"
-            >
-              ‹
-            </button>
-            <div className="flex items-center gap-1.5">
-              {SEVEN_BANNERS.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => scrollToMobileSlide(idx)}
-                  aria-label={`Scroll to Banner ${s.roman}`}
-                  className={`h-2 rounded-full transition-all ${
-                    mobileSlide === idx
-                      ? "w-5 bg-[#e8c681]"
-                      : activeIndex === idx
-                        ? "w-2 bg-[#c9a15d]"
-                        : "w-2 bg-[#c9a15d]/30"
-                  }`}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => scrollToMobileSlide(mobileSlide + 1)}
-              disabled={mobileSlide === SEVEN_BANNERS.length - 1}
-              aria-label="Next banner"
-              className="banners-nav-arrow"
-            >
-              ›
-            </button>
-          </div>
-
-          {/* Mobile Awakened Plaque Card (only rendered after tap; hidden in default mystery state) */}
-          {activeBanner && (
-            <div className="mx-auto mt-4 w-full max-w-sm px-4">
-              <RoyalPlaqueCard
-                spec={activeBanner}
-                mobile
-                onClose={() => setActiveIndex(null)}
-              />
-            </div>
-          )}
+          <div className="banners-mobile-compass" aria-hidden="true"><span /></div>
         </div>
       </div>
 

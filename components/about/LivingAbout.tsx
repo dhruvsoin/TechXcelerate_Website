@@ -116,7 +116,7 @@ void main() {
     float cFast = fbm(vec2(uv.x * 5.6 - t * 0.020, uv.y * 8.4 - 0.4));
     float cloudWisp = smoothstep(0.42, 0.78, cSlow * 0.58 + cFast * 0.42);
     float behindGlow = 0.5 + 0.5 * sin(t * 0.36 + uv.x * 1.4);
-    col += vec3(0.10, 0.18, 0.27) * cloudWisp * skyMask * (0.28 + behindGlow * 0.22);
+    col += vec3(0.10, 0.075, 0.05) * cloudWisp * skyMask * (0.28 + behindGlow * 0.22);
   }
 
   // 5. Distant Mountain Castle Lit Windows Flicker + Mist around Base (x: 0.65..0.95, y: 0.02..0.33)
@@ -125,13 +125,13 @@ void main() {
   if (castleWins > 0.01) {
     float winGlow = smoothstep(0.48, 0.88, col.r - col.b * 0.32);
     float hearth = sin(t * 4.8 + uv.x * 170.0) * 0.5 + sin(t * 10.6 + uv.y * 130.0) * 0.5;
-    col += vec3(0.32, 0.18, 0.05) * winGlow * castleWins * (0.45 + 0.55 * hearth);
+    col += vec3(0.24, 0.14, 0.055) * winGlow * castleWins * (0.36 + 0.44 * hearth);
   }
   float mtnMist = smoothstep(0.620, 0.710, uv.x) * (1.0 - smoothstep(0.920, 0.975, uv.x))
                 * smoothstep(0.165, 0.220, uv.y) * (1.0 - smoothstep(0.310, 0.345, uv.y));
   if (mtnMist > 0.005) {
     float mNoise = fbm(vec2(uv.x * 4.2 - t * 0.015, uv.y * 7.2));
-    col += vec3(0.12, 0.20, 0.29) * smoothstep(0.45, 0.78, mNoise) * mtnMist * 0.24;
+    col += vec3(0.12, 0.09, 0.06) * smoothstep(0.45, 0.78, mNoise) * mtnMist * 0.2;
   }
 
   // 6. Silver Panel Borders, Top Shield Halo, Icy-Blue Edge Flares & Traveling Highlights
@@ -145,17 +145,17 @@ void main() {
   float icePulse = 0.68 + 0.32 * sin(t * 1.35);
 
   float blueChroma = clamp(col.b - col.r * 0.55, 0.0, 1.0);
-  col += vec3(0.24, 0.56, 0.78) * (frameBandTop * sweepTop + frameBandBot * sweepBot) * 0.42;
+  col += vec3(0.28, 0.2, 0.12) * (frameBandTop * sweepTop + frameBandBot * sweepBot) * 0.3;
 
   // Breathing Shield Emblem Top Halo (0.500, 0.336) & Bottom Diamond Halo (0.500, 0.829)
   float dShield = length((uv - vec2(0.500, 0.336)) * vec2(1.0, 0.85));
   float dDiamond = length((uv - vec2(0.500, 0.829)) * vec2(1.0, 0.85));
-  col += vec3(0.20, 0.54, 0.80) * exp(-dShield * 16.0) * (0.045 + 0.045 * sin(t * 1.15));
-  col += vec3(0.22, 0.62, 0.90) * exp(-dDiamond * 18.0) * (0.06 + 0.05 * icePulse);
+  col += vec3(0.23, 0.16, 0.09) * exp(-dShield * 16.0) * (0.035 + 0.035 * sin(t * 1.15));
+  col += vec3(0.3, 0.21, 0.12) * exp(-dDiamond * 18.0) * (0.045 + 0.035 * icePulse);
 
   // Synced Icy-Blue Reflection on Stone Floor beneath Panel (x: 0.36..0.64, y: 0.86..1.00)
   float dFloorBlue = exp(-length((uv - vec2(0.500, 0.940)) * vec2(3.4, 7.5)));
-  col += vec3(0.18, 0.52, 0.78) * dFloorBlue * blueChroma * (0.14 + 0.12 * icePulse);
+  col += vec3(0.16, 0.11, 0.065) * dFloorBlue * blueChroma * (0.1 + 0.08 * icePulse);
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -399,13 +399,13 @@ export default function LivingAbout({ stageRef }: LivingAboutProps) {
             ctx2d.fill();
           } else if (p.kind === "smokeL" || p.kind === "smokeR") {
             const rad = ((p.size * (0.8 + norm * 1.9)) * w) / 1400;
-            ctx2d.fillStyle = `rgba(184, 197, 208, ${(p.alpha * env).toFixed(3)})`;
+            ctx2d.fillStyle = `rgba(176, 156, 128, ${(p.alpha * env).toFixed(3)})`;
             ctx2d.beginPath();
             ctx2d.arc(px, py, rad, 0, Math.PI * 2);
             ctx2d.fill();
           } else {
             const rad = (p.size * w) / 1400;
-            ctx2d.fillStyle = `rgba(101, 200, 245, ${(p.alpha * env * 0.55).toFixed(3)})`;
+            ctx2d.fillStyle = `rgba(146, 119, 81, ${(p.alpha * env * 0.42).toFixed(3)})`;
             ctx2d.beginPath();
             ctx2d.ellipse(px, py, rad * 2.1, rad * 0.45, 0, 0, Math.PI * 2);
             ctx2d.fill();

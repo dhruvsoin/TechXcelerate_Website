@@ -4,16 +4,15 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { realmAudio } from "@/components/sound/realm-audio";
-import { site } from "@/content/site";
-import LivingAbout from "./LivingAbout";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const PARAGRAPH_ONE =
-  `TechXcelerate is the ${site.label} of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru. It serves as a dynamic platform for students from diverse institutions to come together, compete, collaborate and showcase their capabilities.`;
+  "TechXcelerate is the Inter-Institution IT Fest of the Department of Computational Studies, School of Computational and Physical Sciences, Kristu Jayanti University, Bengaluru. It serves as a dynamic platform for students from diverse institutions to come together, compete, collaborate and showcase their capabilities.";
 
 const PARAGRAPH_TWO =
   "Through a diverse lineup of ten competitions, the fest aims to identify emerging talent, encourage innovation and provide opportunities for participants to transform their knowledge and ideas into meaningful solutions. More than a competition, TechXcelerate is a celebration of ideas, ingenuity and the next generation of technological pioneers.";
+
 
 export default function AboutScene({ asChapter = false }: { asChapter?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -22,8 +21,18 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
 
   useEffect(() => {
     const el = sectionRef.current;
-    const stage = stageRef.current;
-    if (!el || !stage) return;
+    if (!el || !stageRef.current) return;
+
+    const motionObserver = new IntersectionObserver(([entry]) => {
+      el.classList.toggle("about-is-visible", Boolean(entry?.isIntersecting));
+    }, { rootMargin: "120px 0px" });
+    motionObserver.observe(el);
+
+    const syncDocumentVisibility = () => {
+      el.classList.toggle("about-document-hidden", document.hidden);
+    };
+    syncDocumentVisibility();
+    document.addEventListener("visibilitychange", syncDocumentVisibility);
 
     const audioTrigger = asChapter
       ? ScrollTrigger.create({
@@ -79,44 +88,14 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
         });
       }
 
-      // Subtle multi-layer depth parallax (3–7px), keeping ABOUT title & readable prose rock-steady
-      const desktop = window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
-      let raf = 0;
-      let tx = 0;
-      let ty = 0;
-      let cx = 0;
-      let cy = 0;
-
-      const onMove = (e: PointerEvent) => {
-        if (!desktop || e.pointerType !== "mouse") return;
-        tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-        ty = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      };
-      const tick = () => {
-        raf = requestAnimationFrame(tick);
-        if (document.hidden || !desktop) return;
-        cx += (tx - cx) * 0.055;
-        cy += (ty - cy) * 0.055;
-        stage.style.setProperty("--ab-px", `${(-cx * 3.8).toFixed(2)}px`);
-        stage.style.setProperty("--ab-py", `${(-cy * 2.8).toFixed(2)}px`);
-        stage.style.setProperty("--ab-fgx", `${(cx * 6.5).toFixed(2)}px`);
-        stage.style.setProperty("--ab-fgy", `${(cy * 4.5).toFixed(2)}px`);
-      };
-
-      if (desktop) {
-        window.addEventListener("pointermove", onMove, { passive: true });
-        raf = requestAnimationFrame(tick);
-      }
-
-      return () => {
-        cancelAnimationFrame(raf);
-        window.removeEventListener("pointermove", onMove);
-      };
     });
 
     return () => {
       audioTrigger?.kill();
       mm.revert();
+      motionObserver.disconnect();
+      document.removeEventListener("visibilitychange", syncDocumentVisibility);
+      el.classList.remove("about-is-visible", "about-document-hidden");
       realmAudio?.ascent(0);
     };
   }, [asChapter]);
@@ -129,7 +108,7 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
       id={asChapter ? "ascent" : "about-citadel"}
       data-chapter={asChapter ? "ascent" : undefined}
       aria-labelledby="about-main-title"
-      className="about-section bg-[#05090D] text-[#E5E2DA]"
+      className="about-section bg-[#0B0907] text-[#D0C4B2]"
     >
       {/* ============================================================
           Primary 16:9 Midnight Citadel Hall Stage
@@ -138,11 +117,11 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
         {/* Background Plate & Living Environmental Shaders (Subtle 3–4px Depth Layer) */}
         <div data-ab="bg" className="about-plx-bg">
           <picture className="about-picture">
-            <source media="(min-width: 1280px)" srcSet="/about/about-plate-4k.webp" />
-            <source media="(min-width: 640px)" srcSet="/about/about-plate-2k.webp" />
+            <source media="(min-width: 1280px)" srcSet="/about/about-knowledge-desktop.webp" />
+            <source media="(min-width: 640px)" srcSet="/about/about-knowledge-tablet.webp" />
             <img
-              src="/about/about-plate-mobile.webp"
-              alt="Stormy midnight medieval stone hall with two burning iron fire braziers, a black royal banner bearing a silver wolf crest, a sunlit mountain castle keep, and an ornate silver-bordered obsidian panel"
+              src="/about/about-knowledge-mobile.webp"
+              alt="Peaceful midnight Gothic knowledge chamber with an embroidered fabric banner, ancient books, an armillary sphere, moonlit castle, map table, lantern and scrolls"
               className="about-bg-img"
               loading={asChapter ? "lazy" : "eager"}
               fetchPriority={asChapter ? "low" : "high"}
@@ -151,8 +130,13 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
             />
           </picture>
 
-          <div data-ab="env" className="about-layer-wrap">
-            <LivingAbout stageRef={stageRef} />
+          <div data-ab="env" className="about-layer-wrap" aria-hidden="true">
+            <span className="about-cloud-layer about-cloud-layer-back" />
+            <span className="about-cloud-layer about-cloud-layer-front" />
+            <span className="about-moonlight-shift" />
+            <span className="about-waterfall-flow" />
+            <span className="about-environment-mist about-mist-valley" />
+            <span className="about-environment-mist about-mist-table" />
           </div>
         </div>
 
@@ -176,6 +160,13 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
 
         {/* Real HTML Monumental Silver ABOUT Title centered cleanly in Sky above Shield */}
         <div data-ab="title" className="about-title-anchor">
+          <svg className="about-title-ornament" viewBox="0 0 1000 180" aria-hidden="true">
+            <circle cx="500" cy="74" r="61" />
+            <circle cx="500" cy="74" r="53" />
+            <path d="M500 2v31M500 115v27M428 74h26M546 74h26M449 23l19 19M532 106l19 19M551 23l-19 19M468 106l-19 19" />
+            <path className="about-laurel" d="M262 146C225 128 197 99 184 63M738 146c37-18 65-47 78-83" />
+            <path className="about-leaf" d="M237 131c-20-2-31-13-36-27 18 0 31 8 36 27ZM218 111c-18-5-27-18-28-31 17 4 27 14 28 31ZM204 86c-14-9-19-23-15-36 14 8 20 21 15 36ZM197 62c-9-13-9-27-1-38 10 12 11 25 1 38ZM763 131c20-2 31-13 36-27-18 0-31 8-36 27ZM782 111c18-5 27-18 28-31-17 4-27 14-28 31ZM796 86c14-9 19-23 15-36-14 8-20 21-15 36ZM803 62c9-13 9-27 1-38-10 12-11 25-1 38Z" />
+          </svg>
           <span className="about-title-aura" aria-hidden="true" />
           <TitleTag id="about-main-title" className="about-title">
             ABOUT
@@ -185,14 +176,10 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
 
         {/* Desktop & Tablet (>= 768px): Steady Obsidian & Icy-Silver Central Panel Content */}
         <div data-ab="panel" className="about-panel-shell flex">
-          <div className="md:hidden about-m-plaque">
-            <p className="about-m-kicker">Kristu Jayanti University · Bengaluru</p>
-            <p className="about-m-lead">{site.label}</p>
-            <p className="about-m-hint">Scroll below to read the charter</p>
-          </div>
           <div className="hidden md:flex about-panel-glass">
             <div className="about-panel-copy">
               <p data-ab="copy">{PARAGRAPH_ONE}</p>
+              <div className="about-copy-divider" aria-hidden="true"><span /><i /><span /></div>
               <p data-ab="copy">{PARAGRAPH_TWO}</p>
             </div>
           </div>

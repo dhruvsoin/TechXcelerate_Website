@@ -17,9 +17,9 @@ export default function ScheduleInstruments() {
       >
         <defs>
           <radialGradient id="schedWayGlow">
-            <stop offset="0%" stopColor="#ffc66d" stopOpacity="0.85" />
-            <stop offset="55%" stopColor="#d4af37" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#d4af37" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--royal-gold)" stopOpacity="0.58" />
+            <stop offset="55%" stopColor="var(--ancient-gold)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--ancient-gold)" stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -27,7 +27,7 @@ export default function ScheduleInstruments() {
         <path
           d="M 56 252 Q 80 248 98 239 Q 116 224 126 208"
           fill="none"
-          stroke="#ffc66d"
+          stroke="var(--royal-gold)"
           strokeWidth="2.2"
           strokeLinecap="round"
           className="schedule-route-pulse"
@@ -38,7 +38,7 @@ export default function ScheduleInstruments() {
         <path
           d="M 1024 300 Q 1002 321 965 321 C 1022 330 1026 366 992 382 Q 962 405 908 392"
           fill="none"
-          stroke="#ffc66d"
+          stroke="var(--royal-gold)"
           strokeWidth="2.4"
           strokeLinecap="round"
           className="schedule-route-pulse is-right"
@@ -53,13 +53,13 @@ export default function ScheduleInstruments() {
         <svg viewBox="0 0 60 60" className="h-full w-full">
           <defs>
             <linearGradient id="schedSandGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#fff1b8" />
-              <stop offset="50%" stopColor="#ffc66d" />
-              <stop offset="100%" stopColor="#c89b45" />
+              <stop offset="0%" stopColor="var(--gold-highlight)" />
+              <stop offset="50%" stopColor="var(--royal-gold)" />
+              <stop offset="100%" stopColor="var(--aged-bronze)" />
             </linearGradient>
           </defs>
           {/* Ambient Golden Hourglass Aura */}
-          <circle cx="30" cy="30" r="24" fill="rgba(255, 198, 109, 0.14)" className="schedule-hg-aura" />
+          <circle cx="30" cy="30" r="24" fill="var(--gold-glow)" className="schedule-hg-aura" />
 
           {/* Upper Bulb Slight Breathing Level */}
           <path
@@ -74,7 +74,7 @@ export default function ScheduleInstruments() {
             y1="28.5"
             x2="30"
             y2="41.5"
-            stroke="#ffe8a3"
+            stroke="var(--gold-highlight)"
             strokeWidth="1.25"
             strokeDasharray="2.5 2.5"
             className="schedule-hg-stream"
@@ -94,20 +94,20 @@ export default function ScheduleInstruments() {
         <svg viewBox="0 0 100 100" className="h-full w-full">
           <defs>
             <linearGradient id="schedNeedleLight" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#fff5cf" />
-              <stop offset="50%" stopColor="#ffc66d" />
-              <stop offset="100%" stopColor="#9c7227" />
+              <stop offset="0%" stopColor="var(--gold-highlight)" />
+              <stop offset="50%" stopColor="var(--royal-gold)" />
+              <stop offset="100%" stopColor="var(--gold-shadow)" />
             </linearGradient>
           </defs>
           <g className="schedule-compass-needle-group">
             {/* North tip (bright warm antique gold) */}
-            <polygon points="50,18 53.6,50 50,50" fill="#ffe6a1" />
+            <polygon points="50,18 53.6,50 50,50" fill="var(--gold-highlight)" />
             <polygon points="50,18 46.4,50 50,50" fill="url(#schedNeedleLight)" />
             {/* South tail (burnished bronze) */}
-            <polygon points="50,82 53.2,50 50,50" fill="#8b6220" />
-            <polygon points="50,82 46.8,50 50,50" fill="#b78632" />
+            <polygon points="50,82 53.2,50 50,50" fill="var(--gold-shadow)" />
+            <polygon points="50,82 46.8,50 50,50" fill="var(--aged-bronze)" />
             {/* Center Brass Jewelled Cap */}
-            <circle cx="50" cy="50" r="4.2" fill="#ffe39d" stroke="#744d15" strokeWidth="1.2" />
+            <circle cx="50" cy="50" r="4.2" fill="var(--royal-gold)" stroke="var(--gold-shadow)" strokeWidth="1.2" />
           </g>
         </svg>
       </div>

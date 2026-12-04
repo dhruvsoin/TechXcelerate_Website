@@ -15,7 +15,7 @@ export default function Home() {
       <SevenBannersSection />
       <CollegeSection />
       <ScheduleView events={ALL_EVENTS} asChapter />
-      <ContactView events={ALL_EVENTS} asChapter />
+      <ContactView asChapter />
       <PauseOffscreen />
     </main>
   );

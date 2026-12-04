@@ -20,19 +20,19 @@ export default function AboutPage() {
       <link
         rel="preload"
         as="image"
-        href="/about/about-plate-4k.webp"
+        href="/about/about-knowledge-desktop.webp"
         media="(min-width: 1280px)"
       />
       <link
         rel="preload"
         as="image"
-        href="/about/about-plate-2k.webp"
+        href="/about/about-knowledge-tablet.webp"
         media="(min-width: 640px) and (max-width: 1279.98px)"
       />
       <link
         rel="preload"
         as="image"
-        href="/about/about-plate-mobile.webp"
+        href="/about/about-knowledge-mobile.webp"
         media="(max-width: 639.98px)"
       />
       <AboutScene />
