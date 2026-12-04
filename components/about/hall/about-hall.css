@@ -1,0 +1,133 @@
+/*
+ * Desktop About chamber, drawn on the 1599-unit canvas of the reference (1 unit = 0.06254cqw).
+ * The tapestry is built from a fixed head and foot with a middle that grows with the paragraphs,
+ * so the text is never squeezed into artwork coordinates.
+ */
+.ab { display: none; }
+
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+  .ab { display: block; position: relative; overflow: hidden; background: #060607; }
+  section.about-section { padding-top: 0; }
+}
+
+/* the cap only bites on ultrawide screens */
+.ab-stage { position: relative; width: min(100%, max(1280px, 190svh)); margin: 0 auto; padding-top: 4.5rem; overflow: hidden; isolation: isolate; container: ab / inline-size; }
+
+/* ---------------------------------------------------------------- scenery */
+.ab-env { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.ab-env > * { position: absolute; display: block; }
+.ab-vault { inset: 0; background: radial-gradient(40% 20% at 50% 8%, rgb(26 36 46 / 0.4), transparent 78%), #060607; }
+
+.ab-wall { top: 4.25rem; width: 32.52%; aspect-ratio: 520 / 902; }
+.ab-wall { mask-image: linear-gradient(transparent, #000 3.5%); }
+.ab-wall.is-l { left: 0; }
+.ab-wall.is-r { right: 0; }
+.ab-wall > span { position: absolute; display: block; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.ab-wall-art { inset: 0; }
+.is-l > .ab-wall-art { background-image: url(/about/hall/wall-l.webp); }
+.is-r > .ab-wall-art { background-image: url(/about/hall/wall-r.webp); }
+
+.ab-redbanner { left: 30%; top: 7.32%; width: 18.08%; height: 42.57%; background-image: url(/about/hall/red-banner.webp); }
+.ab-ivy { transform-origin: 50% 0; animation: ab-leaf 7.5s ease-in-out infinite alternate; }
+.ab-ivy.is-a { left: 7.31%; top: 0; width: 14.62%; height: 49.45%; background-image: url(/about/hall/ivy-a.webp); }
+.ab-ivy.is-b { left: 21.92%; top: 0; width: 9.23%; height: 48.78%; background-image: url(/about/hall/ivy-b.webp); animation-duration: 9.5s; animation-delay: -3s; }
+.ab-globe-light { left: 12%; top: 60%; width: 30%; height: 18%; background: radial-gradient(30% 30% at 55% 45%, rgb(163 157 145 / 0.2), transparent 80%); animation: ab-breathe 8s ease-in-out infinite alternate; }
+
+.ab-sky { left: 50%; top: 2%; width: 45%; height: 23%; overflow: hidden; mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+.ab-cloud { position: absolute; inset: 0 -70%; background: url(/domains/mist.webp) center / 100% 100% no-repeat; opacity: 0.24; animation: ab-cloud 52s ease-in-out infinite alternate; }
+.ab-cloud.is-far { inset: -25% -70% 30%; opacity: 0.14; animation-duration: 71s; animation-direction: alternate-reverse; }
+.ab-moon { left: 66.5%; top: 8.4%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(205 220 236 / 0.24), rgb(160 182 205 / 0.08) 62%, transparent); animation: ab-breathe 12s ease-in-out infinite alternate; }
+.ab-valley { left: 52%; top: 38%; width: 46%; height: 22%; overflow: hidden; mask-image: radial-gradient(closest-side, #000 35%, transparent); }
+.ab-valley .ab-cloud { opacity: 0.18; animation-duration: 44s; }
+.ab-water { left: 68.27%; top: 31.49%; width: 12.69%; height: 15.52%; overflow: hidden; mask: url(/about/hall/waterfall.webp) center / 100% 100% no-repeat; }
+.ab-water i { position: absolute; inset: -48px 0 0; background: repeating-linear-gradient(101deg, transparent 0 3px, rgb(235 244 252 / 0.1) 3px 4px, transparent 4px 9px), repeating-linear-gradient(180deg, transparent 0 9px, rgb(214 228 240 / 0.42) 14px, transparent 22px 24px); animation: ab-fall 1.25s linear infinite; }
+
+.ab-fog { background: url(/domains/mist.webp) center / 100% 100% no-repeat; will-change: transform; animation: ab-drift 40s ease-in-out infinite alternate; }
+.ab-fog.is-back { left: -10%; bottom: 8cqw; width: 120%; height: 18cqw; opacity: 0.16; animation-duration: 55s; }
+.ab-fog.is-left, .ab-fog.is-right { mask-image: radial-gradient(closest-side, #000 45%, transparent); }
+.ab-fog.is-left { left: -14%; bottom: -3cqw; width: 52%; height: 15cqw; opacity: 0.3; }
+.ab-fog.is-right { right: -14%; bottom: -3cqw; width: 52%; height: 15cqw; opacity: 0.26; animation-direction: alternate-reverse; animation-duration: 47s; }
+.ab-dust { left: calc(5% + var(--n) * 11.5%); top: calc(20% + var(--n) * 7.5%); width: 2px; height: 2px; border-radius: 50%; background: #9c9484; opacity: 0; animation: ab-dust 26s linear infinite; animation-delay: calc(var(--n) * -2.9s); }
+
+/* ---------------------------------------------------------------- title */
+.ab-title { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; height: 7cqw; pointer-events: none; }
+.ab-laurel { display: block; flex: none; width: 5.13cqw; aspect-ratio: 82 / 122; margin-top: 0.8cqw; background: url(/about/hall/laurel.webp) center / 100% 100% no-repeat; animation: ab-glint 9s ease-in-out infinite alternate; }
+.ab-laurel.is-mirrored { scale: -1 1; animation-delay: -4s; }
+.ab-heading { margin: 0; padding-left: 0.13em; font-family: var(--font-cinzel), Georgia, serif; font-size: clamp(46px, 5.5cqw, 100px); font-weight: 500; line-height: 1; letter-spacing: 0.13em; text-transform: uppercase; pointer-events: auto;
+  background: linear-gradient(180deg, #ece8df 10%, #bdb7aa 44%, #6c675e 60%, #d2ccbe 76%, #7d766a 96%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0.2cqw 0.18cqw #000); }
+.ab-title-rule { position: absolute; left: 50%; top: 6.25cqw; width: 22.5cqw; height: 1.25cqw; translate: -50% 0; }
+
+/* ---------------------------------------------------------------- the great tapestry */
+.ab-banner { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; width: 73.48%; margin: -0.25cqw 0 0 13.32%; }
+.ab-banner > :not(.ab-velvet, .ab-loose) { grid-column: 1; }
+.ab-velvet { grid-column: 1; grid-row: 1 / 4; margin: 4.1cqw 5.1% 9.8cqw; background: radial-gradient(70% 60% at 50% 45%, transparent 40%, rgb(0 0 0 / 0.45)), linear-gradient(103deg, transparent 6%, rgb(255 255 255 / 0.016) 11%, transparent 17%, transparent 30%, rgb(0 0 0 / 0.35) 37%, transparent 45%, transparent 63%, rgb(255 255 255 / 0.014) 70%, transparent 78%, rgb(0 0 0 / 0.3) 86%, transparent 93%), url(/about/hall/velvet.webp) 0 0 / 30cqw auto, #0a0a0b; }
+.ab-top { position: relative; grid-row: 1; aspect-ratio: 1175 / 97; background: url(/about/hall/banner-top.webp) center / 100% 100% no-repeat; pointer-events: none; }
+.ab-bottom { position: relative; grid-row: 3; aspect-ratio: 1175 / 197; background: url(/about/hall/banner-bottom.webp) center / 100% 100% no-repeat; pointer-events: none; }
+.ab-mid { position: relative; grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 31.27cqw; }
+.ab-edge { position: absolute; top: 0; bottom: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
+.ab-edge.is-l { left: 0; width: 11.24%; background-image: url(/about/hall/banner-left.webp); }
+.ab-edge.is-r { right: 0; width: 11.32%; background-image: url(/about/hall/banner-right.webp); }
+.ab-loose { position: absolute; z-index: 1; top: 2.5cqw; bottom: 0.25cqw; width: 5.02%; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; --wc-amp: 0.5%; }
+.ab-loose.is-l { left: 0.51%; background-image: url(/about/hall/loose-left.webp); }
+.ab-loose.is-r { left: 94.38%; background-image: url(/about/hall/loose-right.webp); }
+
+.ab-top-light, .ab-bottom-light { position: absolute; inset: 0; display: block; mask-size: 100% 100%; mask-repeat: no-repeat; }
+.ab-top-light { mask-image: url(/about/hall/banner-top.webp); background: radial-gradient(14% 90% at 30% 55%, rgb(150 168 190 / 0.2), transparent), radial-gradient(18% 90% at 71% 45%, rgb(150 168 190 / 0.16), transparent), radial-gradient(9% 80% at 97% 30%, rgb(167 119 66 / 0.34), transparent); animation: ab-breathe 6.5s ease-in-out infinite alternate; }
+.ab-bottom-light { mask-image: url(/about/hall/banner-bottom.webp), linear-gradient(transparent 4%, #000 62%); mask-composite: intersect; background: radial-gradient(22% 80% at 98% 45%, rgb(167 119 66 / 0.42), transparent), radial-gradient(18% 70% at 4% 55%, rgb(150 168 190 / 0.16), transparent); animation: ab-lamp 4.2s ease-in-out infinite; }
+.ab-star-light { position: absolute; left: 50%; top: 48%; width: 11%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 196 160 / 0.28), transparent); animation: ab-breathe 5.4s ease-in-out infinite alternate; }
+
+.ab-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 1.55cqw; width: 70.6%; padding-block: 1.4cqw 0.25cqw; }
+.ab-copy p { margin: 0; font-family: var(--font-eb-garamond), var(--font-cormorant), Georgia, serif; font-size: clamp(19px, 1.8cqw, 34px); font-weight: 500; line-height: 1.31; letter-spacing: 0.006em; text-align: center; text-wrap: balance; color: #d8d3c8; text-shadow: 0 1px 3px #000; }
+.ab-rule { display: block; width: 60%; height: auto; }
+
+/* ---------------------------------------------------------------- lantern */
+.ab-lantern { position: absolute; z-index: 4; top: 4.25rem; right: 0; width: 32.52%; aspect-ratio: 520 / 902; pointer-events: none; }
+.ab-lantern > span { position: absolute; display: block; }
+.ab-lantern-glow { left: 83.6%; top: 77.4%; width: 38%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(167 119 66 / 0.34), rgb(167 119 66 / 0.1) 46%, transparent); animation: ab-lamp 3.3s ease-in-out infinite; }
+.ab-flame { left: 79.8%; top: 73.6%; width: 7.69%; height: 7.32%; background: url(/about/hall/flame.webp) center / 100% 100% no-repeat; transform-origin: 50% 82%; animation: ab-flame 0.95s ease-in-out infinite alternate; }
+.ab-book-light { left: 62%; top: 82%; width: 36%; height: 10%; background: radial-gradient(closest-side, rgb(167 119 66 / 0.2), transparent); animation: ab-lamp 3.3s ease-in-out infinite; }
+
+/* tablets: the tapestry takes the width and the paragraphs set its height */
+@container ab (max-width: 1099px) {
+  .ab-banner { width: 94%; margin-left: 3%; }
+  .ab-copy { width: 74%; gap: 14px; }
+}
+
+/* ---------------------------------------------------------------- entrance (once) */
+.ab-env { transition: opacity 450ms ease; }
+.ab-heading { transition: opacity 350ms ease 80ms; }
+.ab-laurel, .ab-title-rule { transition: opacity 350ms ease 180ms; }
+.ab-banner { transition: opacity 400ms ease 160ms; }
+.ab-copy p:first-of-type { transition: opacity 350ms ease 360ms; }
+.ab-rule { transition: opacity 300ms ease 460ms; }
+.ab-copy p:last-of-type { transition: opacity 350ms ease 540ms; }
+.ab-fog, .ab-dust, .ab-lantern, .ab-cloud, .ab-water { transition: opacity 600ms ease 800ms; }
+.ab[data-in="false"] :is(.ab-env, .ab-heading, .ab-laurel, .ab-title-rule, .ab-banner, .ab-copy p, .ab-rule, .ab-lantern) { opacity: 0; }
+.ab[data-in="false"] :is(.ab-fog, .ab-dust, .ab-cloud, .ab-water) { visibility: hidden; }
+
+/* ---------------------------------------------------------------- motion */
+@keyframes ab-leaf { from { transform: rotate(-0.35deg); } to { transform: rotate(0.45deg) skewX(0.3deg); } }
+@keyframes ab-cloud { from { transform: translateX(-20%); } to { transform: translateX(20%); } }
+@keyframes ab-breathe { from { opacity: 0.4; } to { opacity: 1; } }
+@keyframes ab-glint { from { filter: brightness(0.9); } to { filter: brightness(1.12); } }
+@keyframes ab-fall { from { transform: translateY(0); } to { transform: translateY(48px); } }
+@keyframes ab-drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes ab-dust { 0% { transform: translate(0, 0); opacity: 0; } 20%, 75% { opacity: 0.26; } 100% { transform: translate(2.4cqw, -6cqw); opacity: 0; } }
+@keyframes ab-lamp { 0%, 100% { opacity: 0.72; } 23% { opacity: 0.96; } 42% { opacity: 0.66; } 61% { opacity: 1; } 83% { opacity: 0.8; } }
+@keyframes ab-flame { 0% { transform: scale(1, 0.95); opacity: 0.5; } 50% { transform: scale(0.97, 1.07) skewX(1.6deg); opacity: 0.95; } 100% { transform: scale(1.02, 1) skewX(-1.2deg); opacity: 0.7; } }
+
+.ab[data-live="false"] *, .ab[data-live="false"] *::before { animation-play-state: paused !important; }
+
+/* slower machines keep the lantern and drop the wide moving layers */
+html[data-motion="lite"] .ab :is(.ab-cloud, .ab-water, .ab-dust, .ab-fog.is-back) { display: none; }
+html[data-motion="lite"] .ab :is(.ab-fog, .ab-loose, .ab-redbanner, .ab-ivy, .ab-laurel, .ab-top-light, .ab-moon, .ab-globe-light) { animation: none; }
+
+html[data-motion="reduced"] .ab * { animation: none !important; transition: none !important; }
+html[data-motion="reduced"] .ab :is(.ab-env, .ab-heading, .ab-laurel, .ab-title-rule, .ab-banner, .ab-copy p, .ab-rule, .ab-lantern) { opacity: 1; }
+html[data-motion="reduced"] .ab :is(.ab-fog) { visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ab * { animation: none !important; transition: none !important; }
+  .ab[data-in="false"] :is(.ab-env, .ab-heading, .ab-laurel, .ab-title-rule, .ab-banner, .ab-copy p, .ab-rule, .ab-lantern) { opacity: 1; }
+  .ab[data-in="false"] .ab-fog { visibility: visible; }
+}

@@ -17,9 +17,11 @@ type ScrollApi = {
   scrollTo: (target: string | number, opts?: ScrollOpts) => void;
   /** Register a named scroll position that is computed on demand (e.g. a point inside a pinned timeline). */
   registerTarget: (name: string, getY: () => number) => () => void;
+  /** Hold the page still while an overlay (the phone menu) is open. */
+  hold: (held: boolean) => void;
 };
 
-const ScrollContext = createContext<ScrollApi>({ scrollTo: () => {}, registerTarget: () => () => {} });
+const ScrollContext = createContext<ScrollApi>({ scrollTo: () => {}, registerTarget: () => () => {}, hold: () => {} });
 const targets = new Map<string, () => number>();
 
 export const useScroll = () => useContext(ScrollContext);
@@ -100,5 +102,11 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     };
   }, []);
 
-  return <ScrollContext.Provider value={{ scrollTo, registerTarget }}>{children}</ScrollContext.Provider>;
+  const hold = useCallback((held: boolean) => {
+    document.documentElement.style.overflow = held ? "hidden" : "";
+    if (held) lenisRef.current?.stop();
+    else lenisRef.current?.start();
+  }, []);
+
+  return <ScrollContext.Provider value={{ scrollTo, registerTarget, hold }}>{children}</ScrollContext.Provider>;
 }

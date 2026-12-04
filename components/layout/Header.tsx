@@ -1,17 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { navLinks, site } from "@/content/site";
+import { chapters, navLinks, site } from "@/content/site";
 import { useScroll } from "@/components/scroll/SmoothScroll";
+import "./header-phone.css";
+
+/** Which chapter a standalone page belongs to. */
+function routeChapter(pathname: string): string {
+  if (pathname === "/about") return "ascent";
+  if (pathname === "/schedule") return "schedule";
+  if (pathname === "/contact") return "raven-tower";
+  if (pathname === "/college") return "courtyard";
+  if (pathname.startsWith("/events")) return "realm-map";
+  if (pathname.startsWith("/register")) return "register";
+  return "";
+}
+
+/** The chapter of the home page that is on screen right now: the nearest one above the middle line. */
+function chapterInView(): string {
+  const middle = window.innerHeight * 0.5;
+  if (window.scrollY < middle) return "valley";
+  // the hero and the map share one long pinned scene, so past the first screen the map is the default
+  let current = "realm-map";
+  let nearest = -Infinity;
+  for (const { id } of chapters) {
+    if (id === "valley") continue;
+    const box = document.getElementById(id)?.getBoundingClientRect();
+    if (box && box.top <= middle && box.bottom > middle && box.top >= nearest) {
+      current = id;
+      nearest = box.top;
+    }
+  }
+  return current;
+}
 
 /** FR-01 — minimal transparent navigation that sits inside the landscape. */
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { scrollTo } = useScroll();
+  const { scrollTo, hold } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState("");
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -22,69 +53,83 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Mobile menu: lock scroll, focus first link, Escape closes.
+  const dismiss = useCallback(() => {
+    setOpen(false);
+    btnRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // Phone menu: hold the page, move focus in and keep it in, close on Escape or when the screen widens.
   useEffect(() => {
     if (!open) return;
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    panelRef.current?.querySelector<HTMLElement>("a")?.focus();
+    hold(true);
+    document.documentElement.dataset.menu = "open";
+    const panel = panelRef.current;
+    const focusFirst = requestAnimationFrame(() => panel?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true }));
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        btnRef.current?.focus();
-      }
+      if (e.key === "Escape") dismiss();
+      if (e.key !== "Tab" || !panel) return;
+      const stops = [btnRef.current!, ...panel.querySelectorAll<HTMLElement>("a")];
+      const i = stops.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? i - 1 : i + 1;
+      e.preventDefault();
+      stops[(next + stops.length) % stops.length].focus();
     };
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => wide.matches && setOpen(false);
     document.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
     return () => {
-      document.documentElement.style.overflow = prev;
+      cancelAnimationFrame(focusFirst);
       document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+      hold(false);
+      delete document.documentElement.dataset.menu;
     };
-  }, [open]);
+  }, [open, hold, dismiss]);
+
+  const toggle = () => {
+    if (!open) setActive(pathname === "/" ? chapterInView() : routeChapter(pathname));
+    setOpen(!open);
+  };
 
   const go = (targetId: string) => (e: React.MouseEvent) => {
-    setOpen(false);
-    const resolvedId = targetId;
-    const isHome = pathname === "/";
-
-    if (isHome) {
-      e.preventDefault();
-      scrollTo(`#${resolvedId}`);
+    e.preventDefault();
+    if (open) {
+      setOpen(false);
+      hold(false); // release before travelling, or the smooth scroll is ignored
+    }
+    if (pathname === "/") {
+      scrollTo(`#${targetId}`);
+    } else if (targetId === "valley") {
+      router.push("/");
+    } else if (targetId === "ascent") {
+      router.push("/about");
+    } else if (targetId === "schedule") {
+      router.push("/schedule");
+    } else if (targetId === "raven-tower") {
+      router.push("/contact");
     } else {
-      e.preventDefault();
-      if (resolvedId === "valley") {
-        router.push("/");
-      } else if (resolvedId === "ascent") {
-        router.push("/about");
-      } else if (resolvedId === "schedule") {
-        router.push("/schedule");
-      } else if (resolvedId === "raven-tower") {
-        router.push("/contact");
-      } else {
-        router.push(`/#${resolvedId}`);
-      }
+      router.push(`/#${targetId}`);
     }
   };
 
   return (
-    <header className={`site-nav ${scrolled ? "site-nav-scrolled" : ""}`}>
-      <div className="flex h-20 items-center justify-between px-6 sm:px-10 lg:px-[5.5vw]">
-        <a href="#valley" onClick={go("valley")} className="flex items-center gap-3" aria-label={`${site.name} — home`}>
+    <header className={`site-nav ${scrolled ? "site-nav-scrolled" : ""}${open ? " site-nav-open" : ""}`}>
+      <div className="site-nav-bar flex h-20 items-center justify-between px-6 sm:px-10 lg:px-[5.5vw]">
+        <a href="#valley" onClick={go("valley")} className="site-nav-home flex items-center gap-3" aria-label={`${site.name} — home`}>
           <Logo />
           <span className="nav-wordmark max-sm:hidden">{site.name}</span>
         </a>
 
         <nav aria-label="Main" className="max-lg:hidden">
           <ul className="flex items-center gap-[clamp(1.5rem,2.6vw,3rem)]">
-            {navLinks.map((c) => {
-              const hrefId = c.id;
-              return (
-                <li key={c.id}>
-                  <a href={`#${hrefId}`} onClick={go(c.id)} className="nav-link">
-                    {c.menu}
-                  </a>
-                </li>
-              );
-            })}
+            {navLinks.map((c) => (
+              <li key={c.id}>
+                <a href={`#${c.id}`} onClick={go(c.id)} className="nav-link">
+                  {c.menu}
+                </a>
+              </li>
+            ))}
             <li>
               <a href={site.hero.register.href} className="nav-link nav-link-gold">
                 {site.hero.register.label}
@@ -96,49 +141,51 @@ export default function Header() {
         <button
           ref={btnRef}
           type="button"
-          className="nav-menu-btn lg:hidden"
+          className="nav-shield lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
-          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={toggle}
         >
-          <span className="relative block h-3 w-6" aria-hidden="true">
-            <span className={`absolute left-0 h-px w-6 bg-current transition-transform duration-500 ${open ? "top-1/2 rotate-45" : "top-0"}`} />
-            <span className={`absolute left-0 h-px w-6 bg-current transition-transform duration-500 ${open ? "top-1/2 -rotate-45" : "bottom-0"}`} />
-          </span>
-          <span>{open ? "Close" : "Menu"}</span>
+          <svg viewBox="0 0 44 50" aria-hidden="true">
+            <path className="nav-shield-plate" d="M2 2h40v33L22 48 2 35Z" />
+            <path className="nav-shield-inner" d="M5.5 5.5h33v27.6L22 44 5.5 33.1Z" />
+            <g className="nav-shield-bars">
+              <path d="M12.5 15h19" />
+              <path d="M12.5 22h19" />
+              <path d="M12.5 29h19" />
+            </g>
+          </svg>
         </button>
       </div>
 
+      {/* tapping the dark around the board closes the menu */}
       <div
         ref={panelRef}
         id="mobile-menu"
-        className={`mobile-menu lg:hidden ${open ? "mobile-menu-open" : ""}`}
-        aria-hidden={!open}
+        className={`nav-menu lg:hidden${open ? " is-open" : ""}`}
         inert={!open}
+        data-lenis-prevent
+        onClick={(e) => e.target === e.currentTarget && dismiss()}
       >
-        <ul className="flex flex-col items-center gap-6">
-          {navLinks.map((c) => {
-            const hrefId = c.id;
-            return (
+        <nav className="nav-board" aria-label="Menu">
+          <ul>
+            {navLinks.map((c) => (
               <li key={c.id}>
-                <a
-                  href={`#${hrefId}`}
-                  onClick={go(c.id)}
-                  className="mobile-link"
-                >
-                  <span className="mobile-link-num">{c.numeral}</span>
+                <a href={`#${c.id}`} onClick={go(c.id)} aria-current={active === c.id ? "location" : undefined}>
+                  <span className="nav-board-num" aria-hidden="true">{c.numeral}</span>
                   {c.menu}
                 </a>
               </li>
-            );
-          })}
-          <li>
-            <a href={site.hero.register.href} onClick={() => setOpen(false)} className="mobile-link">
-              <span className="mobile-link-num" aria-hidden="true">✦</span>
-              {site.hero.register.label}
-            </a>
-          </li>
-        </ul>
+            ))}
+            <li>
+              <a href={site.hero.register.href} onClick={() => setOpen(false)} aria-current={active === "register" ? "page" : undefined} className="is-register">
+                <span className="nav-board-num" aria-hidden="true">✦</span>
+                {site.hero.register.label}
+              </a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </header>
   );

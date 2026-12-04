@@ -18,11 +18,7 @@ export const metadata: Metadata = {
 export default function SchedulePage() {
   return (
     <main className="min-h-screen bg-[#05090D] text-[#E9E1CF]">
-      <link
-        rel="preload"
-        as="image"
-        href="/schedule/schedule-council-chamber.webp"
-      />
+      <link rel="preload" as="image" href="/m/schedule/top.webp" media="(max-width: 1023.98px)" fetchPriority="high" />
       <ScheduleView events={ALL_EVENTS} />
     </main>
   );

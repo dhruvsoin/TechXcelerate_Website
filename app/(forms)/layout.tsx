@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Cinzel, Cinzel_Decorative, Geist } from 'next/font/google';
 import SmoothScroll from '@/components/scroll/SmoothScroll';
 import '../(site)/globals.css';
+import '@/components/mobile/site-phone.css';
 
 const display = Cinzel({
   variable: '--font-cinzel',

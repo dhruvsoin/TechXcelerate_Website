@@ -1,0 +1,115 @@
+/* Navigation below 1024px: the monogram in one corner, a bronze shield in the other and a menu board
+   that drops between them. Nothing here applies to the wide navigation. */
+
+.nav-shield, .nav-menu { display: none; }
+
+@media (max-width: 1023.98px) {
+  /* no band across the page: only the two corners are ever covered */
+  .site-nav, .site-nav.site-nav-scrolled, html[data-decree-page] .site-nav, html[data-decree-page] .site-nav.site-nav-scrolled { background: none; border: 0; pointer-events: none; }
+  .site-nav .site-nav-bar { height: calc(4rem + env(safe-area-inset-top)); align-items: flex-start; padding: calc(env(safe-area-inset-top) + 0.5rem) max(0.7rem, env(safe-area-inset-right)) 0 max(0.7rem, env(safe-area-inset-left)); }
+  .site-nav-home, .nav-shield { pointer-events: auto; }
+  .site-nav-home { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; border-radius: 50%; background: radial-gradient(closest-side, rgb(5 6 7 / 0.78) 55%, transparent); }
+  .site-nav-home svg { width: 2.5rem; height: 2.5rem; }
+  .site-nav-home .nav-wordmark { display: none; }
+
+  .nav-shield { display: block; position: relative; z-index: 2; width: 2.75rem; height: 3.125rem; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .nav-shield svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.7)); }
+  .nav-shield-plate { fill: rgb(8 9 10 / 0.9); stroke: #7d6240; stroke-width: 1.6; }
+  .nav-shield-inner { fill: none; stroke: rgb(163 155 141 / 0.28); stroke-width: 1; }
+  .nav-shield-bars path { stroke: #d8ceb9; stroke-width: 2.2; stroke-linecap: round; transform-origin: 22px 22px; transition: transform 0.3s ease, opacity 0.2s ease; }
+  .nav-shield[aria-expanded="true"] .nav-shield-bars path:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .nav-shield[aria-expanded="true"] .nav-shield-bars path:nth-child(2) { opacity: 0; }
+  .nav-shield[aria-expanded="true"] .nav-shield-bars path:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .nav-shield:active .nav-shield-plate { fill: #241a10; }
+  .nav-shield:focus-visible { outline: 2px solid #cdb386; outline-offset: 2px; }
+
+  .nav-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(env(safe-area-inset-top) + 4.4rem) 1rem calc(env(safe-area-inset-bottom) + 1.5rem);
+    background: rgb(3 4 5 / 0.86);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: auto;
+    transition: opacity 0.3s ease, visibility 0s 0.3s;
+  }
+  .nav-menu.is-open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  .nav-board {
+    position: relative;
+    width: min(100%, 22rem);
+    margin: auto 0;
+    padding: 0.8rem 0.75rem 1rem;
+    border: 1px solid #6f5736;
+    outline: 1px solid rgb(163 155 141 / 0.22);
+    outline-offset: -6px;
+    background: linear-gradient(180deg, #17191b, #0b0c0d 70%);
+    box-shadow: 0 24px 50px rgb(0 0 0 / 0.7);
+    transform: translateY(-12px);
+    transition: transform 0.35s ease;
+  }
+  .nav-menu.is-open .nav-board { transform: none; }
+  .nav-board::before { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; top: -4px; height: 7px; border-radius: 4px; background: linear-gradient(180deg, #a98a5a, #3d2d18); }
+  .nav-board ul { margin: 0; padding: 0; list-style: none; }
+  .nav-board li + li { background: linear-gradient(90deg, transparent, rgb(150 128 96 / 0.5), transparent) top / 100% 1px no-repeat; }
+  .nav-board a {
+    display: grid;
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.4rem 0.6rem;
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 4.8vw, 1.2rem);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #d8ceb9;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.25s ease;
+  }
+  .nav-board-num { font-size: 0.72rem; letter-spacing: 0.06em; text-align: right; color: #a8895a; }
+  .nav-board a:active { background-color: rgb(180 122 61 / 0.22); }
+  .nav-board a:focus-visible { outline: 2px solid #cdb386; outline-offset: -2px; }
+  .nav-board a[aria-current] { background: linear-gradient(90deg, rgb(48 12 23 / 0.95), rgb(48 12 23 / 0.25)); box-shadow: inset 3px 0 0 #b8955f; color: #fbf0d8; }
+  .nav-board a[aria-current] .nav-board-num::after { content: " ◆"; }
+  .nav-board a.is-register { color: #e0bd7e; }
+
+  /* the sound switch sits beside the shield: clear of every page title and off the reading column */
+  html .sound-toggle {
+    top: calc(env(safe-area-inset-top) + 0.65rem);
+    right: calc(max(0.7rem, env(safe-area-inset-right)) + 3.25rem);
+    bottom: auto;
+    left: auto;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid rgb(128 98 59 / 0.65);
+    border-radius: 50%;
+    background: rgb(8 9 10 / 0.82);
+    backdrop-filter: none;
+  }
+  html .sound-toggle > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-menu="open"] .sound-toggle { visibility: hidden; }
+}
+
+/* phone chapters leave their own room for the corner buttons */
+@media (max-width: 767.98px), (max-width: 1023.98px) and (orientation: portrait) {
+  html .home-flow > section:is(#ascent, #banners, #schedule, #raven-tower) { scroll-margin-top: 0; }
+}
+
+@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 520px) {
+  .nav-board { width: min(100%, 36rem); }
+  .nav-board ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.6rem; }
+  .nav-board a { min-height: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu, .nav-board, .nav-shield-bars path { transition: none; }
+}

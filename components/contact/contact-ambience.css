@@ -1,0 +1,50 @@
+/* Live weather over the painted Contact scene. The plane repeats the picture's own "cover" sizing,
+   so every light stays on its stone at any window shape. */
+.contact-live { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; container-type: size; }
+.cl-plane {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 177.68cqh);
+  aspect-ratio: 1672 / 941;
+  translate: -50% -50%;
+}
+.cl-plane > span { position: absolute; display: block; }
+
+.cl-moon { border-radius: 50%; background: radial-gradient(closest-side, rgb(222 232 244 / 0.22), rgb(170 190 214 / 0.1) 52%, transparent); animation: cl-moon 8s ease-in-out infinite alternate; }
+@keyframes cl-moon { from { opacity: 0.2; } to { opacity: 1; } }
+
+.cl-cloud, .cl-mist { background: url(/domains/mist.webp) center / 100% 100% no-repeat; mask-image: radial-gradient(closest-side, #000 34%, transparent); will-change: transform; }
+.cl-cloud { opacity: 0.42; animation: cl-drift 26s ease-in-out infinite alternate; }
+.cl-cloud.is-far { opacity: 0.26; animation-duration: 37s; animation-direction: alternate-reverse; }
+.cl-mist { opacity: 0.5; animation: cl-drift 21s ease-in-out infinite alternate-reverse; }
+.cl-mist.is-low { opacity: 0.42; animation-duration: 29s; animation-direction: alternate; }
+.cl-mist.is-valley { opacity: 0.3; animation-duration: 34s; }
+@keyframes cl-drift { from { transform: translate3d(-17%, 0, 0); } to { transform: translate3d(17%, 0, 0); } }
+
+.cl-window { border-radius: 50%; background: radial-gradient(closest-side, rgb(255 205 128 / 0.95), rgb(206 134 62 / 0.45) 45%, transparent); animation: cl-window 4.3s ease-in-out infinite; animation-delay: calc(var(--n) * -0.83s); }
+.cl-window:nth-of-type(odd) { animation-duration: 5.9s; }
+@keyframes cl-window { 0%, 100% { opacity: 0.2; } 30% { opacity: 0.95; } 48% { opacity: 0.45; } 70% { opacity: 0.85; } }
+
+.cl-fall { overflow: hidden; mask-image: radial-gradient(closest-side, #000 25%, transparent); }
+.cl-fall i { position: absolute; inset: -100% 0 0; background: repeating-linear-gradient(180deg, transparent 0 5%, rgb(226 236 246 / 0.34) 7%, transparent 11% 16.66%); animation: cl-fall 1.5s linear infinite; }
+@keyframes cl-fall { to { transform: translate3d(0, 33.33%, 0); } }
+
+.cl-eye { border-radius: 50%; background: radial-gradient(closest-side, rgb(233 188 108 / 0.9), transparent); animation: cl-eye 7s ease-in-out infinite; }
+@keyframes cl-eye { 0%, 48%, 100% { opacity: 0.06; } 62% { opacity: 0.95; } 80% { opacity: 0.2; } }
+
+.cl-sheen { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.cl-sheen::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 18%; background: linear-gradient(100deg, transparent, rgb(222 230 240 / 0.38), transparent); transform: translateX(-120%); animation: cl-sheen 8s ease-in-out infinite; }
+.cl-sheen.is-late::after { animation-delay: -3.6s; }
+@keyframes cl-sheen { 0%, 55% { transform: translateX(-120%); } 90%, 100% { transform: translateX(680%); } }
+
+.cl-seal { border-radius: 50%; background: radial-gradient(closest-side, rgb(210 220 232 / 0.2), transparent); animation: cl-moon 5.5s ease-in-out infinite alternate; }
+
+.contact-page[data-visible="false"] .contact-live *,
+.contact-page[data-visible="false"] .contact-live *::after { animation-play-state: paused; }
+
+:root[data-motion="lite"] .contact-live :is(.cl-cloud, .cl-fall, .cl-sheen) { display: none; }
+:root[data-motion="lite"] .contact-live .cl-mist { animation: none; }
+
+@media (max-width: 900px) { .contact-live { display: none; } }
+@media (prefers-reduced-motion: reduce) { .contact-live { display: none; } }

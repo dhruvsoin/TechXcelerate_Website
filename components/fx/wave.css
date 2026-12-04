@@ -1,0 +1,18 @@
+/* The bands of a rippling flag (see Wave.tsx). --wc-amp sets how far it travels. */
+
+/* the host keeps the picture for its bands to inherit, but no longer paints or moves it itself: a host
+   that moves makes the browser restyle every band on every frame */
+.wc { background-size: 0 0 !important; animation: none !important; }
+.wc > .wc-s {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-image: inherit;
+  background-position: 0 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  /* one eighth each, overlapping by a hair so no seam shows */
+  clip-path: inset(calc(var(--s) * 12.5%) 0 calc((7 - var(--s)) * 12.5% - 0.6px) 0);
+  transform-origin: 0 0;
+  pointer-events: none;
+}

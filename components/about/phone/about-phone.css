@@ -1,0 +1,153 @@
+/* The About chamber on phones. Positions of the scenery are given in the pixels of the 900px-wide
+   picture it was cut from; the words and the banner are laid out in normal flow and grow freely. */
+
+.ap { display: none; }
+
+/* phones, and tablets held upright */
+@media (max-width: 767.98px), (max-width: 1023.98px) and (orientation: portrait) {
+  section.about-section { padding-top: 0; }
+  .ap { display: block; padding-top: max(15cqw, calc(env(safe-area-inset-top) + 3.6rem)); }
+
+  /* ---------------- chamber ---------------- */
+  .ap-top {
+    top: 0;
+    left: 0;
+    width: 100cqw;
+    height: 71.11cqw;
+    background-size: 100% 100%;
+  }
+  .ap-pillar { top: 62cqw; bottom: 34cqw; width: 6.67cqw; background-size: 100% auto; background-repeat: repeat-y !important; }
+  .ap-pillar.is-l { left: 0; }
+  .ap-pillar.is-r { right: 0; }
+  /* the inner faces of the stonework melt into the dark rather than ending in a line */
+  .ap-pillar.is-l { mask-image: linear-gradient(90deg, #000 45%, transparent); }
+  .ap-pillar.is-r { mask-image: linear-gradient(270deg, #000 45%, transparent); }
+  .ap-red { background-size: 100% 100%; }
+
+  .ap[data-near="true"] .ap-top { background-image: url(/m/about/top.webp); }
+  .ap[data-near="true"] .ap-pillar.is-l { background-image: url(/m/about/pillar-l.webp); }
+  .ap[data-near="true"] .ap-pillar.is-r { background-image: url(/m/about/pillar-r.webp); }
+  .ap[data-near="true"] .ap-red { background-image: url(/m/about/red.webp); }
+
+  /* ---------------- title ---------------- */
+  .ap-title {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: center;
+    align-items: center;
+    column-gap: 3.4cqw;
+    padding-inline: 4cqw;
+  }
+  .ap-laurel { display: block; width: 6.4cqw; max-width: 44px; aspect-ratio: 82 / 122; background: url(/about/hall/laurel.webp) center / contain no-repeat; }
+  .ap-laurel.is-r { scale: -1 1; }
+  .ap-heading {
+    margin: 0;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(2rem, 10.2cqw, 3rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: transparent;
+    background: linear-gradient(176deg, #f1ede4 18%, #a39b8d 46%, #e4dfd3 62%, #8b8478 88%) text;
+    filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.9));
+  }
+  .ap-title-rule { grid-column: 1 / -1; justify-self: center; width: min(52cqw, 300px); margin-top: 0.8cqw; }
+
+  /* ---------------- the banner: rod, growing cloth, pointed foot ---------------- */
+  .ap-banner { position: relative; z-index: 2; width: min(89cqw, 540px); margin: 2.4cqw auto 0; }
+  .ap-banner-top { position: relative; aspect-ratio: 780 / 100; background-size: 100% 100%; z-index: 2; }
+  .ap-rod-light { position: absolute; left: 8%; right: 8%; top: 16%; height: 22%; }
+  .ap-banner-mid {
+    position: relative;
+    width: 84.1%;
+    margin: -3.4cqw 0 -3.2cqw 7.69%;
+    padding: 3.4cqw 0 3.2cqw;
+    background-color: #0b0b0c;
+    background-size: 62% auto;
+  }
+  .ap-fold {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent 16%, rgb(255 244 226 / 0.028) 27%, transparent 40%,
+        rgb(0 0 0 / 0.22) 61%, rgb(255 244 226 / 0.022) 73%, transparent 84%, rgb(0 0 0 / 0.45));
+  }
+  .ap-edge { position: absolute; top: 0; bottom: 0; width: 9.15%; background-size: 100% auto; background-repeat: repeat-y; z-index: 1; }
+  .ap-edge.is-l { left: -0.6%; }
+  .ap-edge.is-r { right: -0.6%; }
+  .ap-motif { position: absolute; width: 4.9%; background-size: 100% 100%; z-index: 1; opacity: 0.92; }
+  .ap-motif.is-a { top: 5%; aspect-ratio: 32 / 168; }
+  .ap-motif.is-b { bottom: 3%; aspect-ratio: 32 / 246; }
+  .ap-motif.is-l { left: 2.2%; }
+  .ap-motif.is-r { right: 2.2%; }
+  .ap-drape { position: absolute; top: 32%; width: 5.8%; background-size: 100% 100%; --wc-amp: 0.75%; }
+  .ap-drape.is-l { left: -4.7%; aspect-ratio: 36 / 328; }
+  .ap-drape.is-r { right: -5%; top: 30%; width: 6.3%; aspect-ratio: 40 / 328; }
+  .ap-banner-bottom { position: relative; width: 85.13%; margin-left: 7.18%; aspect-ratio: 664 / 180; background-size: 100% 100%; z-index: 2; }
+  .ap-star-light {
+    position: absolute;
+    left: 40%;
+    top: 4%;
+    width: 20%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(236 196 130 / 0.3), transparent);
+    animation: mx-glow 6.5s ease-in-out infinite;
+  }
+
+  .ap[data-near="true"] .ap-banner-top { background-image: url(/m/about/banner-top.webp); }
+  .ap[data-near="true"] .ap-banner-mid { background-image: url(/about/hall/velvet.webp); }
+  .ap[data-near="true"] .ap-edge.is-l { background-image: url(/m/about/edge-l.webp); }
+  .ap[data-near="true"] .ap-edge.is-r { background-image: url(/m/about/edge-r.webp); }
+  .ap[data-near="true"] .ap-motif.is-a { background-image: url(/m/about/motif-a.webp); }
+  .ap[data-near="true"] .ap-motif.is-b { background-image: url(/m/about/motif-b.webp); }
+  .ap[data-near="true"] .ap-motif.is-r { scale: -1 1; }
+  .ap[data-near="true"] .ap-drape.is-l { background-image: url(/m/about/drape-l.webp); }
+  .ap[data-near="true"] .ap-drape.is-r { background-image: url(/m/about/drape-r.webp); }
+  .ap[data-near="true"] .ap-banner-bottom { background-image: url(/m/about/banner-bottom.webp); }
+
+  /* ---------------- words: inside the embroidery at every width, as tall as they need ---------------- */
+  .ap-copy {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.15rem;
+    padding: 0.5rem 10% 0.25rem;
+    min-height: 40cqw;
+  }
+  .ap-copy p {
+    margin: 0;
+    font-family: var(--font-eb-garamond), Georgia, serif;
+    font-size: clamp(1rem, 4.55cqw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.46;
+    text-align: center;
+    text-wrap: pretty;
+    hyphens: manual;
+    color: #dcd3c0;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95);
+  }
+  .ap-copy-rule { width: 76%; }
+
+  /* ---------------- table ---------------- */
+  .ap-floor { position: relative; z-index: 1; height: 52.44cqw; margin-top: -13cqw; }
+  .ap-floor-art { inset: 0; width: 100%; height: 100%; background-size: 100% 100%; }
+  .ap[data-near="true"] .ap-floor-art { background-image: url(/m/about/floor.webp); }
+}
+
+@media (max-width: 359.98px) {
+  .ap-banner { width: 93cqw; }
+  .ap-copy { padding-inline: 9%; }
+}
+
+/* short screens held sideways: keep the banner to a readable column */
+@media (max-width: 767.98px) and (orientation: landscape) {
+  .ap-banner { width: min(74cqw, 540px); }
+  .ap { padding-top: max(7cqw, 3.4rem); }
+}

@@ -287,11 +287,15 @@ export default function CinematicRealmExperience() {
         CUT.at,
       )
         .fromTo(q(".realm-frame"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 4 }, T.map + 1);
-      // 4 — event panels
-      tl.fromTo(q(".realm-nav-online"), { autoAlpha: 0, x: -24 }, { autoAlpha: 1, x: 0, duration: 3, ease: "power2.out" }, T.panels)
-        .fromTo(q(".realm-nav-offline"), { autoAlpha: 0, x: 24 }, { autoAlpha: 1, x: 0, duration: 3, ease: "power2.out" }, T.panels + 0.4)
-        .fromTo(el.querySelectorAll(".realm-nav-item"), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.25 }, T.panels + 0.6)
-        .fromTo(q(".realm-mobile-nav"), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 3 }, T.panels);
+      // 4 — event panels. Only the lists this width displays are animated: to measure an element that isn't
+      // displayed, GSAP moves it about the page, which restyles everything (13 times over, on phones)
+      if (desktop) {
+        tl.fromTo(q(".realm-nav-online"), { autoAlpha: 0, x: -24 }, { autoAlpha: 1, x: 0, duration: 3, ease: "power2.out" }, T.panels)
+          .fromTo(q(".realm-nav-offline"), { autoAlpha: 0, x: 24 }, { autoAlpha: 1, x: 0, duration: 3, ease: "power2.out" }, T.panels + 0.4)
+          .fromTo(el.querySelectorAll(".realm-nav-item"), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.25 }, T.panels + 0.6);
+      } else {
+        tl.fromTo(q(".realm-mobile-nav"), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 3 }, T.panels);
+      }
       // 5 — travel to each location; the pathway draws itself along the way
       EVENTS.forEach((ev, i) => {
         const lm = LANDMARKS[ev.landmark];

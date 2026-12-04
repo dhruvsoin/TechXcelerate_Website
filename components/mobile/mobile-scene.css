@@ -1,0 +1,134 @@
+/* Shared life of the phone scenes: entrance, fire, mist, moonlight and cloth.
+   Only transform and opacity are animated, and only while a scene is on screen (data-live).
+   Nothing here reacts to a pointer, a touch position or the device's orientation. */
+
+.mx {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #050607;
+  color: #d8ceb9;
+  -webkit-tap-highlight-color: transparent;
+}
+.mx-env { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.mx-env > span, .mx-deco { position: absolute; display: block; pointer-events: none; background-repeat: no-repeat; }
+
+/* ---------------- entrance: once, and never able to leave content hidden without script ---------------- */
+.mx[data-in="wait"] .mx-in { opacity: 0; }
+.mx[data-in="true"] .mx-in { animation: mx-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: calc(var(--d, 0s) * 0.55); }
+@keyframes mx-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------------- fire ---------------- */
+.mx-flame, .mx-glow, .mx-ember, .mx-moon, .mx-cloud, .mx-fog, .mx-mote, .mx-sway { position: absolute; display: block; pointer-events: none; }
+.mx-flame {
+  background: url(/about/hall/flame.webp) center bottom / contain no-repeat;
+  transform-origin: 50% 90%;
+  opacity: 0.85;
+  animation: mx-flame 1.9s ease-in-out infinite;
+}
+@keyframes mx-flame {
+  0%, 100% { transform: scale(1, 1); opacity: 0.78; }
+  23% { transform: scale(0.93, 1.12) skewX(2.5deg); opacity: 1; }
+  47% { transform: scale(1.06, 0.94) skewX(-2deg); opacity: 0.82; }
+  71% { transform: scale(0.96, 1.07) skewX(1deg); opacity: 0.95; }
+}
+.mx-glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(214 138 62 / 0.34), rgb(180 122 61 / 0.12) 48%, transparent);
+  animation: mx-glow 3.1s ease-in-out infinite;
+}
+@keyframes mx-glow {
+  0%, 100% { opacity: 0.62; }
+  28% { opacity: 1; }
+  55% { opacity: 0.74; }
+  78% { opacity: 0.93; }
+}
+.mx-ember {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffcf8a, rgb(228 130 52 / 0.7) 45%, transparent);
+  opacity: 0;
+  animation: mx-ember 4.6s ease-out infinite;
+  animation-delay: calc(var(--n) * -1.17s);
+}
+@keyframes mx-ember {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  12% { opacity: 0.95; }
+  100% { transform: translate3d(calc((var(--n) - 1.5) * 7px), -74px, 0) scale(0.4); opacity: 0; }
+}
+
+/* ---------------- sky ---------------- */
+.mx-moon {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(205 222 240 / 0.34), rgb(150 180 214 / 0.14) 55%, transparent);
+  animation: mx-moon 7s ease-in-out infinite alternate;
+}
+@keyframes mx-moon { from { opacity: 0.25; } to { opacity: 1; } }
+.mx-cloud {
+  background: url(/domains/mist.webp) center / 100% 100% no-repeat;
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  opacity: 0.34;
+  animation: mx-drift 19s ease-in-out infinite alternate;
+}
+.mx-fog {
+  background: url(/domains/mist.webp) center / 100% 100% no-repeat;
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  opacity: 0.4;
+  animation: mx-drift 24s ease-in-out infinite alternate;
+}
+.mx-fog.is-slow { animation-duration: 33s; animation-direction: alternate-reverse; opacity: 0.3; }
+@keyframes mx-drift { from { transform: translate3d(-14%, 0, 0); } to { transform: translate3d(14%, 0, 0); } }
+
+.mx-mote {
+  left: calc(8% + var(--n) * 15.3%);
+  top: calc(18% + (var(--n) * 37%) / 2.6);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgb(216 206 185 / 0.75);
+  opacity: 0;
+  animation: mx-mote 11s linear infinite;
+  animation-delay: calc(var(--n) * -1.9s);
+}
+@keyframes mx-mote {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  25% { opacity: 0.7; }
+  75% { opacity: 0.35; }
+  100% { transform: translate3d(16px, -90px, 0); opacity: 0; }
+}
+
+/* ---------------- cloth and metal ---------------- */
+.mx-sway { transform-origin: 50% 0; animation: mx-sway 5.8s ease-in-out infinite alternate; }
+.mx-sway.is-late { animation-delay: -2.6s; animation-duration: 6.7s; }
+@keyframes mx-sway { from { transform: rotate(-1.5deg) skewX(-0.5deg); } to { transform: rotate(1.5deg) skewX(0.7deg); } }
+
+/* light travelling along a piece of metal; the metal itself stays put */
+.mx-sheen { overflow: hidden; }
+.mx-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  background: linear-gradient(100deg, transparent, rgb(255 226 170 / 0.32), transparent);
+  transform: translateX(-120%);
+  animation: mx-sheen 7.5s ease-in-out infinite;
+}
+.mx-sheen.is-late::after { animation-delay: -3.4s; }
+@keyframes mx-sheen { 0%, 58% { transform: translateX(-120%); } 88%, 100% { transform: translateX(560%); } }
+
+.mx-rule { display: block; width: 100%; height: auto; }
+
+/* ---------------- stillness ---------------- */
+.mx:not([data-live="true"]) *, .mx:not([data-live="true"]) *::after { animation-play-state: paused; }
+.mx:not([data-live="true"])[data-in="true"] .mx-in { animation-play-state: running; }
+
+:root[data-motion="lite"] .mx :is(.mx-ember, .mx-mote, .mx-cloud) { display: none; }
+:root[data-motion="lite"] .mx :is(.mx-fog, .mx-sway, .mx-sheen::after) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mx *, .mx *::after { animation: none !important; transition: none !important; }
+  .mx .mx-in { opacity: 1; }
+  .mx :is(.mx-ember, .mx-mote) { display: none; }
+}

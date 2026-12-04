@@ -14,27 +14,14 @@ export const metadata: Metadata = {
   },
 };
 
+/** Where the phone chamber is shown: phones, and tablets held upright. */
+const PHONE = "(max-width: 767.98px), (max-width: 1023.98px) and (orientation: portrait)";
+
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-[#05090D] text-[#E5E2DA]">
-      <link
-        rel="preload"
-        as="image"
-        href="/about/about-knowledge-desktop.webp"
-        media="(min-width: 1280px)"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/about/about-knowledge-tablet.webp"
-        media="(min-width: 640px) and (max-width: 1279.98px)"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/about/about-knowledge-mobile.webp"
-        media="(max-width: 639.98px)"
-      />
+      <link rel="preload" as="image" href="/m/about/top.webp" media={PHONE} fetchPriority="high" />
+      <link rel="preload" as="image" href="/m/about/floor.webp" media={PHONE} />
       <AboutScene />
     </main>
   );

@@ -1,0 +1,150 @@
+/* The Seven Domains on phones. Every banner keeps its own size and place when chosen; the
+   description is a second piece of the same cloth that unfurls beneath it. */
+
+.dp { display: none; }
+
+/* phones, and tablets held upright */
+@media (max-width: 767.98px), (max-width: 1023.98px) and (orientation: portrait) {
+  .dp { display: block; padding-top: max(27.4cqw, 4.4rem); padding-bottom: 33cqw; }
+
+  /* ---------------- hall ---------------- */
+  .dp-top { top: 0; left: 0; width: 100cqw; height: 54.2cqw; background-size: 100% 100%; }
+  .dp-pillar { top: 50cqw; bottom: 60cqw; width: 7.05cqw; background-size: 100% auto; background-repeat: repeat-y !important; }
+  .dp-pillar.is-l { left: 0; }
+  .dp-pillar.is-r { right: 0; }
+  .dp-pillar.is-l { mask-image: linear-gradient(90deg, #000 55%, transparent); }
+  .dp-pillar.is-r { mask-image: linear-gradient(270deg, #000 55%, transparent); }
+  .dp-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 90.8cqw; pointer-events: none; }
+  .dp-foot-art { inset: 0; width: 100%; height: 100%; background-size: 100% 100%; }
+  .dp-compass-light { left: 24%; bottom: 7%; width: 52%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(218 156 78 / 0.3), transparent); animation: mx-glow 5s ease-in-out infinite; }
+  .dp[data-near="true"] .dp-top { background-image: url(/m/domains/top.webp); }
+  .dp[data-near="true"] .dp-pillar.is-l { background-image: url(/m/domains/pillar-l.webp); }
+  .dp[data-near="true"] .dp-pillar.is-r { background-image: url(/m/domains/pillar-r.webp); }
+  .dp[data-near="true"] .dp-foot-art { background-image: url(/m/domains/foot.webp); }
+
+  /* ---------------- title ---------------- */
+  .dp-title {
+    position: relative;
+    margin: 0;
+    padding-inline: 8cqw;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1.9rem, 10cqw, 3rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-transform: uppercase;
+    color: transparent;
+    background: linear-gradient(176deg, #efeae0 22%, #a39b8d 40%, #e5ded0 52%, #aaa192 68%, #e0d8c8 80%, #8b8376 94%) text;
+    filter: drop-shadow(0 3px 5px #000);
+  }
+  .dp-title-rule { position: relative; width: min(62cqw, 340px); margin: 1.4cqw auto 3cqw; }
+
+  /* ---------------- banners ---------------- */
+  .dp-list { position: relative; display: flex; flex-direction: column; gap: 1.4cqw; width: min(90cqw, 540px); margin: 0 auto; padding: 0; list-style: none; }
+  .dp-item { --cap: 9cqw; }
+  .dp-cloth {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 0 solid transparent;
+    border-image-slice: 22 87 45 87 fill;
+    border-image-width: 2.32cqw var(--cap) 4.6cqw var(--cap);
+    pointer-events: none;
+  }
+  .dp[data-near="true"] .dp-cloth { border-image-source: var(--cloth); }
+  .dp:not([data-near="true"]) .dp-cloth { background: var(--velvet); }
+
+  .dp-banner {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 33% minmax(0, 1fr) 13%;
+    align-items: center;
+    width: 100%;
+    min-height: max(20cqw, 4rem);
+    max-width: 100%;
+    padding: 0.5rem 0 0.65rem;
+    border: 0;
+    background: none;
+    color: #e6dcc8;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: filter 0.35s ease;
+  }
+  .dp-banner:focus-visible { outline: 2px solid #cdb386; outline-offset: 1px; border-radius: 3px; }
+  .dp-banner:active { filter: brightness(1.16); }
+  .dp-item.is-open .dp-banner { filter: brightness(1.14) drop-shadow(0 0 5px rgb(214 170 96 / 0.75)); }
+
+  .dp-symbol-wrap {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    margin: 1.4cqw 0 2.2cqw;
+    padding-left: 31%;
+    padding-right: 7%;
+    border-right: 1px solid rgb(205 174 122 / 0.55);
+  }
+  .dp-symbol { width: 100%; max-width: 15cqw; max-height: 15cqw; height: auto; stroke: #d6b985; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.85)); transition: stroke 0.35s ease, filter 0.35s ease; }
+  /* the desktop chamber's gradient is not available here, so the gilt is laid on flat */
+  .dp-symbol [fill="url(#sd-metal)"] { fill: #d2b47f; }
+  .dp-item.is-open .dp-symbol { stroke: #f0d9a8; filter: drop-shadow(0 0 4px rgb(230 186 108 / 0.75)); }
+  .dp-item.is-open .dp-symbol [fill="url(#sd-metal)"] { fill: #ecd29d; }
+
+  .dp-name {
+    display: block;
+    min-width: 0;
+    padding-left: 4.6cqw;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1rem, 4.7cqw, 1.375rem);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+    overflow-wrap: break-word;
+    text-shadow: 0 2px 3px rgb(0 0 0 / 0.9);
+  }
+  .dp-name span { display: block; }
+  .dp-chevron { justify-self: start; width: 0.72rem; height: 1.2rem; color: #dcc695; transition: transform 0.35s ease; }
+  .dp-item.is-open .dp-chevron { transform: rotate(90deg); }
+
+  /* ---------------- description ---------------- */
+  .dp-drop { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.4s ease, visibility 0s 0.4s; }
+  .dp-item.is-open .dp-drop { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.4s ease; }
+  .dp-list[data-swap] .dp-item:not(.is-open) .dp-drop { transition: none; }
+  .dp-list[data-swap] .dp-item.is-open .dp-drop { transition: none; }
+  .dp-drop-clip { min-height: 0; overflow: hidden; }
+  .dp-panel { --cap: 7cqw; position: relative; isolation: isolate; width: 94%; margin: 0 auto; padding: 5.2cqw 10% 7cqw; text-align: center; }
+  .dp-panel h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(0.95rem, 4.3cqw, 1.2rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #e2cb9c;
+    text-shadow: 0 2px 3px #000;
+  }
+  .dp-panel p {
+    margin: 0;
+    font-family: var(--font-eb-garamond), Georgia, serif;
+    font-size: clamp(1rem, 4.3cqw, 1.18rem);
+    font-weight: 500;
+    line-height: 1.45;
+    color: #e4dccb;
+    text-wrap: pretty;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95);
+  }
+}
+
+@media (max-width: 359.98px) {
+  .dp-name { padding-left: 3.4cqw; }
+}
+
+@media (max-width: 767.98px) and (orientation: landscape) {
+  .dp { padding-top: max(22cqw, 4.4rem); }
+  .dp-list { width: min(78cqw, 540px); }
+  .dp-banner { min-height: 6.4rem; }
+}

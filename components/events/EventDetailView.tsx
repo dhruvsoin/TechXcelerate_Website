@@ -180,6 +180,14 @@ export function EventDetailView({ event }: { event: EventConfig }) {
     return () => mm.revert();
   }, [event.slug]);
 
+  // lets the header take the parchment colours (see globals.css)
+  useEffect(() => {
+    document.documentElement.dataset.decreePage = "";
+    return () => {
+      delete document.documentElement.dataset.decreePage;
+    };
+  }, []);
+
   return (
     <div ref={rootRef} data-decree="root" className="decree-root">
       {/* Continuous viewport-fixed parchment canvas behind all scrollable event content */}

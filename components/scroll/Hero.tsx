@@ -147,6 +147,9 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
       aria-labelledby="hero-title"
       className="relative isolate min-h-svh w-full overflow-hidden bg-navy-950"
     >
+      {/* On the hero page the menu and sound button also wait for the title. A style element rather than
+          body:has(#valley), which made the browser restyle the whole page whenever anything was added. */}
+      <style>{".site-nav, .sound-toggle { animation: wm-gild-in 0.8s ease 2.3s backwards; }"}</style>
       {/* ---------- Background photograph + photo-locked WebGL & occluded eagles ---------- */}
       <div data-l="bg" aria-hidden="true" className="absolute inset-0 -z-10">
         <div className="photo-stage camera-push">

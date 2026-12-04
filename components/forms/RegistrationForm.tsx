@@ -794,7 +794,7 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
   const totalFeeInr = queuedEvents.reduce((sum, item) => sum + item.feeAmountInr, 0);
 
   return (
-    <div className="space-y-6 rounded-lg border border-gold/25 bg-navy-900 p-6 text-ivory">
+    <div className="registration-flow space-y-6 rounded-lg border border-gold/25 bg-navy-900 p-6 text-ivory">
       {/* Step indicator */}
       <nav aria-label="Registration steps" className="flex flex-wrap gap-2 text-xs">
         {(
@@ -1503,7 +1503,7 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
           )}
 
           {/* Mandatory per-event Rule Acknowledgment */}
-          <label className="flex items-start gap-2.5 text-xs text-cream/90">
+          <label className="registration-ack flex items-start gap-2.5 text-xs text-cream/90">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 accent-gold"
@@ -1595,7 +1595,7 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
             <span>Total Fee: <strong className="text-gold-bright">₹{totalFeeInr}</strong></span>
           </div>
 
-          <label className="flex items-start gap-2.5 text-xs text-cream/90">
+          <label className="registration-ack flex items-start gap-2.5 text-xs text-cream/90">
             <input
               type="checkbox"
               checked={generalDeclared}

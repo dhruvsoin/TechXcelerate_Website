@@ -1,43 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-
-interface CoordinatorPerson {
-  name: string;
-  whatsappDisplay: string;
-  whatsappHref: string;
-  email: string;
-}
-
-const STUDENT_COORDINATORS: readonly CoordinatorPerson[] = [
-  {
-    name: "DHRUV SOIN",
-    whatsappDisplay: "+91 95608 55503",
-    whatsappHref: "https://wa.me/919560855503",
-    email: "24dtsa22@kristujayanti.com",
-  },
-  {
-    name: "EMY ELIZABETH OOMMEN",
-    whatsappDisplay: "+91 94970 52528",
-    whatsappHref: "https://wa.me/919497052528",
-    email: "24bcya47@kristujayanti.com",
-  },
-];
-
-const FACULTY_COORDINATORS: readonly CoordinatorPerson[] = [
-  {
-    name: "DR SHIVA PRASAD M S",
-    whatsappDisplay: "+91 81057 67212",
-    whatsappHref: "https://wa.me/918105767212",
-    email: "shiva.pms@kristujayanti.com",
-  },
-  {
-    name: "MS RITIKA M VYAS",
-    whatsappDisplay: "+91 96327 02981",
-    whatsappHref: "https://wa.me/919632702981",
-    email: "ritika.s@kristujayanti.com",
-  },
-];
+import { FACULTY_COORDINATORS, STUDENT_COORDINATORS, type CoordinatorPerson } from "@/content/contacts";
+import ContactPhone from "./phone/ContactPhone";
+import ContactAmbience from "./ContactAmbience";
 
 // Measured from the 1672×941 contact artwork's usable cloth interiors.
 const CONTACT_ARTWORK = {
@@ -157,11 +123,12 @@ export default function ContactView({ asChapter = false }: ContactViewProps) {
       id={asChapter ? "raven-tower" : undefined}
       data-chapter={asChapter ? "raven-tower" : undefined}
       data-visible="true"
-      aria-labelledby="contact-title"
+      aria-label="Contact"
       className={`contact-page${asChapter ? " contact-page-chapter" : ""}`}
     >
       <div className="contact-stage">
         <div className="contact-scene-shade" aria-hidden="true" />
+        <ContactAmbience />
         <div className="contact-moon-haze" aria-hidden="true" />
         <div className="contact-fog contact-fog-back" aria-hidden="true" />
         <div className="contact-fog contact-fog-low" aria-hidden="true" />
@@ -178,7 +145,7 @@ export default function ContactView({ asChapter = false }: ContactViewProps) {
         </svg>
 
         <header className="contact-title-wrap">
-          <h1 className="contact-title" id="contact-title">CONTACT</h1>
+          <h1 className="contact-title">CONTACT</h1>
         </header>
 
         <div className="contact-desktop-rosters">
@@ -187,10 +154,8 @@ export default function ContactView({ asChapter = false }: ContactViewProps) {
         </div>
       </div>
 
-      <div className="contact-mobile-rosters">
-        <CoordinatorGroup title="Student Coordinators" people={STUDENT_COORDINATORS} />
-        <CoordinatorGroup title="Faculty Coordinators" people={FACULTY_COORDINATORS} />
-      </div>
+      {/* phones and portrait tablets */}
+      <ContactPhone asChapter={asChapter} />
     </section>
   );
 }

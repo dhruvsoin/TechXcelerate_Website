@@ -66,8 +66,12 @@ function preloadTileImage(col: number, row: number): void {
   img.src = getTileSrc(col, row);
 }
 
+/** At the very top of the page the map is still hidden behind the hero: its closest zoom level can wait. */
+const behindHero = () => window.scrollY < window.innerHeight * 0.5;
+
 /** Preloads the 2x2 neighborhood of Level 3 tiles around map coordinates (u, v in 0..1). */
 export function preloadRealmRegion(u: number, v: number): void {
+  if (typeof window === "undefined" || behindHero()) return;
   const { cols, rows } = REALM_MAP.levels.l3;
   const cx = Math.max(0, Math.min(cols - 1, Math.floor(u * cols)));
   const cy = Math.max(0, Math.min(rows - 1, Math.floor(v * rows)));
@@ -126,6 +130,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     if (!load) return;
 
     const updateVisibleTiles = () => {
+      if (behindHero()) return;
       const dpr = window.devicePixelRatio || 1;
       const { ws, hs, tx, ty, vw, vh, z } = realmCamera;
       const effectiveWidth = ws * dpr;
@@ -180,7 +185,12 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     };
 
     updateVisibleTiles();
-    return subscribeRealmCamera(updateVisibleTiles);
+    window.addEventListener("scroll", updateVisibleTiles, { passive: true });
+    const unsubscribe = subscribeRealmCamera(updateVisibleTiles);
+    return () => {
+      window.removeEventListener("scroll", updateVisibleTiles);
+      unsubscribe();
+    };
   }, [load, l2.width, l3.cols, l3.rows]);
 
   const markLoaded = useCallback((key: string) => {

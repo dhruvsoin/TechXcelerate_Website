@@ -1,0 +1,79 @@
+/* Layers of the Schedule raven. Each is a picture of the same size, so pivots are plain percentages.
+   Pauses and reduced motion are handled by the scene that holds the bird. */
+
+.raven { position: absolute; display: block; pointer-events: none; }
+.raven-hop, .raven-breath, .raven-layer { position: absolute; inset: 0; display: block; }
+.raven-layer { background: center / 100% 100% no-repeat; }
+.raven-lid { position: absolute; display: block; width: 3.4%; height: 4.2%; translate: -50% -50%; border-radius: 50%; background: #121316; transform: scaleY(0); }
+
+/* wide hall: 108 x 80 of the reference, placed inside the 676 x 154 crest */
+.raven.is-d { left: 40.53%; top: 0; width: 15.976%; height: 51.95%; }
+.is-d .raven-torso { background-image: url(/schedule/raven/d-torso.webp); }
+.is-d .raven-wing { background-image: url(/schedule/raven/d-wing.webp); transform-origin: 65% 35%; }
+.is-d .raven-tail { background-image: url(/schedule/raven/d-tail.webp); transform-origin: 28% 81%; }
+.is-d .raven-head { background-image: url(/schedule/raven/d-head.webp); transform-origin: 69% 34%; }
+.is-d .raven-lid { left: 76%; top: 15.4%; }
+.is-d .raven-breath, .is-d .raven-hop { transform-origin: 58% 87%; }
+
+/* narrow hall: the artwork is only fetched once the scene is near */
+.is-p .raven-wing { transform-origin: 68% 32%; }
+.is-p .raven-tail { transform-origin: 32% 74%; }
+.is-p .raven-head { transform-origin: 74% 30%; }
+.is-p .raven-lid { left: 82.6%; top: 10.8%; }
+.is-p .raven-breath, .is-p .raven-hop { transform-origin: 58% 80%; }
+[data-near="true"] .is-p .raven-torso { background-image: url(/schedule/raven/p-torso.webp); }
+[data-near="true"] .is-p .raven-wing { background-image: url(/schedule/raven/p-wing.webp); }
+[data-near="true"] .is-p .raven-tail { background-image: url(/schedule/raven/p-tail.webp); }
+[data-near="true"] .is-p .raven-head { background-image: url(/schedule/raven/p-head.webp); }
+
+/* The cycles are of different lengths, so the movements keep falling into new combinations. */
+.raven-breath { animation: raven-breathe 3.6s ease-in-out infinite; }
+.raven-head { animation: raven-head 11s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.raven-lid { animation: raven-blink 4.3s linear infinite; }
+.raven-tail { animation: raven-tail 6.7s ease-in-out infinite; }
+.raven-wing { animation: raven-wing 9.4s ease-in-out infinite; }
+.raven-hop { animation: raven-hop 9.4s ease-in-out infinite; }
+
+@keyframes raven-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.008, 1.025); } }
+
+/* look up, hold; two pecks at the iron; glance back over the shoulder; cock the head */
+@keyframes raven-head {
+  0%, 9%, 100% { transform: none; }
+  13%, 22% { transform: translate(-1%, -1.5%) rotate(-17deg); }
+  27%, 33% { transform: none; }
+  37% { transform: translate(3.5%, 4%) rotate(24deg); }
+  40% { transform: translate(1.5%, 1.5%) rotate(9deg); }
+  43% { transform: translate(4%, 4.5%) rotate(27deg); }
+  49%, 57% { transform: none; }
+  62%, 73% { transform: translate(-5%, -0.5%) rotate(-9deg) scaleX(0.8); }
+  78%, 83% { transform: none; }
+  87%, 93% { transform: translate(0.5%, 1%) rotate(12deg); }
+}
+
+@keyframes raven-blink { 0%, 91%, 97%, 100% { transform: scaleY(0); } 93%, 95% { transform: scaleY(1); } }
+
+@keyframes raven-tail {
+  0%, 62%, 90%, 100% { transform: rotate(0); }
+  67% { transform: rotate(11deg); }
+  72% { transform: rotate(-3deg); }
+  77% { transform: rotate(8deg); }
+  83% { transform: rotate(0); }
+}
+
+/* a shake of the wing, with a little spring off the perch */
+@keyframes raven-wing {
+  0%, 52%, 74%, 100% { transform: rotate(0); }
+  56% { transform: rotate(19deg); }
+  59% { transform: rotate(3deg); }
+  62% { transform: rotate(22deg); }
+  65% { transform: rotate(5deg); }
+  68% { transform: rotate(13deg); }
+}
+
+@keyframes raven-hop {
+  0%, 51%, 70%, 100% { transform: none; }
+  54% { transform: translateY(1.5%) scale(1.02, 0.96); }
+  58% { transform: translateY(-5%) rotate(-2deg); }
+  62% { transform: translateY(-1%) rotate(1deg); }
+  65% { transform: translateY(-3%); }
+}

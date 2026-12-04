@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <main className="min-h-screen bg-[#08090B] text-[#C4C6C7]">
+      <link rel="preload" as="image" href="/m/contact/top.webp" media="(max-width: 900px)" fetchPriority="high" />
       <ContactView />
     </main>
   );

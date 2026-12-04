@@ -1,0 +1,170 @@
+/* The schedule on phones and tablets. One readable column; boards are a carved head, a stone body
+   with framed sides that grows with its rows, and a pointed foot. */
+
+.sp { display: none; }
+
+@media (max-width: 1023.98px) {
+  section.schedule-section { padding-top: 0; }
+  .sp { display: block; container-type: normal; }
+  .sp-column { position: relative; container-type: inline-size; max-width: 40rem; margin-inline: auto; }
+
+  /* ---------------- windows, torches and the title plaque ---------------- */
+  .sp-crest { position: relative; display: flex; align-items: flex-end; justify-content: center; height: max(28.6cqw, 6.6rem); margin-bottom: 5.4cqw; }
+  .sp-crest .mx-env { inset: 0 0 -5.4cqw 0; }
+  .sp-top { top: 0; left: 0; width: 100cqw; height: 33.9cqw; background-size: 100% 100%; }
+  .sp[data-near="true"] .sp-top { background-image: url(/m/schedule/top.webp); }
+  .sp-title {
+    position: relative;
+    margin: 0;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1.7rem, 8.7cqw, 3rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+    color: transparent;
+    background: linear-gradient(176deg, #f0e7d6 20%, #a8997e 48%, #e6d9bf 64%, #897a60 90%) text;
+    filter: drop-shadow(0 2px 3px #000);
+  }
+
+  /* ---------------- boards ---------------- */
+  .sp-board { position: relative; width: 95.5cqw; margin: 0 auto; }
+  .sp-board + .sp-board { margin-top: 2.2cqw; }
+  .sp-head { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 12.65cqw; padding: 5.4cqw 6% 0.1rem; background-size: 100% 100%; }
+  .sp-head-light { left: 22%; right: 22%; top: 4%; height: 26%; }
+  .sp-heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    margin: 0;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1.25rem, 6cqw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #ddcfb2;
+    text-shadow: 0 2px 3px #000;
+  }
+  .sp-heading-mark { flex: none; width: 1.35em; color: #cdb386; }
+  .sp-heading-mark svg { display: block; width: 100%; height: auto; }
+
+  .sp-body { position: relative; margin-top: -1px; padding: 0.15rem 3.9% 0.25rem; background: #0b0c0c; background-size: 60% auto; }
+  .sp-body::before, .sp-body::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4.5%; background-size: 100% auto; background-repeat: repeat-y; pointer-events: none; }
+  .sp-body::before { left: 0; }
+  .sp-body::after { right: 0; }
+
+  .sp-ribbon {
+    display: flex;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 2.1rem;
+    margin: 0.35rem auto 0.6rem;
+    padding: 0.28rem 0.7rem;
+    border-style: solid;
+    border-color: transparent;
+    border-width: 0 1.9rem;
+    border-image: linear-gradient(#173023, #173023) 1;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(0.9rem, 4.2cqw, 1.2rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.05em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #e0d7c0;
+    text-shadow: 0 1px 2px #000;
+  }
+  .sp-ribbon span { align-self: center; white-space: nowrap; }
+  .sp-ribbon sup { font-size: 0.62em; }
+
+  .sp-rows { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+  .sp-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: clamp(2.9rem, 14cqw, 4.4rem) minmax(0, 1fr) 0.75rem;
+    align-items: center;
+    column-gap: 3cqw;
+    min-height: 4.1rem;
+    padding: 0.3rem 3.4cqw 0.3rem 0.45rem;
+    border: 0 solid transparent;
+    border-image-slice: 18 29 18 26 fill;
+    border-image-width: 12px 19px 12px 17px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: filter 0.25s ease;
+  }
+  /* the warm edge of a slab under a finger */
+  .sp-row::after {
+    content: "";
+    position: absolute;
+    inset: 3px 4px;
+    border: 1px solid rgb(206 168 108 / 0.8);
+    box-shadow: inset 0 0 18px rgb(180 122 61 / 0.35);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .sp-row:active::after { opacity: 1; transition-duration: 0.05s; }
+  .sp-row:focus-visible { outline: 2px solid #cdb386; outline-offset: -2px; }
+
+  .sp-flag { display: grid; place-items: center; align-self: center; width: 100%; aspect-ratio: 100 / 88; margin-bottom: -0.2rem; background-size: 100% 100%; color: #e3d3b0; }
+  .sp-flag svg { width: 52%; height: 60%; margin-top: -6%; stroke-width: 1.75; filter: drop-shadow(0 1px 1px #000); }
+  .sp-text { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
+  .sp-name {
+    margin: 0;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1rem, 4.35cqw, 1.25rem);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+    color: #e0d6c1;
+    overflow-wrap: break-word;
+    text-shadow: 0 1px 2px #000;
+  }
+  .sp-sub {
+    font-family: var(--font-eb-garamond), Georgia, serif;
+    font-size: clamp(0.875rem, 3.65cqw, 1.06rem);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.28;
+    color: #c4baa6;
+    text-wrap: pretty;
+    text-shadow: 0 1px 2px #000;
+  }
+  .sp-chevron { width: 0.75rem; height: 1.25rem; color: #d8c8a6; }
+
+  .sp-foot { position: relative; z-index: 1; aspect-ratio: 710 / 106; margin-top: -2px; background-size: 100% 100%; }
+  .sp-star-light { position: absolute; left: 41%; top: 4%; width: 18%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(236 196 130 / 0.34), transparent); animation: mx-glow 5.8s ease-in-out infinite; }
+
+  .sp[data-near="true"] .sp-head { background-image: url(/m/schedule/head.webp); }
+  .sp[data-near="true"] .sp-body { background-image: linear-gradient(rgb(5 6 7 / 0.5), rgb(5 6 7 / 0.5)), url(/schedule/hall/stone.webp); }
+  .sp[data-near="true"] .sp-body::before { background-image: url(/m/schedule/side-l.webp); }
+  .sp[data-near="true"] .sp-body::after { background-image: url(/m/schedule/side-r.webp); }
+  .sp[data-near="true"] .sp-ribbon { border-image: url(/m/schedule/ribbon.webp) 0 78 fill / 0 1.9rem stretch; }
+  .sp[data-near="true"] .sp-row { border-image-source: url(/m/schedule/row.webp); }
+  .sp[data-near="true"] .sp-flag { background-image: url(/m/schedule/flag.webp); }
+  .sp[data-near="true"] .sp-foot { background-image: url(/m/schedule/foot.webp); }
+  /* until the stone slabs arrive the rows still read */
+  .sp:not([data-near="true"]) .sp-row { background: #101113; }
+
+  /* ---------------- compass floor ---------------- */
+  .sp-floor { position: relative; height: 15.72cqw; margin-top: -1.2cqw; }
+  .sp-floor-art { inset: 0; width: 100%; height: 100%; background-size: 100% 100%; }
+  .sp[data-near="true"] .sp-floor-art { background-image: url(/m/schedule/floor.webp); }
+  .sp-floor-light { left: 28%; top: -6%; width: 44%; height: 88%; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 150 72 / 0.34), transparent); animation: mx-glow 4.4s ease-in-out infinite; }
+}
+
+@media (max-width: 359.98px) {
+  .sp-row { column-gap: 2.4cqw; padding-left: 0.3rem; padding-right: 3cqw; }
+  .sp-body { padding-inline: 3.6%; }
+}
+
+/* on tablets the column is narrower than the screen: let the painted edges melt into the dark */
+@media (min-width: 641px) and (max-width: 1023.98px) {
+  .sp-crest .mx-env, .sp-floor { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+}

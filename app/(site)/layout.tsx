@@ -5,6 +5,7 @@ import Header from "@/components/layout/Header";
 import SoundToggle from "@/components/scroll/SoundToggle";
 import { site } from "@/content/site";
 import "./globals.css";
+import "@/components/mobile/site-phone.css";
 
 const decorative = Cinzel_Decorative({
   variable: "--font-cinzel-deco",
@@ -18,7 +19,9 @@ const display = Cinzel({
   weight: ["400", "500", "600", "700"],
 });
 
+// only the event pages letter in these two, so they are not fetched ahead of every page
 const spectralSc = Spectral_SC({
+  preload: false,
   variable: "--font-spectral-sc",
   subsets: ["latin"],
   weight: ["600", "700"],
@@ -44,6 +47,7 @@ const sans = Geist({
 });
 
 const unifraktur = UnifrakturCook({
+  preload: false,
   variable: "--font-unifraktur",
   subsets: ["latin"],
   weight: "700",

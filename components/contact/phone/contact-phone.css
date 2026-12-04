@@ -1,0 +1,172 @@
+/* The Raven Tower on phones and portrait tablets. Scenery is placed in the pixels of the 800px-wide
+   picture it was cut from; both banners are laid out in normal flow and grow with their contents. */
+
+.cp { display: none; }
+
+@media (max-width: 900px) {
+  section.contact-page > .contact-stage { display: none; }
+  section.contact-page { min-height: 0; padding-bottom: 0; background: #050607; }
+  .cp { display: block; padding-top: max(min(21cqw, 11rem), 3.6rem); }
+
+  /* ---------------- tower ---------------- */
+  .cp-top { top: 0; left: 0; width: 100cqw; height: 41.25cqw; background-size: 100% 100%; }
+  .cp-pillar { top: 35cqw; bottom: 30cqw; width: 6cqw; background-size: 100% auto; background-repeat: repeat-y !important; }
+  .cp-pillar.is-l { left: 0; }
+  .cp-pillar.is-r { right: 0; }
+  .cp-pillar.is-l { mask-image: linear-gradient(90deg, #000 45%, transparent); }
+  .cp-pillar.is-r { mask-image: linear-gradient(270deg, #000 45%, transparent); }
+  .cp-eye { border-radius: 50%; background: radial-gradient(closest-side, rgb(226 178 96 / 0.85), transparent); animation: cp-eye 6.5s ease-in-out infinite; }
+  @keyframes cp-eye { 0%, 52%, 100% { opacity: 0.05; } 66% { opacity: 0.9; } 82% { opacity: 0.25; } }
+  .cp[data-near="true"] .cp-top { background-image: url(/m/contact/top.webp); }
+  .cp[data-near="true"] .cp-pillar.is-l { background-image: url(/m/contact/pillar-l.webp); }
+  .cp[data-near="true"] .cp-pillar.is-r { background-image: url(/m/contact/pillar-r.webp); }
+
+  /* ---------------- title ---------------- */
+  .cp-title { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding-inline: 6cqw; }
+  .cp-heading {
+    margin: 0;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(2rem, 9.6cqw, 3rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: 0.13em;
+    text-indent: 0.13em;
+    text-transform: uppercase;
+    color: transparent;
+    background: linear-gradient(176deg, #efe8dc 18%, #a3978a 46%, #e2d8c8 62%, #877c6e 88%) text;
+    filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.95));
+  }
+  .cp-title-rule { width: min(54cqw, 320px); margin-top: 0.6cqw; }
+
+  /* ---------------- banners ---------------- */
+  .cp-banners { position: relative; z-index: 2; padding-top: 1.5cqw; }
+  .cp-red { top: 11cqw; width: 8.6cqw; max-width: 64px; aspect-ratio: 72 / 352; background-size: 100% 100%; }
+  .cp-red.is-l { left: 3.4cqw; }
+  .cp-red.is-r { right: 3.4cqw; scale: -1 1; }
+  .cp[data-near="true"] .cp-red { background-image: url(/m/contact/red.webp); }
+
+  .cp-banner { position: relative; width: min(85cqw, 500px); margin: 0 auto 1.5cqw; }
+  .cp-banner-top { position: relative; z-index: 2; aspect-ratio: 624 / 82; background-size: 100% 100%; }
+  .cp-rod-light { position: absolute; left: 7%; right: 7%; top: 56%; height: 20%; }
+  .cp-banner-mid {
+    position: relative;
+    width: 85.26%;
+    margin: -2.6cqw 0 -3.6cqw 7.37%;
+    padding: 2.6cqw 0 3.6cqw;
+    background-color: #0a0a0b;
+    background-size: 70% auto;
+  }
+  .cp-fold {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.5), transparent 18%, rgb(255 244 226 / 0.022) 30%, transparent 46%,
+        rgb(0 0 0 / 0.24) 66%, rgb(255 244 226 / 0.018) 76%, transparent 86%, rgb(0 0 0 / 0.5));
+  }
+  .cp-edge { position: absolute; top: 0; bottom: 0; width: 11.3%; background-size: 100% auto; background-repeat: repeat-y; z-index: 1; }
+  .cp-edge.is-l { left: -1.2%; }
+  .cp-edge.is-r { right: -1.2%; }
+  .cp-motif { position: absolute; top: 24%; width: 5.6%; aspect-ratio: 30 / 90; background-size: 100% 100%; z-index: 1; --wc-amp: 0.75%; }
+  .cp-motif.is-l { left: 2.4%; scale: -1 1; }
+  .cp-motif.is-r { right: 2.4%; }
+  .cp-corner { position: absolute; bottom: -2px; width: 7.1%; aspect-ratio: 38 / 54; background-size: 100% 100%; z-index: 1; --wc-amp: 0.75%; }
+  .cp-corner.is-l { left: 1.2%; scale: -1 1; }
+  .cp-corner.is-r { right: 1.2%; }
+  .cp-drape { position: absolute; top: -1%; width: 6.4%; aspect-ratio: 34 / 238; max-height: 78%; background-size: 100% 100%; z-index: 1; --wc-amp: 0.75%; }
+  .cp-drape.is-l { left: -5%; scale: -1 1; }
+  .cp-drape.is-r { right: -5%; }
+  .cp-banner-bottom { position: relative; z-index: 2; width: 86.86%; margin-left: 6.73%; aspect-ratio: 542 / 134; background-size: 100% 100%; }
+
+  .cp[data-near="true"] .cp-banner-top { background-image: url(/m/contact/banner-top.webp); }
+  .cp[data-near="true"] .cp-banner-mid { background-image: url(/about/hall/velvet.webp); }
+  .cp[data-near="true"] .cp-edge.is-l { background-image: url(/m/contact/edge-l.webp); }
+  .cp[data-near="true"] .cp-edge.is-r { background-image: url(/m/contact/edge-r.webp); }
+  .cp[data-near="true"] .cp-motif { background-image: url(/m/contact/motif.webp); }
+  .cp[data-near="true"] .cp-corner { background-image: url(/m/contact/corner.webp); }
+  .cp[data-near="true"] .cp-drape { background-image: url(/m/contact/drape-r.webp); }
+  .cp[data-near="true"] .cp-banner-bottom { background-image: url(/m/contact/banner-bottom.webp); }
+
+  /* ---------------- words ---------------- */
+  .cp-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 0.35rem 9.5% 0.4rem; }
+  .cp-group {
+    margin: 0;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1.15rem, 5.6cqw, 1.6rem);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.15em;
+    text-indent: 0.15em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #d9cfbc;
+    text-shadow: 0 2px 4px #000;
+  }
+  .cp-rule { width: 82%; margin: 0.55rem 0 0.35rem; }
+  .cp-copy ul { align-self: stretch; margin: 0; padding: 0; list-style: none; }
+  .cp-person { min-width: 0; padding: 0.35rem 0 0.2rem; }
+  .cp-person + .cp-person {
+    margin-top: 0.45rem;
+    padding-top: 0.85rem;
+    background: linear-gradient(90deg, transparent, rgb(165 150 126 / 0.7) 22%, rgb(165 150 126 / 0.7) 78%, transparent) top / 100% 1px no-repeat;
+  }
+  .cp-name {
+    margin: 0 0 0.15rem;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(0.95rem, 4.4cqw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.09em;
+    color: #d3c7b2;
+    overflow-wrap: break-word;
+  }
+  .cp-line { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; column-gap: 0.15rem; min-height: 2.75rem; margin-left: -0.55rem; }
+  .cp-mark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: #d5c8ad; }
+  .cp-mark svg { width: 1.45rem; height: 1.45rem; }
+  .cp-value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    min-width: 0;
+    min-height: 2.75rem;
+    font-family: var(--font-eb-garamond), Georgia, serif;
+    font-size: clamp(0.92rem, 4.25cqw, 1.125rem);
+    font-weight: 500;
+    line-height: 1.3;
+    color: #ded6c6;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .cp-mail { text-decoration: none; }
+  .cp a { border-radius: 4px; transition: background-color 0.25s ease, color 0.25s ease; }
+  .cp a:focus-visible { outline: 2px solid #c4a875; outline-offset: 1px; }
+  .cp a:active { background-color: rgb(180 122 61 / 0.2); color: #fff6e6; }
+
+  /* ---------------- table ---------------- */
+  .cp-floor { position: relative; z-index: 1; height: 52.5cqw; margin-top: -15cqw; }
+  .cp-floor-art { inset: 0; width: 100%; height: 100%; background-size: 100% 100%; }
+  .cp[data-near="true"] .cp-floor-art { background-image: url(/m/contact/floor.webp); }
+}
+
+@media (max-width: 359.98px) {
+  .cp-banner { width: 90cqw; }
+  .cp-copy { padding-inline: 8.5%; }
+  .cp-red { width: 6cqw; }
+  .cp-red.is-l { left: 1cqw; }
+  .cp-red.is-r { right: 1cqw; }
+  .cp-motif { opacity: 0.6; }
+  .cp-line { margin-left: -0.7rem; }
+}
+
+/* tablets and phones held sideways: banners side by side once two fit comfortably */
+@media (min-width: 700px) and (max-width: 900px) {
+  .cp { padding-top: 11rem; }
+  .cp-banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; align-items: start; width: 90cqw; margin: 0 auto; }
+  .cp-banner { width: 100%; }
+  .cp-red { display: none; }
+  .cp-name { font-size: 1.02rem; }
+  .cp-group { font-size: 1.2rem; }
+  .cp-value { font-size: 1rem; }
+  .cp-floor { margin-top: -9cqw; }
+}

@@ -168,8 +168,10 @@ void main() {
 async function buildMask(img: HTMLImageElement): Promise<Uint8Array | null> {
   // built in slices, with a pause between them, so a scroll that is under way never freezes
   const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve));
-  // decode and shrink the map away from the main thread; the picture itself will do if that isn't possible
-  const small = await createImageBitmap(img, { resizeWidth: MASK_W, resizeHeight: MASK_H }).catch(() => null);
+  // decode and shrink the map away from the main thread (a file from the browser's cache can be, an
+  // <img> element cannot); the picture itself will do if that isn't possible
+  const file = await fetch(img.currentSrc || img.src).then((r) => r.blob()).catch(() => null);
+  const small = await createImageBitmap(file ?? img, { resizeWidth: MASK_W, resizeHeight: MASK_H }).catch(() => null);
   const c = document.createElement("canvas");
   c.width = MASK_W;
   c.height = MASK_H;
