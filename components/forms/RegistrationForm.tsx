@@ -257,6 +257,17 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
   const maxAdditional = Math.max(0, selectedEvent.maxTeamSize - 1);
   const teamSize = 1 + fields.length;
   const currentFeeInr = calculateRegistrationFeeInr(selectedEvent, category, teamSize);
+  // No combined payments: every member of a per-member-fee team pays individually.
+  const mustPayIndividually =
+    category === 'national' &&
+    selectedEvent.teamMode === 'team' &&
+    selectedEvent.feeBasis === 'per_member' &&
+    fields.length > 0;
+  useEffect(() => {
+    if (category !== 'national') return;
+    const wanted = mustPayIndividually ? 'per_member' : 'combined';
+    if (paymentSplit !== wanted) setValue('paymentSplit', wanted);
+  }, [category, mustPayIndividually, paymentSplit, setValue]);
 
   const eligibleEvents = EVENTS_CONFIG.filter(
     (ev) => isEventEligible(ev, category) && ev.mode === selectedMode
@@ -1418,43 +1429,38 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
           {category === 'national' ? (
             <fieldset className="space-y-4 rounded border border-gold/35 bg-navy-950/70 p-4">
               <legend className="px-1 text-xs uppercase tracking-wider text-gold">
-                Event Payment — ₹{currentFeeInr}
+                Event Payment — {mustPayIndividually ? `₹${selectedEvent.feeInr} per member` : `₹${currentFeeInr}`}
               </legend>
 
-              <div className="rounded border border-amber-400/30 bg-amber-950/25 p-3 text-xs text-amber-200">
-                <strong>Payment QR / UPI: TBA</strong> — QR code will be added here once finalized.
-                Enter your Transaction ID and upload the payment screenshot below.
+              <div className="space-y-3 rounded border border-gold/30 bg-navy-950/60 p-3 text-xs text-cream">
+                <p className="font-medium text-gold">Scan to pay</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/payment-qr.png"
+                  alt="TechXcelerate payment QR code"
+                  width={200}
+                  height={200}
+                  className="rounded bg-white p-1"
+                />
+                <p>
+                  Payment Url:{' '}
+                  <a
+                    href="https://kjusys-events.kristujayanti.edu.in/#/?id=6b12418d42e2e605e20fdb4e"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-gold-bright underline"
+                  >
+                    https://kjusys-events.kristujayanti.edu.in/#/?id=6b12418d42e2e605e20fdb4e
+                  </a>
+                </p>
+                <p>Enter your Transaction ID and upload the payment screenshot below.</p>
+                {mustPayIndividually && (
+                  <p className="text-amber-200">
+                    There is no combined payment — every team member pays ₹{selectedEvent.feeInr}{' '}
+                    individually and enters their own Transaction ID and screenshot.
+                  </p>
+                )}
               </div>
-
-              {selectedEvent.teamMode === 'team' &&
-                selectedEvent.feeBasis === 'per_member' &&
-                fields.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-cream">How did your team pay?</p>
-                  <div className="flex flex-wrap gap-3 text-xs">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        value="combined"
-                        checked={paymentSplit === 'combined'}
-                        onChange={() => setValue('paymentSplit', 'combined')}
-                        className="accent-gold"
-                      />
-                      <span>Single combined payment for all {teamSize} members (₹{currentFeeInr})</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        value="per_member"
-                        checked={paymentSplit === 'per_member'}
-                        onChange={() => setValue('paymentSplit', 'per_member')}
-                        className="accent-gold"
-                      />
-                      <span>Individual payment per member (₹{selectedEvent.feeInr} each)</span>
-                    </label>
-                  </div>
-                </div>
-              )}
 
               <div>
                 <label htmlFor={`${formId}-txn`} className="block text-xs font-medium text-cream">
