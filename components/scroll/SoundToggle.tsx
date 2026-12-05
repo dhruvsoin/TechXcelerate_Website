@@ -41,7 +41,8 @@ export default function SoundToggle() {
           }
         };
 
-        const events = ["pointerdown", "keydown", "touchstart"] as const;
+        // touchend and click count as a tap on phones (touchstart alone does not unlock audio on iOS)
+        const events = ["pointerdown", "pointerup", "keydown", "touchstart", "touchend", "click"] as const;
         events.forEach((ev) => window.addEventListener(ev, unlock, { capture: true, passive: true }));
         cleanupUnlockRef.current = () => {
           events.forEach((ev) => window.removeEventListener(ev, unlock, { capture: true }));
@@ -51,7 +52,11 @@ export default function SoundToggle() {
       }
     };
 
-    startOrArm();
+    // Build the sound graph and try to start only once the page is idle: it is a heavy job that would
+    // otherwise delay the first paint and the hero's own start-up.
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const go = () => { if (!cancelled) startOrArm(); };
+    if (idle) idle(go, { timeout: 900 }); else setTimeout(go, 400);
 
     return () => {
       cancelled = true;

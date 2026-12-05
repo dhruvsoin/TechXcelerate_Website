@@ -293,14 +293,13 @@ export function MapOrnaments() {
   );
 }
 
-/** "Location III of X" with a thin progress rule. */
+/** "Location 3 of 10" with a thin progress rule. */
 export function RealmProgressIndicator() {
   const active = useRealm((s) => s.active);
   const discovered = useRealm((s) => s.discovered);
-  const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
   return (
     <div className={`realm-progress ${active >= 0 ? "is-visible" : ""}`} aria-hidden={active < 0}>
-      <span>Location {roman[Math.max(0, active)]} of X</span>
+      <span className="realm-progress-label">Location <b>{Math.max(0, active) + 1}</b> of {EVENTS.length}</span>
       <span className="realm-progress-bar">
         <i style={{ transform: `scaleX(${discovered / EVENTS.length})` }} />
       </span>
@@ -314,7 +313,14 @@ export function MobileRealmNav() {
   const discovered = useRealm((s) => s.discovered);
   useEffect(() => {
     if (active < 0) return;
-    document.getElementById(`realm-chip-${active}`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    // Move only the chip list. scrollIntoView would also scroll every clipped ancestor sideways, which
+    // slid the whole map stage off the screen on phones.
+    const chip = document.getElementById(`realm-chip-${active}`);
+    const list = chip?.closest("ol");
+    if (!chip || !list) return;
+    const c = chip.getBoundingClientRect();
+    const left = list.scrollLeft + c.left - list.getBoundingClientRect().left - (list.clientWidth - c.width) / 2;
+    list.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [active]);
   return (
     <nav className="realm-mobile-nav" aria-label="Events">

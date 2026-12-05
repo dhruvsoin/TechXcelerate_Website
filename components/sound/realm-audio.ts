@@ -79,15 +79,20 @@ class RealmAudio {
   }
 
   // ---------------------------------------------------------------- lifecycle
+  /** Builds the sound graph ahead of time (the context stays suspended), so the first tap only has to resume it. */
+  prepare() {
+    if (!this.ctx) this.build();
+  }
+
   async enable(): Promise<boolean> {
     if (!this.ctx) this.build();
     const ctx = this.ctx!;
     this.enabled = true;
     this.master.gain.cancelScheduledValues(ctx.currentTime);
-    this.master.gain.setTargetAtTime(0.55, ctx.currentTime, 0.6);
+    this.master.gain.setTargetAtTime(0.55, ctx.currentTime, 0.15);
     this.prev = realmStore.get();
     this.unsub ??= realmStore.subscribe(() => this.onState());
-    this.mix(0.4);
+    this.mix(0.15);
     const s = realmStore.get();
     if (s.arrived && s.active >= 0) this.setAmbience(EVENTS[s.active].landmark);
     if (ctx.state !== "running") {
@@ -129,7 +134,7 @@ class RealmAudio {
 
     // shared reverb (a generated hall impulse) for bells, chords and distant calls
     const verb = ctx.createConvolver();
-    const len = Math.floor(ctx.sampleRate * 3.2);
+    const len = Math.floor(ctx.sampleRate * 2.4);
     const ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
@@ -278,7 +283,7 @@ class RealmAudio {
   // ---------------------------------------------------------------- building blocks
   private makeNoise(kind: NoiseKind) {
     const c = this.ctx!;
-    const len = c.sampleRate * 4;
+    const len = c.sampleRate * 2.5; // short loops: half the work at start-up, and still seamless for noise
     const buf = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);

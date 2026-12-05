@@ -13,7 +13,15 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The pictures and sounds never change under the same name: let browsers keep them for a week
+      // instead of asking the server about every one on every visit.
+      {
+        source: "/:path*.(webp|jpg|jpeg|png|svg|avif|woff2|mp3|ogg)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+    ];
   },
   /* config options here */
   cacheComponents: true,

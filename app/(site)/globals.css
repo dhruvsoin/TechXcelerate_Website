@@ -914,6 +914,8 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   font-family: var(--font-display); font-weight: 600; font-size: 0.62rem; letter-spacing: 0.32em; text-transform: uppercase; color: #f2e8d5; text-shadow: 0 1px 8px #000;
   opacity: 0; transition: opacity 0.5s; pointer-events: none; }
 .realm-progress.is-visible { opacity: 1; }
+.realm-progress-label { font-family: var(--font-cinzel), Georgia, serif; font-size: 0.74rem; letter-spacing: 0.26em; color: #e6cf9f; white-space: nowrap; }
+.realm-progress-label b { font-size: 1.05em; font-weight: 700; color: #fff0cf; }
 .realm-progress-bar { width: 160px; height: 1px; background: rgb(199 175 131 / 0.3); }
 .realm-progress-bar i { display: block; height: 100%; background: #f5d8b0; transform-origin: left; box-shadow: 0 0 6px #f5d8b0; transition: transform 0.6s ease; }
 
@@ -4408,7 +4410,8 @@ html[data-motion="lite"] .chamber-title-sweep {
   margin: 0 0 1rem;
   transform: translateX(-50%);
   font-family: var(--font-deco), var(--font-display), Georgia, serif;
-  font-size: clamp(2.4rem, 10.5vw, 8rem);
+  font-size: clamp(2rem, 5.2vw, 4rem);
+  text-align: center;
   font-weight: 700;
   letter-spacing: 0.07em;
   line-height: 0.98;

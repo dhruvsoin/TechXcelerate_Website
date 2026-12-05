@@ -24,7 +24,7 @@ export default function RegisterPage({ searchParams }: { searchParams: Search })
         <span>Event</span>
         <span>Registration</span>
       </h1>
-      <p className="mt-2 text-sm text-cream/80">
+      <p className="mt-2 text-center text-sm text-cream/80">
         TechXcelerate · Kristu Jayanti University · 4–5 February 2027
       </p>
       <div className="mt-8">

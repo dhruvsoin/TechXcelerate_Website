@@ -135,7 +135,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       const { ws, hs, tx, ty, vw, vh, z } = realmCamera;
       const effectiveWidth = ws * dpr;
 
-      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < l2.width && z < 1.2)) {
+      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < l2.width * 0.8 && z < 1.1)) {
         if (lastRangeRef.current !== "") {
           lastRangeRef.current = "";
           setVisibleTiles([]);
