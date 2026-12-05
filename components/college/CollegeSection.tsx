@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { site } from "@/content/site";
 import Eagle, { type Flight } from "@/components/scroll/scene/Eagle";
 import { realmAudio } from "@/components/sound/realm-audio";
+import CloisterFx from "./CloisterFx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -153,6 +154,7 @@ export default function CollegeSection({ standalone = false }: { standalone?: bo
       </div>
 
       <div className="uni-chronicle">
+        <CloisterFx />
         <div className="uni-timeline-wrap">
           <span className="uni-timeline-rule" aria-hidden="true" />
           <ol className="uni-timeline" aria-label="Milestones of the university">

@@ -770,6 +770,15 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   animation-play-state: paused !important;
 }
 /* Through the clouds: banks close over the hero, the screen turns white-grey, then they part over the map */
+.realm-burn {
+  position: absolute; left: -5%; right: -5%; top: 100%; height: 56px; z-index: 7; pointer-events: none;
+  visibility: hidden; transform: translateY(-50%); mix-blend-mode: screen; filter: blur(3px);
+  background:
+    radial-gradient(2px 2px at 12% 30%, #ffe2a8, transparent), radial-gradient(2px 2px at 38% 66%, #ffd08a, transparent),
+    radial-gradient(2px 2px at 63% 24%, #ffe2a8, transparent), radial-gradient(2px 2px at 86% 60%, #ffd08a, transparent),
+    linear-gradient(transparent, rgb(255 110 40 / 0.55) 36%, #ffe0a0 50%, rgb(255 110 40 / 0.55) 64%, transparent);
+}
+@media (min-width: 1024px) { .realm-burn { display: none; } }
 .realm-pass { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
 .realm-pass-mist, .realm-pass-cloud { position: absolute; visibility: hidden; }
 .realm-pass-mist { inset: 0; background: radial-gradient(120% 100% at 50% 42%, #bfc4ce 0%, #9aa1b0 55%, #6f778a 100%); }
@@ -4326,34 +4335,38 @@ html[data-motion="lite"] .chamber-title-sweep {
    no empty strips between them and no hard edges.
    ============================================================ */
 .home-flow { --seam: #07090d; --seam-size: clamp(48px, 6vw, 96px); background: var(--seam); }
+
+/* Stacking pages: every chapter after the map is a page of its own. As you scroll, each one slides up and
+   lands on top of the one before, which stays put beneath it. --stack-top is set by StackedChapters: a page
+   taller than the screen scrolls until its foot is reached, then holds while the next page covers it. */
 .home-flow > section {
-  position: relative;
+  position: sticky !important; /* beats each scene's own position rule */
+  top: var(--stack-top, 0px) !important;
+  min-height: 100svh;
   isolation: isolate;
   padding-top: 0;
   /* menu links stop a little early, so the fixed header doesn't cover a chapter's title */
   scroll-margin-top: 4.5rem;
 }
-.home-flow > section::before,
-.home-flow > section::after {
+/* About rises over the held map: it starts one screen early, inside the map's extra pinned screen */
+.home-flow > section:first-of-type { margin-top: -100svh; }
+/* the top edge of each page: a thin gold line and a shadow thrown onto the page beneath */
+.home-flow > section::before {
   content: "";
   position: absolute;
+  top: -1px;
   left: 0;
   right: 0;
-  height: var(--seam-size);
+  height: 2px;
   z-index: 45;
   pointer-events: none;
-  background: linear-gradient(var(--to, 180deg), var(--seam) 0%, rgb(7 9 13 / 0.78) 25%, rgb(7 9 13 / 0.4) 55%, rgb(7 9 13 / 0.12) 80%, transparent 100%);
+  background: linear-gradient(90deg, transparent, rgb(230 207 156 / 0.7) 20%, rgb(201 169 106 / 0.85) 50%, rgb(230 207 156 / 0.7) 80%, transparent);
+  box-shadow: 0 -36px 80px 24px rgb(0 0 0 / 0.85);
 }
-.home-flow > section::before { top: -1px; }
-.home-flow > section::after { bottom: -1px; --to: 0deg; }
-.home-flow > section:last-child::after { display: none; }
-/* keep headings and the small print clear of the fades */
-.home-flow > #banners::before { height: calc(var(--seam-size) * 0.65); }
-.home-flow > #schedule { padding-bottom: calc(var(--seam-size) * 0.75); }
 /* chapters far from the screen stop animating (see PauseOffscreen) */
-.home-flow > section[data-away] *,
-.home-flow > section[data-away] *::before,
-.home-flow > section[data-away] *::after { animation-play-state: paused !important; }
+.home-flow > section:is([data-away], [data-covered]) *,
+.home-flow > section:is([data-away], [data-covered]) *::before,
+.home-flow > section:is([data-away], [data-covered]) *::after { animation-play-state: paused !important; }
 
 /* Main public titles share the About scene's engraved silver treatment. */
 .public-page-title,

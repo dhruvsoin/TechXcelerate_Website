@@ -205,7 +205,7 @@ export default function CinematicRealmExperience() {
       const sync = (t: number) => {
         realmAudio?.progress(t);
         // the map is behind the hero until the clouds close: don't make the browser draw it before then
-        stageEl.style.visibility = t < CUT.at - 3.5 ? "hidden" : "";
+        stageEl.style.visibility = t < (desktop ? CUT.at - 3.5 : T.fade + 0.4) ? "hidden" : "";
         let stage: RealmStage = "hero", active = -1, arrived = false, discovered = 0;
         if (t >= T.fade + 0.5) stage = "fade";
         if (t >= T.map) stage = "map";
@@ -231,12 +231,17 @@ export default function CinematicRealmExperience() {
         }
       };
 
+      // The map stays pinned for one extra screen after its story ends (HOLD, in timeline units). While it
+      // holds, the About page rises over it (see .home-flow in globals.css), so it stacks on the held map.
+      const HOLD = 10000 / (desktop ? REALM_SCROLL.desktop : REALM_SCROLL.mobile);
+      const TOTAL = T.end + HOLD;
+
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${(desktop ? REALM_SCROLL.desktop : REALM_SCROLL.mobile) / 100 * window.innerHeight}`,
+          end: () => `+=${(desktop ? REALM_SCROLL.desktop : REALM_SCROLL.mobile) / 100 * window.innerHeight + window.innerHeight}`,
           pin: true,
           // The spacer is already in the markup, so GSAP never moves the section in the DOM. Moving it
           // restarted every hero CSS animation, including the whole intro, on each refresh.
@@ -246,16 +251,16 @@ export default function CinematicRealmExperience() {
           scrub: desktop ? true : 0.6,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => sync(self.progress * 100),
+          onUpdate: (self) => sync(Math.min(T.end, self.progress * TOTAL)),
         },
       });
-      tl.set({}, {}, T.end); // fix the timeline length at 100 units
+      tl.set({}, {}, TOTAL); // fix the timeline length: the story (100 units) plus the held screen
 
       // 1 — the camera rises from the hero into the cloud layer…
       const hl = (n: string) => el.querySelector(`.realm-intro [data-l=${n}]`);
       const mist = q(".realm-pass-mist");
       const puffs = el.querySelectorAll<HTMLElement>(".realm-pass-cloud");
-      tl.to(hl("content"), { yPercent: -20, autoAlpha: 0, duration: 3.5, ease: "power1.in" }, T.fade + 0.5)
+      if (desktop) tl.to(hl("content"), { yPercent: -20, autoAlpha: 0, duration: 3.5, ease: "power1.in" }, T.fade + 0.5)
         .to(hl("near"), { yPercent: 45, scale: 1.35, autoAlpha: 0, duration: 5, ease: "power1.in" }, T.fade + 0.5) // clouds slip under the camera
         .to(hl("birds"), { autoAlpha: 0, duration: 3 }, T.fade + 0.5)
         .to(hl("eagles"), { autoAlpha: 0, duration: 2.5 }, T.fade + 0.5)
@@ -270,9 +275,20 @@ export default function CinematicRealmExperience() {
         // …then it thins out over the kingdom
         .to(mist, { autoAlpha: 0, duration: 4.6, ease: "sine.inOut" }, CUT.at + 0.4)
         .fromTo(q(".realm-stage-dim"), { opacity: 0.55 }, { opacity: 0, duration: 4 }, CUT.at);
+      else {
+        // Phones: a line of fire climbs the screen and burns the hero away, uncovering the map beneath it
+        const burn = q(".realm-burn");
+        const from = T.fade + 0.5;
+        tl.fromTo(intro, { clipPath: "inset(0% 0 0% 0)" }, { clipPath: "inset(0% 0 100% 0)", duration: CUT.at - 0.3 - from, ease: "none" }, from)
+          .fromTo(burn, { top: "100%" }, { top: "0%", duration: CUT.at - 0.3 - from, ease: "none" }, from)
+          .fromTo(burn, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: "none" }, from)
+          .to(burn, { autoAlpha: 0, duration: 0.5, ease: "none" }, CUT.at - 0.8)
+          .to(intro, { autoAlpha: 0, duration: 0.3 }, CUT.at - 0.3)
+          .fromTo(q(".realm-stage-dim"), { opacity: 0.55 }, { opacity: 0, duration: 4 }, CUT.at);
+      }
       // …while the clouds stream past one after another: each starts small in the middle, grows and
       // flies off to its side, so there is always cloud ahead and nothing ever stops or turns back
-      puffs.forEach((c, i) => {
+      if (desktop) puffs.forEach((c, i) => {
         const x = Number(c.dataset.x), y = Number(c.dataset.y);
         const at = T.fade + 0.6 + i * 1.2, life = 7.2;
         tl.fromTo(c, { scale: 0.45, xPercent: x * 8, yPercent: y * 8 + 12 }, { scale: 2.4, xPercent: x * 88, yPercent: y * 100, duration: life, ease: "sine.in" }, at)
@@ -322,7 +338,7 @@ export default function CinematicRealmExperience() {
         .fromTo(q(".realm-exit"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 2.5 }, T.end - 2.5);
 
       const st = tl.scrollTrigger!;
-      const yAt = (t: number) => st.start + (t / 100) * (st.end - st.start);
+      const yAt = (t: number) => st.start + (t / TOTAL) * (st.end - st.start);
       const eventAt = (i: number) => T.travel + (i + ARRIVE + 0.2) * SEG; // arrived, card shown
       const unreg = registerTarget("realm-map", () => yAt(T.panels + 4.4)); // map shown, panels fully revealed
       const syncRealmHash = () => {
@@ -336,7 +352,7 @@ export default function CinematicRealmExperience() {
       realmActions.goToEvent = (i) => {
         const lm = LANDMARKS[EVENTS[i].landmark];
         if (lm) preloadRealmRegion(lm.gx, lm.gy);
-        const span = Math.abs(eventAt(i) - (st.progress * 100));
+        const span = Math.abs(eventAt(i) - Math.min(T.end, st.progress * TOTAL));
         playSfx("chime");
         scrollTo(yAt(eventAt(i)), { duration: Math.min(3.2, Math.max(1.1, 0.9 + span * 0.05)), easing: easeInOutCubic });
       };
@@ -470,6 +486,7 @@ export default function CinematicRealmExperience() {
           <Hero scrollParallax={false} />
         </div>
         {/* The cloud layer the camera passes through between the hero and the map */}
+        <div className="realm-burn" aria-hidden="true" />
         <div className="realm-pass" aria-hidden="true">
           <div className="realm-pass-mist" />
           {PASS_CLOUDS.map(([x, y], i) => (

@@ -168,3 +168,8 @@ html[data-motion="reduced"] .sh :is(.sh-fog, .sh-glow, .sh-flame) { visibility: 
   .sh[data-in="false"] :is(.sh-env, .sh-crest, .sh-board, .sh-row, .sh-table) { opacity: 1; }
   .sh[data-in="false"] :is(.sh-fog, .sh-glow, .sh-flame) { visibility: visible; }
 }
+
+/* On the home page the hall starts right under the seam of the page above it: the strip kept free for the
+   fixed header (needed on the schedule page alone) would show as a black bar there. */
+.home-flow .sh-stage { padding-top: 0; }
+.home-flow .sh-wall { top: 0; }

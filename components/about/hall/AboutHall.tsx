@@ -14,6 +14,11 @@ const HallScenery = memo(function HallScenery() {
         <span className="ab-ivy is-a" />
         <span className="ab-ivy is-b" />
         <span className="ab-globe-light" />
+        <span className="ab-banner-glint" />
+        <span className="ab-globe-spin" />
+        <span className="ab-globe-spin is-back" />
+        <span className="ab-globe-glint" />
+        <span className="ab-tree-glow" />
       </div>
       <div className="ab-wall is-r">
         <span className="ab-wall-art" />

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { EventConfig } from "@/types/event";
-import { BoardEmblem, EventEmblem } from "@/components/schedule/hall/ScheduleEmblems";
+import { BoardEmblem, EventEmblem, MetaIcon } from "@/components/schedule/hall/ScheduleEmblems";
+import { metaOf } from "@/components/schedule/eventMeta";
+import { eventRegistrationHref } from "@/content/site";
 import { Embers, Fire, Motes, at } from "@/components/mobile/SceneBits";
 import Raven from "@/components/schedule/Raven";
 import { useScene } from "@/components/mobile/useScene";
@@ -28,6 +31,28 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
   const Title = asChapter ? "h2" : "h1";
   const Heading = asChapter ? "h3" : "h2";
   const RowTitle = asChapter ? "h4" : "h3";
+  const [open, setOpen] = useState<{ ev: EventConfig; side: "online" | "offline" } | null>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLElement | null>(null);
+
+  // tapping an event opens its facts in a small sheet; a modified tap (new tab) still follows the link
+  const show = (e: MouseEvent<HTMLAnchorElement>, ev: EventConfig, side: "online" | "offline") => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    back.current = e.currentTarget;
+    setOpen({ ev, side });
+  };
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    window.addEventListener("keydown", close);
+    sheet.current?.focus();
+    const opener = back.current;
+    return () => {
+      window.removeEventListener("keydown", close);
+      opener?.focus();
+    };
+  }, [open]);
 
   return (
     <div className="sp mx" {...scene}>
@@ -62,7 +87,7 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
                 <ol className="sp-rows">
                   {events.map((event, n) => (
                     <li className="mx-in" key={event.id} style={{ "--d": `${0.25 + b * 0.15 + n * 0.07}s` } as CSSProperties}>
-                      <Link className="sp-row" href={`/events/${event.slug}`} data-event={event.id}>
+                      <Link className="sp-row" href={`/events/${event.slug}`} data-event={event.id} onClick={(e) => show(e, event, board.side)}>
                         <span className="sp-flag" aria-hidden="true"><EventEmblem id={event.id} /></span>
                         <span className="sp-text">
                           <RowTitle className="sp-name">{String(n + 1).padStart(2, "0")}. {event.name}</RowTitle>
@@ -80,6 +105,38 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
             </section>
           );
         })}
+
+        {open && createPortal(
+          <div className="sp-sheet-wrap" onClick={() => setOpen(null)}>
+            <div
+              ref={sheet}
+              className="sp-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sp-sheet-title"
+              tabIndex={-1}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button type="button" className="sp-sheet-x" onClick={() => setOpen(null)} aria-label="Close">×</button>
+              <p className="sp-sheet-kind">{open.side === "online" ? "Online · 4th February" : "Offline · 5th February"}</p>
+              <h3 className="sp-sheet-title" id="sp-sheet-title">{open.ev.name}</h3>
+              <p className="sp-sheet-sub">{open.ev.subtitle}</p>
+              <ul className="sp-sheet-meta">
+                {metaOf(open.ev, open.side).map((item) => (
+                  <li key={item.label}>
+                    <MetaIcon kind={item.kind} />
+                    <span>{item.label}: {item.value}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="sp-sheet-actions">
+                <Link className="is-primary" href={eventRegistrationHref(open.ev.slug)}>Register</Link>
+                <Link href={`/events/${open.ev.slug}`}>Full details</Link>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
         <div className="sp-floor" aria-hidden="true">
           <span className="mx-deco sp-floor-art" />

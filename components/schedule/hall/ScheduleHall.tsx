@@ -3,35 +3,18 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { EventConfig } from "@/types/event";
-import { isTBA } from "@/content/events";
 import { eventRegistrationHref } from "@/content/site";
-import { BoardEmblem, BoardFoot, EventEmblem, MetaIcon, TitleDivider, type MetaKind } from "./ScheduleEmblems";
+import { BoardEmblem, BoardFoot, EventEmblem, MetaIcon, TitleDivider } from "./ScheduleEmblems";
+import { metaOf } from "../eventMeta";
 import Raven from "../Raven";
 import Wave from "@/components/fx/Wave";
 import "./schedule-hall.css";
-
-type Side = "online" | "offline";
 
 const BOARDS = [
   { side: "online", heading: "Online Events", day: "4", date: "February 2027" },
   { side: "offline", heading: "Offline Events", day: "5", date: "February 2027" },
 ] as const;
 
-/** The venue as the event data states it, without the "Online ·" / "On Campus ·" the Mode line already says. */
-function placeOf(venue: string): string {
-  const place = venue.replace(/^(Online|On Campus)\s*·\s*/, "").replace(/^Online \((.+)\)$/, "$1").trim();
-  return place ? place[0].toUpperCase() + place.slice(1) : "TBA";
-}
-
-function metaOf(ev: EventConfig, side: Side): { kind: MetaKind; label: string; value: string }[] {
-  return [
-    { kind: "rounds", label: "Rounds", value: ev.rounds.length > 0 ? String(ev.rounds.length) : "TBA" },
-    { kind: "duration", label: "Duration", value: ev.duration || "TBA" },
-    { kind: side === "online" ? "mode-online" : "mode-offline", label: "Mode", value: ev.mode === "online" ? "Online" : "Offline" },
-    { kind: side === "online" ? "platform" : "venue", label: side === "online" ? "Platform" : "Venue", value: placeOf(ev.venue ?? "") },
-    { kind: "timing", label: "Timing", value: isTBA(ev.time) ? "TBA" : ev.time },
-  ];
-}
 
 const HallScenery = memo(function HallScenery() {
   return (

@@ -42,6 +42,7 @@ export function detectMotionMode(): MotionMode {
  */
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const goRef = useRef<(hash: string) => boolean>(() => false);
 
   useEffect(() => {
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
@@ -58,14 +59,34 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     // A lower lerp glides longer. allowNestedScroll lets boxes with their own scrollbar (long lists,
     // text areas, panels) scroll normally instead of moving the page behind them.
-    const lenis = new Lenis({ autoRaf: false, lerp: 0.085, anchors: true, allowNestedScroll: true });
+    // wheelMultiplier / touchMultiplier set how far each wheel tick or swipe travels (1 = default speed).
+    // syncTouch routes touch scrolling through Lenis so touchMultiplier applies on phones too.
+    const lenis = new Lenis({
+      autoRaf: false,
+      lerp: 0.085,
+      allowNestedScroll: true,
+      wheelMultiplier: 0.55,
+      syncTouch: true,
+      touchMultiplier: 0.6,
+    });
     lenisRef.current = lenis;
+    // In-page links (#something) are handled here rather than by Lenis, so they use the registered chapter
+    // positions: a page that is stuck in the stack is no longer where it was laid out.
+    const onLink = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+      const hash = link?.getAttribute("href");
+      if (!hash || hash === "#") return;
+      if (goRef.current(hash)) e.preventDefault();
+    };
+    document.addEventListener("click", onLink);
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      document.removeEventListener("click", onLink);
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
@@ -94,6 +115,14 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     el.setAttribute("tabindex", "-1");
     el.focus({ preventScroll: true });
   }, []);
+
+  // the page's own links: true when the target exists and the scroll has been started
+  goRef.current = (hash: string) => {
+    const id = hash.replace(/^#/, "");
+    if (!targets.has(id) && !document.getElementById(id)) return false;
+    scrollTo(hash);
+    return true;
+  };
 
   const registerTarget = useCallback((name: string, getY: () => number) => {
     targets.set(name, getY);

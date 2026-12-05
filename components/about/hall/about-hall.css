@@ -27,10 +27,48 @@
 .is-l > .ab-wall-art { background-image: url(/about/hall/wall-l.webp); }
 .is-r > .ab-wall-art { background-image: url(/about/hall/wall-r.webp); }
 
-.ab-redbanner { left: 30%; top: 7.32%; width: 18.08%; height: 42.57%; background-image: url(/about/hall/red-banner.webp); }
-.ab-ivy { transform-origin: 50% 0; animation: ab-leaf 7.5s ease-in-out infinite alternate; }
+.ab-redbanner { left: 30%; top: 7.32%; width: 18.08%; height: 42.57%; background-image: url(/about/hall/red-banner.webp); --wc-amp: 0.36; }
+
+/* Live details on the left wall (ivy, banner, armillary globe, tree-emblem book).
+   Positions are shares of the wall, measured on its artwork. */
+/* a soft gold sheen that drifts across the red banner, only where there is cloth */
+.ab-wall > .ab-banner-glint {
+  left: 30%; top: 7.32%; width: 18.08%; height: 42.57%;
+  -webkit-mask: url(/about/hall/red-banner.webp) center / 100% 100% no-repeat;
+  mask: url(/about/hall/red-banner.webp) center / 100% 100% no-repeat;
+  background-image: linear-gradient(104deg, transparent 38%, rgb(255 222 160 / 0.34) 50%, transparent 62%);
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: ab-sheen 9s ease-in-out infinite;
+}
+/* light running around the brass rings of the globe, two arcs turning in opposite directions */
+.ab-wall > .ab-globe-spin {
+  left: 14.2%; top: 60.6%; width: 27.4%; height: 16.4%;
+  border-radius: 50%;
+  background-image: conic-gradient(from 0deg, transparent 0 62%, rgb(255 210 140 / 0.55) 76%, rgb(255 236 200 / 0.8) 80%, transparent 90%);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 60%, #000 72%, #000 90%, transparent 100%);
+  mask-image: radial-gradient(closest-side, transparent 60%, #000 72%, #000 90%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: ab-spin 11s linear infinite;
+}
+.ab-wall > .ab-globe-spin.is-back { left: 17%; top: 62.4%; width: 21.8%; height: 13%; opacity: 0.6; animation-duration: 17s; animation-direction: reverse; }
+/* a star glint on the brass that flares now and then */
+.ab-wall > .ab-globe-glint {
+  left: 21.4%; top: 61.4%; width: 6%; height: 3.6%;
+  background-image: radial-gradient(closest-side, rgb(255 244 220 / 0.95), rgb(255 214 150 / 0.35) 40%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: ab-twinkle 5.5s ease-in-out infinite;
+}
+/* the gold tree on the book breathes */
+.ab-wall > .ab-tree-glow {
+  left: 8.5%; top: 79.6%; width: 17%; height: 11.4%;
+  background-image: radial-gradient(closest-side, rgb(236 196 120 / 0.5), rgb(236 196 120 / 0.14) 55%, transparent 80%);
+  mix-blend-mode: screen;
+  animation: ab-breathe 6.5s ease-in-out infinite alternate -2s;
+}
+.ab-ivy { transform-origin: 50% 0; animation: ab-leaf 5.5s ease-in-out infinite alternate; }
 .ab-ivy.is-a { left: 7.31%; top: 0; width: 14.62%; height: 49.45%; background-image: url(/about/hall/ivy-a.webp); }
-.ab-ivy.is-b { left: 21.92%; top: 0; width: 9.23%; height: 48.78%; background-image: url(/about/hall/ivy-b.webp); animation-duration: 9.5s; animation-delay: -3s; }
+.ab-ivy.is-b { left: 21.92%; top: 0; width: 9.23%; height: 48.78%; background-image: url(/about/hall/ivy-b.webp); animation-duration: 7.5s; animation-delay: -3s; }
 .ab-globe-light { left: 12%; top: 60%; width: 30%; height: 18%; background: radial-gradient(30% 30% at 55% 45%, rgb(163 157 145 / 0.2), transparent 80%); animation: ab-breathe 8s ease-in-out infinite alternate; }
 
 .ab-sky { left: 50%; top: 2%; width: 45%; height: 23%; overflow: hidden; mask-image: radial-gradient(closest-side, #000 55%, transparent); }
@@ -106,7 +144,10 @@
 .ab[data-in="false"] :is(.ab-fog, .ab-dust, .ab-cloud, .ab-water) { visibility: hidden; }
 
 /* ---------------------------------------------------------------- motion */
-@keyframes ab-leaf { from { transform: rotate(-0.35deg); } to { transform: rotate(0.45deg) skewX(0.3deg); } }
+@keyframes ab-leaf { from { transform: rotate(-1deg) skewX(-0.6deg); } to { transform: rotate(1.3deg) skewX(0.7deg); } }
+@keyframes ab-spin { to { transform: rotate(360deg); } }
+@keyframes ab-sheen { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
+@keyframes ab-twinkle { 0%, 55%, 100% { opacity: 0; transform: scale(0.5); } 70% { opacity: 1; transform: scale(1.1); } 85% { opacity: 0.2; transform: scale(0.8); } }
 @keyframes ab-cloud { from { transform: translateX(-20%); } to { transform: translateX(20%); } }
 @keyframes ab-breathe { from { opacity: 0.4; } to { opacity: 1; } }
 @keyframes ab-glint { from { filter: brightness(0.9); } to { filter: brightness(1.12); } }
@@ -120,7 +161,8 @@
 
 /* slower machines keep the lantern and drop the wide moving layers */
 html[data-motion="lite"] .ab :is(.ab-cloud, .ab-water, .ab-dust, .ab-fog.is-back) { display: none; }
-html[data-motion="lite"] .ab :is(.ab-fog, .ab-loose, .ab-redbanner, .ab-ivy, .ab-laurel, .ab-top-light, .ab-moon, .ab-globe-light) { animation: none; }
+html[data-motion="lite"] .ab :is(.ab-fog, .ab-loose, .ab-redbanner, .ab-ivy, .ab-laurel, .ab-top-light, .ab-moon, .ab-globe-light, .ab-banner-glint, .ab-globe-spin, .ab-globe-glint, .ab-tree-glow) { animation: none; }
+html[data-motion="lite"] .ab :is(.ab-banner-glint, .ab-globe-spin, .ab-globe-glint) { display: none; }
 
 html[data-motion="reduced"] .ab * { animation: none !important; transition: none !important; }
 html[data-motion="reduced"] .ab :is(.ab-env, .ab-heading, .ab-laurel, .ab-title-rule, .ab-banner, .ab-copy p, .ab-rule, .ab-lantern) { opacity: 1; }

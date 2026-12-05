@@ -2,6 +2,7 @@ import CinematicRealmExperience from "@/components/realm/CinematicRealmExperienc
 import AboutScene from "@/components/about/AboutScene";
 import SevenBannersSection from "@/components/banners/SevenBannersSection";
 import PauseOffscreen from "@/components/scroll/PauseOffscreen";
+import StackedChapters from "@/components/scroll/StackedChapters";
 import CollegeSection from "@/components/college/CollegeSection";
 import ScheduleView from "@/components/schedule/ScheduleView";
 import ContactView from "@/components/contact/ContactView";
@@ -17,6 +18,7 @@ export default function Home() {
       <ScheduleView events={ALL_EVENTS} asChapter />
       <ContactView asChapter />
       <PauseOffscreen />
+      <StackedChapters />
     </main>
   );
 }
