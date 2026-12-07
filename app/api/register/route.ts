@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   calculateRegistrationFeeInr,
@@ -6,6 +6,8 @@ import {
   isEventEligible,
   normalizeCollegeName,
 } from '@/config/events';
+import { registeredEmail } from '@/lib/email/messages';
+import { emailRecipients, isEmailConfigured, sendEmail } from '@/lib/email/send';
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { verifyTurnstile } from '@/lib/security/turnstile';
 import { syncRegistrationAndRecord } from '@/lib/sheets/sync';
@@ -35,6 +37,8 @@ interface SingleRegistrationOutcome {
   feeAmountInr?: number;
   /** True for International registrations: the organisers still have to check the student ID. */
   pendingVerification?: boolean;
+  /** True when an email about this new registration is being sent. */
+  emailOn?: boolean;
   message?: string;
   error?: string;
 }
@@ -202,6 +206,14 @@ async function processSingleRegistration(
     createdAt: new Date().toISOString(),
   });
 
+  // Sent after the participant has their answer, so a slow or failed email changes nothing.
+  after(async () => {
+    const check = isInternational ? 'id' : feeAmountInr > 0 ? 'payment' : null;
+    const { subject, body } = registeredEmail({ code: row.registration_code, eventName: event.name }, check);
+    const memberEmails = data.members.map((m) => m.email);
+    await sendEmail(emailRecipients(data.leadEmail, memberEmails, paymentSplit), subject, body);
+  });
+
   return {
     ok: true,
     status: 201,
@@ -212,9 +224,12 @@ async function processSingleRegistration(
     alreadyRegistered: false,
     feeAmountInr,
     pendingVerification: isInternational,
+    emailOn: isEmailConfigured(),
     message: isInternational
       ? `Registration received for ${event.name}. Your registration ID is ${row.registration_code}. The organisers will check your student ID; your place is confirmed once it is approved.`
-      : `Registration confirmed for ${event.name}. Your registration ID is ${row.registration_code}.`,
+      : feeAmountInr > 0
+        ? `Registration received for ${event.name}. Your registration ID is ${row.registration_code}. The organisers will check your payment; your place is confirmed once it is approved.`
+        : `Registration confirmed for ${event.name}. Your registration ID is ${row.registration_code}.`,
   };
 }
 

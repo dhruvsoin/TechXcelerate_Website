@@ -401,6 +401,32 @@ export async function getRegistrationExtras(id: string): Promise<RegistrationExt
   };
 }
 
+/** Who to email about one registration. The caller must call requireAdmin() first. */
+export async function getEmailDetails(id: string) {
+  const wanted = cleanId(id);
+  if (!wanted) return null;
+
+  const { data, error } = await getDatabase()
+    .from("registrations")
+    .select("registration_code, event_id, lead_email, payment_split, team_members(email)")
+    .eq("id", wanted)
+    .limit(1);
+  checkRead(error, "reading who to email");
+
+  const row = data?.[0] as unknown as
+    | { registration_code: string; event_id: string; lead_email: string; payment_split: string; team_members: { email: string }[] }
+    | undefined;
+  if (!row) return null;
+
+  return {
+    code: row.registration_code,
+    eventId: row.event_id,
+    leadEmail: row.lead_email,
+    paymentSplit: row.payment_split,
+    memberEmails: (row.team_members ?? []).map((member) => member.email),
+  };
+}
+
 // ---------- Accommodation and queries ----------
 
 // ---------- Accommodation (real database: "accommodation_requests") ----------

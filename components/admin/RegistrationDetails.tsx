@@ -2,6 +2,8 @@
 // This runs on the server. The page that shows it must call requireAdmin() first.
 
 import { setPaymentStatusAction, setVerificationStatusAction } from "@/app/admin/(dashboard)/status-actions";
+import { getEventById } from "@/config/events";
+import { isEmailConfigured } from "@/lib/email/send";
 import {
   getRegistrationExtras,
   getStudentIdProofUrl,
@@ -22,6 +24,20 @@ const splitWords: Record<string, string> = {
   combined: "One payment for the whole team",
   per_member: "Each member paid separately",
 };
+
+const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
+/**
+ * How the total is made up, so the amount on each screenshot is easy to check. The total is
+ * the one saved with the registration; the event list only says whether it is per member.
+ */
+function feeSum(eventId: string, totalInr: number, people: number): string | null {
+  const basis = getEventById(eventId)?.feeBasis;
+  if (basis === "per_team") return `One fee for the whole team of ${people}`;
+  if (basis !== "per_member" || people < 1 || totalInr % people !== 0) return null;
+  if (people === 1) return `${rupees(totalInr)} for 1 person`;
+  return `${rupees(totalInr / people)} for each member, ${people} members`;
+}
 
 function Screenshot({ file, who }: { file: PrivateFile | undefined; who: string }) {
   if (!file?.saved) return "None uploaded";
@@ -50,6 +66,7 @@ export async function RegistrationDetails({ registration }: { registration: Regi
   ]);
   const event = events.find((item) => item.id === registration.eventId);
   const paidSeparately = extras?.paymentSplit === "per_member";
+  const sum = extras ? feeSum(registration.eventId, extras.feeInr, registration.teamSize) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -93,7 +110,8 @@ export async function RegistrationDetails({ registration }: { registration: Regi
               </p>
               <DetailList
                 items={[
-                  ["Total fee", `₹${extras.feeInr.toLocaleString("en-IN")}`],
+                  ["Total fee", rupees(extras.feeInr)],
+                  ...(sum ? [["How the fee adds up", sum] satisfies [string, string]] : []),
                   ["How it was paid", splitWords[extras.paymentSplit] ?? extras.paymentSplit],
                   [paidSeparately ? "Team lead's transaction ID" : "Transaction ID", extras.transactionId],
                   [
@@ -109,6 +127,8 @@ export async function RegistrationDetails({ registration }: { registration: Regi
                   reference={registration.code}
                   status={registration.verificationStatus}
                   words={paymentStatuses}
+                  messageHere
+                  emails={isEmailConfigured() ? (paidSeparately ? registration.members.length + 1 : 1) : undefined}
                 />
               )}
             </>
@@ -136,6 +156,8 @@ export async function RegistrationDetails({ registration }: { registration: Regi
             reference={registration.code}
             status={registration.verificationStatus}
             words={verificationStatuses}
+            messageHere
+            emails={isEmailConfigured() ? 1 : undefined}
           />
         </section>
       )}

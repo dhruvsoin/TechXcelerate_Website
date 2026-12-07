@@ -43,6 +43,7 @@ interface BatchResultItem {
   registrationCode?: string;
   feeAmountInr?: number;
   pendingVerification?: boolean;
+  emailOn?: boolean;
   message?: string;
   error?: string;
 }
@@ -746,7 +747,7 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
         <h2 className="font-display text-2xl text-gold-bright">
           {results.some((r) => !r.ok)
             ? 'Partial Registration'
-            : results.some((r) => r.pendingVerification)
+            : results.some((r) => r.pendingVerification || (r.feeAmountInr ?? 0) > 0)
               ? 'Registration Received'
               : 'Registration Confirmed'}
         </h2>
@@ -775,6 +776,12 @@ export function RegistrationForm({ defaultEventId }: { defaultEventId?: string }
             </div>
           ))}
         </div>
+
+        {results.some((r) => r.ok && r.emailOn) && (
+          <p className="rounded border border-amber-400/40 bg-amber-950/25 p-3 text-sm text-amber-100">
+            We are sending you an email. Please also check your <strong>Spam</strong> folder.
+          </p>
+        )}
 
         <p className="text-xs text-cream/75">
           Save your Registration ID(s). You can reference them when requesting campus accommodation.
