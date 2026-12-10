@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -68,7 +69,7 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
             <Embers art={ART} x={31} y={168} count={3} />
             <Embers art={ART} x={707} y={168} count={3} />
           </div>
-          <Title className="sp-title mx-in">Schedule</Title>
+          <Title className="sp-title mx-in"><SilverSweep>Schedule</SilverSweep></Title>
         </div>
 
         {BOARDS.map((board, b) => {

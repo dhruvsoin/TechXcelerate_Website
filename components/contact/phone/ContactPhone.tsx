@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { FACULTY_COORDINATORS, STUDENT_COORDINATORS, type CoordinatorPerson } from "@/content/contacts";
 import { Embers, Fire, Motes, Rule, at } from "@/components/mobile/SceneBits";
 import { useScene } from "@/components/mobile/useScene";
@@ -72,7 +73,7 @@ export default function ContactPhone({ asChapter }: { asChapter: boolean }) {
       </div>
 
       <div className="cp-title">
-        <Title className="cp-heading mx-in">Contact</Title>
+        <Title className="cp-heading mx-in"><SilverSweep>Contact</SilverSweep></Title>
         <Rule className="cp-title-rule mx-in" />
       </div>
 

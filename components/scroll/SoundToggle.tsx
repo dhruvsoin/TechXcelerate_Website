@@ -4,13 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { realmAudio } from "@/components/sound/realm-audio";
 
 /**
- * Sound on/off. All sound is synthesised live (see components/sound/realm-audio.ts) — no audio
- * files. Enabled by default; starts immediately if browser autoplay permits, or on the first
- * user interaction anywhere on the page if the browser suspends AudioContext until a gesture.
+ * Sound is opt-in on the mobile layout. On desktop, try autoplay once the page is idle
+ * and fall back to the first user gesture if the browser blocks it.
  */
 export default function SoundToggle() {
-  const [on, setOn] = useState(true);
-  const wantOn = useRef(true);
+  const [on, setOn] = useState(false);
+  const wantOn = useRef<boolean | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const cleanupUnlockRef = useRef<(() => void) | null>(null);
 
@@ -48,14 +47,22 @@ export default function SoundToggle() {
           events.forEach((ev) => window.removeEventListener(ev, unlock, { capture: true }));
         };
       } catch {
-        if (!cancelled) setOn(false);
+        if (!cancelled) {
+          wantOn.current = false;
+          setOn(false);
+        }
       }
     };
 
     // Build the sound graph and try to start only once the page is idle: it is a heavy job that would
     // otherwise delay the first paint and the hero's own start-up.
     const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    const go = () => { if (!cancelled) startOrArm(); };
+    const go = () => {
+      if (cancelled || wantOn.current !== null || !window.matchMedia("(min-width: 1024px)").matches) return;
+      wantOn.current = true;
+      setOn(true);
+      void startOrArm();
+    };
     if (idle) idle(go, { timeout: 900 }); else setTimeout(go, 400);
 
     return () => {

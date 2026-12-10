@@ -351,7 +351,7 @@ export const ALL_EVENTS: EventConfig[] = [
   {
     id: "ctf",
     slug: "ctf",
-    name: "Xcelerate CTF",
+    name: "CTF",
     subtitle: "7-Hour Boot-to-Root Penetration Testing Challenge",
     domain: "Cybersecurity",
     category: "Offensive Security",
@@ -362,7 +362,7 @@ export const ALL_EVENTS: EventConfig[] = [
     shortDescription:
       "Online single-round boot-to-root Capture The Flag competition where teams of 2 tackle 3 vulnerable machines in 7 hours.",
     detailedDescription:
-      "Xcelerate CTF is an online, single-round Capture The Flag competition built around real-world penetration testing in a boot-to-root format. Teams of 2 are given 7 hours to compromise 3 vulnerable machines — Easy, Medium, and Hard — each containing 2 flags (user and root), worth 100 points in total. Expect enumeration, exploitation, privilege escalation, and hands-on problem solving followed by mandatory writeup verification.",
+      "CTF is an online, single-round Capture The Flag competition built around real-world penetration testing in a boot-to-root format. Teams of 2 are given 7 hours to compromise 3 vulnerable machines — Easy, Medium, and Hard — each containing 2 flags (user and root), worth 100 points in total. Expect enumeration, exploitation, privilege escalation, and hands-on problem solving followed by mandatory writeup verification.",
     participationType: "Team",
     teamSize: { min: 2, max: 2, text: "Team of 2 Members" },
     eligibility: "Registered college teams of 2 equipped with a laptop, Kali Linux (or equivalent), pentesting tools, and a VPN client.",
@@ -421,15 +421,16 @@ export const ALL_EVENTS: EventConfig[] = [
     ],
     coordinators: [
       { name: "Jitraj Esh", role: "Head", phone: "+91 90515 88355" },
+      { name: "Christy Sen Robert", role: "Head", phone: "+91 9497560772" },
       { name: "Aman Sharma", role: "Member", phone: "+91 73894 65482" },
       { name: "Agampreet Sandhu", role: "Member", phone: "+91 62830 15727" },
     ],
     registerHref: "/register?event=ctf",
     seo: {
-      title: "Xcelerate CTF | TechXcelerate 2027",
+      title: "CTF | TechXcelerate 2027",
       description:
         "7-hour online boot-to-root Capture The Flag cybersecurity competition at TechXcelerate 2027 across 3 vulnerable machines.",
-      keywords: ["Xcelerate CTF", "Capture The Flag", "Cybersecurity", "Penetration Testing", "TechXcelerate 2027"],
+      keywords: ["CTF", "Capture The Flag", "Cybersecurity", "Penetration Testing", "TechXcelerate 2027"],
     },
   },
   {

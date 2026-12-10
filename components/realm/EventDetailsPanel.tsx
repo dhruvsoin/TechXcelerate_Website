@@ -56,7 +56,7 @@ export default function EventDetailsPanel() {
           <Link href={eventRegistrationHref(ev.id)} onClick={register} className="realm-btn-gold">
             Register Now
           </Link>
-          <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
+          <Link href={`/events/${ev.slug}`} prefetch={arrived} onClick={handleEnterPage} className="realm-btn-line">
             Event Page
           </Link>
           <button type="button" className="realm-btn-line" onClick={realmActions.openDetails}>
@@ -102,7 +102,7 @@ export default function EventDetailsPanel() {
               <Link href={eventRegistrationHref(ev.id)} onClick={register} className="realm-btn-gold">
                 Register Now
               </Link>
-              <Link href={`/events/${ev.slug}`} onClick={handleEnterPage} className="realm-btn-line">
+              <Link href={`/events/${ev.slug}`} prefetch={true} onClick={handleEnterPage} className="realm-btn-line">
                 Open Full Event Page &rarr;
               </Link>
             </div>

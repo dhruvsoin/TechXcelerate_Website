@@ -1,0 +1,29 @@
+:where(h1, h2, p):has(> .silver-sweep) {
+  position: relative;
+}
+
+.silver-sweep {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  color: transparent;
+  text-shadow: none;
+  background-image: linear-gradient(105deg, transparent 38%, #fff7e6 50%, transparent 62%);
+  background-size: 285% 100%;
+  background-clip: text;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .silver-sweep[data-sweeping] {
+    animation: silver-sweep-pass 850ms ease-out 160ms;
+  }
+}
+
+@keyframes silver-sweep-pass {
+  from { opacity: 0; background-position: 100% 0; }
+  18%, 78% { opacity: .85; }
+  to { opacity: 0; background-position: 0 0; }
+}

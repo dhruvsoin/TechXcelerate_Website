@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { realmAudio } from "@/components/sound/realm-audio";
 import AboutHall from "./hall/AboutHall";
 import AboutPhone from "./phone/AboutPhone";
+import "./about-constellation.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,6 +17,23 @@ const PARAGRAPHS = [
 
 export default function AboutScene({ asChapter = false }: { asChapter?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.15) continue;
+        entry.target.parentElement?.setAttribute("data-constellation", "");
+        observer.disconnect();
+        break;
+      }
+    }, { threshold: 0.15 });
+
+    section.querySelectorAll(".about-constellation > p:first-of-type").forEach((paragraph) => observer.observe(paragraph));
+    return () => observer.disconnect();
+  }, []);
 
   // the chapter's ambience swells as it crosses the screen
   useEffect(() => {

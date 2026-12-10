@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import Link from "next/link";
 import type { EventConfig } from "@/types/event";
 import { RoyalCrest, WaxSealButton } from "./DecreePrimitives";
@@ -26,7 +27,7 @@ export function EventHero({
       <div data-decree="hero-meta">
         <RoyalCrest className="mb-3 sm:mb-4" />
         <p className="decree-brand-label mb-1.5">TechXcelerate</p>
-        <p className="decree-masthead-title mb-4 sm:mb-5">Event Details</p>
+        <p className="decree-masthead-title mb-4 sm:mb-5"><SilverSweep>Event Details</SilverSweep></p>
       </div>
 
       <div
@@ -56,7 +57,7 @@ export function EventHero({
         data-decree="hero-title"
         className="decree-event-name mb-4 sm:mb-5"
       >
-        {event.name}
+        <SilverSweep key={event.slug}>{event.name}</SilverSweep>
       </h1>
 
       <p

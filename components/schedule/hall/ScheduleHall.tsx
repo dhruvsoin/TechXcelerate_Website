@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { EventConfig } from "@/types/event";
@@ -125,7 +126,7 @@ export default function ScheduleHall({ online, offline, asChapter }: { online: E
         <div className="sh-crest">
           <span className="sh-crest-art" aria-hidden="true" />
           <Raven cut="d" />
-          <TitleTag className="sh-title">Schedule</TitleTag>
+          <TitleTag className="sh-title"><SilverSweep>Schedule</SilverSweep></TitleTag>
           <TitleDivider className="sh-title-rule" />
         </div>
 

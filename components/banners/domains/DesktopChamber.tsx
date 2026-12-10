@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SEVEN_BANNERS } from "@/content/seven-banners";
 import DomainBanner from "./DomainBanner";
@@ -106,7 +107,7 @@ export default function DesktopChamber({ selected, onSelect, onAwaken }: Desktop
         <SymbolMetal />
         <GothicEnvironment />
         <header className="sd-title-block">
-          <h2 className="sd-title">The Seven Domains</h2>
+          <h2 className="sd-title"><SilverSweep>The Seven Domains</SilverSweep></h2>
           <MedievalDivider className="sd-title-rule" />
         </header>
         <div className="sd-row">

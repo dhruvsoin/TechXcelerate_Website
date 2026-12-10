@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { useEffect, useRef } from "react";
 import { FACULTY_COORDINATORS, STUDENT_COORDINATORS, type CoordinatorPerson } from "@/content/contacts";
 import ContactPhone from "./phone/ContactPhone";
@@ -145,7 +146,7 @@ export default function ContactView({ asChapter = false }: ContactViewProps) {
         </svg>
 
         <header className="contact-title-wrap">
-          <h1 className="contact-title">CONTACT</h1>
+          <h1 className="contact-title"><SilverSweep>CONTACT</SilverSweep></h1>
         </header>
 
         <div className="contact-desktop-rosters">

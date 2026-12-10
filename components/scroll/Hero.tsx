@@ -13,6 +13,20 @@ import Countdown from "./Countdown";
 import LivingPhoto from "./scene/LivingPhoto";
 import { playSfx } from "@/components/sound/realm-audio";
 
+const openingDate = new Date(site.startsAt);
+const openingDay = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+}).format(openingDate);
+const openingTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+}).format(openingDate);
+
 /** Three realistic 3D eagles across distinct depth planes, avoiding central title & CTAs. */
 const EAGLE_CASTLE: Flight = {
   cx: 0.655,
@@ -262,6 +276,9 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
           </p>
 
           <div className="reveal mt-5" style={{ "--i": 4.0 } as React.CSSProperties}>
+            <p className="hero-meta mb-2">
+              Opens <time dateTime={site.startsAt}>{openingDay} at {openingTime} IST</time>
+            </p>
             <Countdown to={site.startsAt} />
           </div>
 

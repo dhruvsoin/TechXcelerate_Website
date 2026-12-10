@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Wave from "@/components/fx/Wave";
 import "./about-hall.css";
@@ -93,7 +94,7 @@ export default function AboutHall({ paragraphs, asChapter }: { paragraphs: reado
 
         <div className="ab-title">
           <Laurel />
-          <TitleTag className="ab-heading">About</TitleTag>
+          <TitleTag className="ab-heading"><SilverSweep>About</SilverSweep></TitleTag>
           <Laurel mirrored />
           <svg className="ab-title-rule" viewBox="0 0 360 20" aria-hidden="true">
             <path d="M0 10 146 8.600v2.800ZM360 10 214 8.600v2.800Z" fill="#8f897d" />
@@ -109,7 +110,7 @@ export default function AboutHall({ paragraphs, asChapter }: { paragraphs: reado
           <div className="ab-mid">
             <span className="ab-edge is-l" aria-hidden="true" />
             <span className="ab-edge is-r" aria-hidden="true" />
-            <div className="ab-copy">
+            <div className="ab-copy about-constellation">
               <p>{paragraphs[0]}</p>
               <CopyDivider />
               <p>{paragraphs[1]}</p>

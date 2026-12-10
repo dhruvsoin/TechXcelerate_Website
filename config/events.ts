@@ -43,7 +43,7 @@ export const EVENTS_CONFIG: readonly EventConfig[] = [
   {
     id: 'ctf',
     code: 'CTFX',
-    name: 'Xcelerate CTF',
+    name: 'CTF',
     mode: 'online',
     teamMode: 'team',
     minTeamSize: 1,
@@ -51,7 +51,7 @@ export const EVENTS_CONFIG: readonly EventConfig[] = [
     perCollegeLimit: 'unlimited',
     feeBasis: 'per_member',
     feeInr: 200,
-    eventHeads: 'Jitraj Esh (+91 90515 88355)',
+    eventHeads: 'Jitraj Esh (+91 90515 88355), Christy Sen Robert (+91 9497560772)',
     summary: 'Single-round 7-hour Boot-to-Root CTF (3 machines). Laptops only; Kali Linux & VPN required; zero AI tools.',
     ruleAckStatement:
       'We confirm we have Kali Linux/pentesting tools & VPN ready, will NOT use any AI tools/agents, and will submit a human-written writeup immediately after the event.',

@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { SEVEN_BANNERS, type BannerDomainId } from "@/content/seven-banners";
 import { DomainSymbol } from "@/components/banners/domains/DomainSymbol";
@@ -72,8 +73,7 @@ export default function DomainsPhone({ selected, onSelect, onAwaken }: Props) {
       </div>
 
       <h2 className="dp-title mx-in">
-        The Seven <br />
-        Domains
+        <SilverSweep>The Seven <br />Domains</SilverSweep>
       </h2>
       <Rule className="dp-title-rule mx-in" />
 

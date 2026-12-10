@@ -366,28 +366,11 @@ export default function CinematicRealmExperience() {
         });
         apply();
       };
-      let transitionTimer = 0;
-      let transitionSfxTimer = 0;
       realmActions.enterEventDecree = (i, slug) => {
         if (realmStore.get().transitionSlug) return;
-        const ev = EVENTS[i];
-        const lm = ev ? LANDMARKS[ev.landmark] : LANDMARKS.castle;
-        preloadRealmRegion(lm.gx, lm.gy);
         realmStore.set({ transitionSlug: slug, active: i, hover: i, hoverFromMap: false, detailsOpen: false });
-        playSfx("chime");
-        transitionSfxTimer = window.setTimeout(() => playSfx("parchment"), 180);
-        gsap.to(cam, {
-          u: lm.gx,
-          v: lm.gy,
-          z: Math.min(maxZoom, cam.z + 0.4),
-          cy: 0.45,
-          duration: 0.9,
-          ease: "power2.inOut",
-          onUpdate: apply,
-        });
-        transitionTimer = window.setTimeout(() => {
-          router.push(`/events/${slug}`);
-        }, 1050);
+        playSfx("parchment");
+        router.push(`/events/${slug}`);
       };
 
       // Restrained desktop mouse parallax (4–11px) moving terrain+sprites+markers locked together
@@ -430,8 +413,6 @@ export default function CinematicRealmExperience() {
       return () => {
         clearAwakeTimers();
         window.clearTimeout(hashTimer);
-        window.clearTimeout(transitionTimer);
-        window.clearTimeout(transitionSfxTimer);
         window.cancelAnimationFrame(plxRaf);
         window.removeEventListener("hashchange", syncRealmHash);
         window.removeEventListener("pointermove", onPointerMove);

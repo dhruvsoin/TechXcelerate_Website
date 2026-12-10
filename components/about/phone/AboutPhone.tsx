@@ -1,5 +1,6 @@
 "use client";
 
+import SilverSweep from "@/components/scroll/SilverSweep";
 import { Embers, Fire, Motes, Rule, at } from "@/components/mobile/SceneBits";
 import { useScene } from "@/components/mobile/useScene";
 import Wave from "@/components/fx/Wave";
@@ -28,7 +29,7 @@ export default function AboutPhone({ paragraphs, asChapter }: { paragraphs: read
 
       <div className="ap-title">
         <span className="ap-laurel mx-in" style={{ "--d": "0.25s" } as React.CSSProperties} aria-hidden="true" />
-        <Title className="ap-heading mx-in">About</Title>
+        <Title className="ap-heading mx-in"><SilverSweep>About</SilverSweep></Title>
         <span className="ap-laurel is-r mx-in" style={{ "--d": "0.25s" } as React.CSSProperties} aria-hidden="true" />
         <Rule className="ap-title-rule mx-in" />
       </div>
@@ -45,10 +46,10 @@ export default function AboutPhone({ paragraphs, asChapter }: { paragraphs: read
           <span className="ap-drape is-l mx-sway wc" aria-hidden="true"><Wave /></span>
           <span className="ap-drape is-r mx-sway is-late wc" aria-hidden="true"><Wave /></span>
           <span className="ap-fold" aria-hidden="true" />
-          <div className="ap-copy">
-            <p className="mx-in" style={{ "--d": "0.35s" } as React.CSSProperties}>{paragraphs[0]}</p>
+          <div className="ap-copy about-constellation">
+            <p>{paragraphs[0]}</p>
             <Rule className="ap-copy-rule mx-in" />
-            <p className="mx-in" style={{ "--d": "0.5s" } as React.CSSProperties}>{paragraphs[1]}</p>
+            <p>{paragraphs[1]}</p>
           </div>
         </div>
         <div className="ap-banner-bottom" aria-hidden="true"><span className="ap-star-light" /></div>

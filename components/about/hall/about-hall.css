@@ -136,11 +136,9 @@
 .ab-heading { transition: opacity 350ms ease 80ms; }
 .ab-laurel, .ab-title-rule { transition: opacity 350ms ease 180ms; }
 .ab-banner { transition: opacity 400ms ease 160ms; }
-.ab-copy p:first-of-type { transition: opacity 350ms ease 360ms; }
 .ab-rule { transition: opacity 300ms ease 460ms; }
-.ab-copy p:last-of-type { transition: opacity 350ms ease 540ms; }
 .ab-fog, .ab-dust, .ab-lantern, .ab-cloud, .ab-water { transition: opacity 600ms ease 800ms; }
-.ab[data-in="false"] :is(.ab-env, .ab-heading, .ab-laurel, .ab-title-rule, .ab-banner, .ab-copy p, .ab-rule, .ab-lantern) { opacity: 0; }
+.ab[data-in="false"] :is(.ab-env, .ab-heading, .ab-laurel, .ab-title-rule, .ab-banner, .ab-rule, .ab-lantern) { opacity: 0; }
 .ab[data-in="false"] :is(.ab-fog, .ab-dust, .ab-cloud, .ab-water) { visibility: hidden; }
 
 /* ---------------------------------------------------------------- motion */

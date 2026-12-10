@@ -4350,8 +4350,10 @@ html[data-motion="lite"] .chamber-title-sweep {
   /* menu links stop a little early, so the fixed header doesn't cover a chapter's title */
   scroll-margin-top: 4.5rem;
 }
-/* About rises over the held map: it starts one screen early, inside the map's extra pinned screen */
-.home-flow > section:first-of-type { margin-top: -100svh; }
+/* About can rise over the map once ScrollTrigger has added the extra pinned screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-flow > .pin-spacer + section:first-of-type { margin-top: -100svh; }
+}
 /* the top edge of each page: a thin gold line and a shadow thrown onto the page beneath */
 .home-flow > section::before {
   content: "";

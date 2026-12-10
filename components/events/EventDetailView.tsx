@@ -38,8 +38,6 @@ export function EventDetailView({ event }: { event: EventConfig }) {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const ctx = gsap.context(() => {
         const parchment = root.querySelector('[data-decree="parchment"]');
-        const heroTitle = root.querySelector('[data-decree="hero-title"]');
-        const heroItems = root.querySelectorAll('[data-decree="hero-meta"]');
         const heroSeal = root.querySelector('[data-decree="hero-cta"] [data-decree="seal"]');
 
         if (parchment) {
@@ -47,37 +45,6 @@ export function EventDetailView({ event }: { event: EventConfig }) {
             parchment,
             { opacity: 0.78 },
             { opacity: 1, duration: 0.85, ease: "power2.out", clearProps: "opacity" },
-          );
-        }
-
-        if (heroTitle) {
-          gsap.fromTo(
-            heroTitle,
-            { opacity: 0, y: 12, filter: "blur(3px)" },
-            {
-              opacity: 1,
-              y: 0,
-              filter: "blur(0px)",
-              duration: 0.9,
-              ease: "power2.out",
-              clearProps: "filter,transform,opacity",
-            },
-          );
-        }
-
-        if (heroItems.length > 0) {
-          gsap.fromTo(
-            heroItems,
-            { opacity: 0, y: 10 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.65,
-              stagger: 0.08,
-              delay: 0.14,
-              ease: "power2.out",
-              clearProps: "transform,opacity",
-            },
           );
         }
 
