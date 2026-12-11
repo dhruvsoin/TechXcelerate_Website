@@ -44,21 +44,23 @@ function getTileSrc(col: number, row: number): string {
   return tileUrl(c, r);
 }
 
-function preloadTileImage(col: number, row: number): void {
+function preloadTileImage(col: number, row: number, priority: "high" | "low" = "low"): void {
   if (typeof window === "undefined") return;
   const key = `${col}_${row}`;
   const cached = PRELOADED_TILE_CACHE.get(key);
   if (cached) {
+    if (priority === "high") cached.fetchPriority = "high";
     PRELOADED_TILE_CACHE.delete(key);
     PRELOADED_TILE_CACHE.set(key, cached);
     return;
   }
-  if (PRELOADED_TILE_CACHE.size >= 12) {
+  if (PRELOADED_TILE_CACHE.size >= 24) {
     const oldest = PRELOADED_TILE_CACHE.keys().next().value;
     if (oldest) PRELOADED_TILE_CACHE.delete(oldest);
   }
   const img = new window.Image();
   img.decoding = "async";
+  img.fetchPriority = priority;
   img.onerror = () => {
     if (PRELOADED_TILE_CACHE.get(key) === img) PRELOADED_TILE_CACHE.delete(key);
   };
@@ -82,7 +84,7 @@ export function preloadRealmRegion(u: number, v: number): void {
 
   for (let r = rStart; r <= rEnd; r++) {
     for (let c = cStart; c <= cEnd; c++) {
-      preloadTileImage(c, r);
+      preloadTileImage(c, r, "high");
     }
   }
 }
@@ -97,7 +99,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
   const [visibleTiles, setVisibleTiles] = useState<TileEntry[]>([]);
   const [loadedKeys, setLoadedKeys] = useState<Record<string, true>>({});
   const lastRangeRef = useRef("");
-  const imgRef = useRef<HTMLImageElement>(null);
+  const baseWidth = baseSrc === l2.src ? l2.width : l1.width;
 
   // Smoothly promote Level 1 (1920px overview) -> Level 2 (3840px desktop) after decode
   useEffect(() => {
@@ -105,16 +107,17 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     let cancelled = false;
     const hi = new window.Image();
     hi.decoding = "async";
+    hi.fetchPriority = "low";
     hi.src = l2.src;
     const promote = () => {
       if (cancelled) return;
       if (typeof hi.decode === "function") {
         hi.decode()
-          .catch(() => {})
-          .finally(() => {
+          .then(() => {
             if (!cancelled) setBaseSrc(l2.src);
-          });
-      } else {
+          })
+          .catch(() => {});
+      } else if (hi.naturalWidth > 0) {
         setBaseSrc(l2.src);
       }
     };
@@ -135,7 +138,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       const { ws, hs, tx, ty, vw, vh, z } = realmCamera;
       const effectiveWidth = ws * dpr;
 
-      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < l2.width * 0.8 && z < 1.1)) {
+      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < baseWidth * 0.8 && z < 1.1)) {
         if (lastRangeRef.current !== "") {
           lastRangeRef.current = "";
           setVisibleTiles([]);
@@ -155,7 +158,21 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       const r0 = Math.max(0, Math.floor(vMin * l3.rows));
       const r1 = Math.min(l3.rows - 1, Math.floor(vMax * l3.rows));
 
-      // 1-tile prefetch collar
+      const rangeKey = `${c0},${c1},${r0},${r1}`;
+      if (rangeKey === lastRangeRef.current) return;
+      lastRangeRef.current = rangeKey;
+
+      const entries: TileEntry[] = [];
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const src = getTileSrc(c, r);
+          preloadTileImage(c, r, "high");
+          entries.push({ key: `${c}_${r}`, col: c, row: r, src });
+        }
+      }
+      setVisibleTiles(entries);
+
+      // Fetch surrounding tiles at lower priority after requesting the visible detail.
       const pc0 = Math.max(0, c0 - 1);
       const pc1 = Math.min(l3.cols - 1, c1 + 1);
       const pr0 = Math.max(0, r0 - 1);
@@ -169,19 +186,6 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
         }
       }
 
-      const rangeKey = `${c0},${c1},${r0},${r1}`;
-      if (rangeKey === lastRangeRef.current) return;
-      lastRangeRef.current = rangeKey;
-
-      const entries: TileEntry[] = [];
-      for (let r = r0; r <= r1; r++) {
-        for (let c = c0; c <= c1; c++) {
-          const src = getTileSrc(c, r);
-          preloadTileImage(c, r);
-          entries.push({ key: `${c}_${r}`, col: c, row: r, src });
-        }
-      }
-      setVisibleTiles(entries);
     };
 
     updateVisibleTiles();
@@ -191,7 +195,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       window.removeEventListener("scroll", updateVisibleTiles);
       unsubscribe();
     };
-  }, [load, l2.width, l3.cols, l3.rows]);
+  }, [load, baseWidth, l3.cols, l3.rows]);
 
   const markLoaded = useCallback((key: string) => {
     setLoadedKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
@@ -207,11 +211,10 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
   if (!load) return null;
 
   return (
-    <>
+    <div className="realm-terrain">
       {/* Base Level 1 -> Level 2 progressive layer consumed by MapLife for terrain/coastline sampling */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={imgRef}
         src={baseSrc}
         alt=""
         decoding="async"
@@ -231,6 +234,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
                 src={t.src}
                 alt=""
                 decoding="async"
+                fetchPriority="high"
                 draggable={false}
                 className="realm-tile"
                 data-loaded={loaded ? "1" : "0"}
@@ -247,6 +251,6 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
           })}
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -25,13 +25,16 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting || entry.intersectionRatio < 0.15) continue;
-        entry.target.parentElement?.setAttribute("data-constellation", "");
-        observer.disconnect();
-        break;
+        const paragraph = entry.target;
+        const copy = paragraph.parentElement;
+        const animationTarget = copy?.classList.contains("ap-copy") ? paragraph : copy;
+        animationTarget?.setAttribute("data-constellation", "");
+        observer.unobserve(paragraph);
       }
     }, { threshold: 0.15 });
 
-    section.querySelectorAll(".about-constellation > p:first-of-type").forEach((paragraph) => observer.observe(paragraph));
+    section.querySelectorAll(".ab-copy.about-constellation > p:first-of-type, .ap-copy.about-constellation > p")
+      .forEach((paragraph) => observer.observe(paragraph));
     return () => observer.disconnect();
   }, []);
 

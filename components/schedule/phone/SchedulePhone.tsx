@@ -69,7 +69,7 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
             <Embers art={ART} x={31} y={168} count={3} />
             <Embers art={ART} x={707} y={168} count={3} />
           </div>
-          <Title className="sp-title mx-in"><SilverSweep>Schedule</SilverSweep></Title>
+          <Title className="sp-title"><SilverSweep>Schedule</SilverSweep></Title>
         </div>
 
         {BOARDS.map((board, b) => {

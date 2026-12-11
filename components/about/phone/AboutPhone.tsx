@@ -29,7 +29,7 @@ export default function AboutPhone({ paragraphs, asChapter }: { paragraphs: read
 
       <div className="ap-title">
         <span className="ap-laurel mx-in" style={{ "--d": "0.25s" } as React.CSSProperties} aria-hidden="true" />
-        <Title className="ap-heading mx-in"><SilverSweep>About</SilverSweep></Title>
+        <Title className="ap-heading"><SilverSweep>About</SilverSweep></Title>
         <span className="ap-laurel is-r mx-in" style={{ "--d": "0.25s" } as React.CSSProperties} aria-hidden="true" />
         <Rule className="ap-title-rule mx-in" />
       </div>

@@ -67,7 +67,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       allowNestedScroll: true,
       wheelMultiplier: 0.55,
       syncTouch: true,
-      touchMultiplier: 0.6,
+      touchMultiplier: window.matchMedia("(min-width: 1024px)").matches ? 0.6 : 0.68,
     });
     lenisRef.current = lenis;
     // In-page links (#something) are handled here rather than by Lenis, so they use the registered chapter

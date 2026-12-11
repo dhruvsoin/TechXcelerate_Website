@@ -73,7 +73,7 @@ export default function ContactPhone({ asChapter }: { asChapter: boolean }) {
       </div>
 
       <div className="cp-title">
-        <Title className="cp-heading mx-in"><SilverSweep>Contact</SilverSweep></Title>
+        <Title className="cp-heading"><SilverSweep>Contact</SilverSweep></Title>
         <Rule className="cp-title-rule mx-in" />
       </div>
 

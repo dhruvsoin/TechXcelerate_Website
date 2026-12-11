@@ -1,5 +1,6 @@
 @media (prefers-reduced-motion: no-preference) {
-  .about-constellation[data-constellation]::after {
+  .about-constellation[data-constellation]::after,
+  .about-constellation > p[data-constellation]::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -16,7 +17,12 @@
     animation: about-constellation-stars 890ms cubic-bezier(.2, .7, .25, 1);
   }
 
-  .about-constellation[data-constellation] > p {
+  .about-constellation > p[data-constellation] {
+    position: relative;
+  }
+
+  .about-constellation[data-constellation] > p,
+  .about-constellation > p[data-constellation] {
     animation: about-constellation-focus 640ms cubic-bezier(.2, .7, .25, 1) 130ms backwards;
   }
 }

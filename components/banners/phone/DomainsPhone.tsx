@@ -72,7 +72,7 @@ export default function DomainsPhone({ selected, onSelect, onAwaken }: Props) {
         <span className="mx-deco dp-compass-light" />
       </div>
 
-      <h2 className="dp-title mx-in">
+      <h2 className="dp-title">
         <SilverSweep>The Seven <br />Domains</SilverSweep>
       </h2>
       <Rule className="dp-title-rule mx-in" />
