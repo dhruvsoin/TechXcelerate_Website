@@ -12,8 +12,21 @@ export default function PauseOffscreen() {
       (entries) => entries.forEach((e) => e.target.toggleAttribute("data-away", !e.isIntersecting)),
       { rootMargin: "25% 0px" },
     );
-    document.querySelectorAll(".home-flow > section").forEach((s) => io.observe(s));
-    return () => io.disconnect();
+    const approach = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute("data-near-art", "");
+        approach.unobserve(entry.target);
+      }
+    }, { rootMargin: "100% 0px" });
+    document.querySelectorAll(".home-flow > section").forEach((section) => {
+      io.observe(section);
+      approach.observe(section);
+    });
+    return () => {
+      io.disconnect();
+      approach.disconnect();
+    };
   }, []);
   return null;
 }

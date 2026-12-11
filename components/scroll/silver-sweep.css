@@ -20,6 +20,27 @@
   .silver-sweep[data-sweeping] {
     animation: silver-sweep-pass 850ms ease-out 160ms;
   }
+
+  /* This one-time reveal has its own viewport trigger. */
+  .mx .silver-sweep[data-sweeping] {
+    animation-play-state: running;
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  :where(h1, h2, p):has(> .silver-sweep[data-sweeping]) {
+    animation: silver-title-enter 420ms ease-out;
+  }
+
+  .silver-sweep[data-sweeping] {
+    animation-duration: 950ms;
+    animation-delay: 220ms;
+  }
+}
+
+@keyframes silver-title-enter {
+  from { opacity: .45; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes silver-sweep-pass {

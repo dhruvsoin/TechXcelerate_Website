@@ -35,55 +35,44 @@ export default function StackedChapters() {
       const vh = window.innerHeight;
       const heights = pages.map((page) => page.offsetHeight);
       pages.forEach((page, index) => {
+        const height = `${heights[index]}px`;
+        if (page.style.getPropertyValue("--stack-height") !== height) page.style.setProperty("--stack-height", height);
         const top = `${Math.min(0, vh - heights[index])}px`;
         if (page.style.getPropertyValue("--stack-top") !== top) page.style.setProperty("--stack-top", top);
       });
     };
 
-    const stacked = window.matchMedia("(min-width: 1024px)");
     let frame = 0;
     const cover = () => {
       frame = 0;
-      if (!stacked.matches) return;
       const atTop = pages.map((page) => page.getBoundingClientRect().top <= 1);
       pages.forEach((page, index) => page.toggleAttribute("data-covered", atTop[index + 1] ?? false));
     };
     const schedule = () => {
-      if (stacked.matches && !frame) frame = requestAnimationFrame(cover);
+      if (!frame) frame = requestAnimationFrame(cover);
     };
     const updateStacking = () => {
-      if (stacked.matches) {
-        size();
-        schedule();
-      } else {
-        pages.forEach((page) => {
-          page.style.removeProperty("--stack-top");
-          page.removeAttribute("data-covered");
-        });
-      }
+      size();
+      schedule();
     };
 
     updateStacking();
-    const resizeDesktopStack = () => {
-      if (stacked.matches) updateStacking();
-    };
-    const resize = new ResizeObserver(resizeDesktopStack);
+    const resize = new ResizeObserver(updateStacking);
     pages.forEach((page) => resize.observe(page));
-    stacked.addEventListener("change", updateStacking);
-    window.addEventListener("resize", resizeDesktopStack);
+    window.addEventListener("resize", updateStacking);
     window.addEventListener("scroll", schedule, { passive: true });
 
     const unregister = pages.map((page, i) => (page.id ? registerTarget(page.id, () => layoutTops()[i] ?? 0) : () => {}));
 
     return () => {
       resize.disconnect();
-      stacked.removeEventListener("change", updateStacking);
-      window.removeEventListener("resize", resizeDesktopStack);
+      window.removeEventListener("resize", updateStacking);
       window.removeEventListener("scroll", schedule);
       if (frame) cancelAnimationFrame(frame);
       unregister.forEach((fn) => fn());
       pages.forEach((page) => {
         page.style.removeProperty("--stack-top");
+        page.style.removeProperty("--stack-height");
         page.removeAttribute("data-covered");
       });
     };

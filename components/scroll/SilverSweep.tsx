@@ -11,11 +11,14 @@ export default function SilverSweep({ children }: { children: ReactNode }) {
     const title = sheen?.parentElement;
     if (!sheen || !title || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
 
+    const mobile = window.matchMedia("(max-width: 1023px)").matches;
+    // On phones, wait until the title clears the browser edges and the fixed menu.
+    const threshold = mobile ? 0.65 : 0.25;
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting || entry.intersectionRatio < 0.25) return;
+      if (!entry?.isIntersecting || entry.intersectionRatio < threshold) return;
       sheen.setAttribute("data-sweeping", "");
       observer.disconnect();
-    }, { threshold: 0.25 });
+    }, { threshold, rootMargin: mobile ? "-48px 0px -12% 0px" : "0px" });
 
     observer.observe(title);
     return () => observer.disconnect();

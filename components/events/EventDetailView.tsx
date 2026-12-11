@@ -163,9 +163,8 @@ export function EventDetailView({ event }: { event: EventConfig }) {
           src="/images/royal-parchment.webp"
           alt=""
           fill
-          priority
-          unoptimized
-          sizes="100vw"
+          preload
+          sizes="(max-width: 767px) 100vw, max(100vw, 178vh)"
           className="decree-stage-img"
         />
         <LivingParchment />

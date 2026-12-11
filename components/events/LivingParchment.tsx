@@ -271,17 +271,13 @@ export function LivingParchment() {
 
     let preparedFlags: PreparedFlag[] = [];
     let cancelled = false;
-    const img = new window.Image();
-    img.src = "/images/royal-parchment.webp";
+    const img = canvas.parentElement?.querySelector<HTMLImageElement>(".decree-stage-img");
     const initFlags = () => {
-      if (cancelled || !img.complete || img.naturalWidth === 0) return;
+      if (cancelled || !img?.complete || img.naturalWidth === 0) return;
       preparedFlags = buildPreparedFlags(img);
     };
-    if (img.complete && img.naturalWidth > 0) {
-      initFlags();
-    } else {
-      img.addEventListener("load", initFlags, { once: true });
-    }
+    initFlags();
+    img?.addEventListener("load", initFlags);
 
     let width = 0;
     let height = 0;
@@ -609,7 +605,7 @@ export function LivingParchment() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      img.removeEventListener("load", initFlags);
+      img?.removeEventListener("load", initFlags);
     };
   }, []);
 

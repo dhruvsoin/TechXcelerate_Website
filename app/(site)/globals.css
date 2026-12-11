@@ -790,6 +790,9 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
 .realm-pass-c4 { top: 8%; left: 18%; width: 76%; height: 64%; background-image: url(/hero/clouds/pass-puff-3.webp); }
 .realm-pass-c5 { top: 20%; left: 6%; width: 84%; height: 62%; background-image: url(/hero/clouds/pass-bank-2.webp); }
 .realm-pass-c6 { top: 22%; left: 12%; width: 86%; height: 64%; background-image: url(/hero/clouds/pass-bank-1.webp); }
+@media (max-width: 1023px) {
+  .realm-pass { display: none; }
+}
 .realm-exit { position: absolute; inset: auto 0 0; height: 18%; z-index: 4; pointer-events: none; visibility: hidden;
   background: linear-gradient(180deg, transparent, rgb(7 9 13 / 0.7) 65%, #07090d); }
 
@@ -4340,6 +4343,16 @@ html[data-motion="lite"] .chamber-title-sweep {
    ============================================================ */
 .home-flow { --seam: #07090d; --seam-size: clamp(48px, 6vw, 96px); background: var(--seam); }
 
+/* Load desktop scenery near its chapter instead of alongside the hero. */
+@media (scripting: enabled) {
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage),
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage) *,
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage) *::before,
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage) *::after {
+    background-image: none !important;
+  }
+}
+
 /* Stacking pages: every chapter after the map is a page of its own. As you scroll, each one slides up and
    lands on top of the one before, which stays put beneath it. --stack-top is set by StackedChapters: a page
    taller than the screen scrolls until its foot is reached, then holds while the next page covers it. */
@@ -4352,9 +4365,13 @@ html[data-motion="lite"] .chamber-title-sweep {
   /* menu links stop a little early, so the fixed header doesn't cover a chapter's title */
   scroll-margin-top: 4.5rem;
 }
-/* Keep phone chapters in normal flow as the browser toolbar changes the viewport height. */
+/* Use the small viewport so mobile toolbars don't shift chapters while they are pinned. */
 @media (max-width: 1023px) {
   .home-flow > section {
+    top: min(0px, calc(100svh - var(--stack-height, 100svh))) !important;
+  }
+  /* Contact slides over Schedule in normal flow, leaving all coordinator cards scrollable. */
+  .home-flow > section:last-of-type {
     position: relative !important;
     top: auto !important;
   }
