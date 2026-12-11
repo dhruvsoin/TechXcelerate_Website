@@ -209,9 +209,9 @@ async function processSingleRegistration(
   // Sent after the participant has their answer, so a slow or failed email changes nothing.
   after(async () => {
     const check = isInternational ? 'id' : feeAmountInr > 0 ? 'payment' : null;
-    const { subject, body } = registeredEmail({ code: row.registration_code, eventName: event.name }, check);
+    const { subject, body, html } = registeredEmail({ code: row.registration_code, eventName: event.name }, check);
     const memberEmails = data.members.map((m) => m.email);
-    await sendEmail(emailRecipients(data.leadEmail, memberEmails, paymentSplit), subject, body);
+    await sendEmail(emailRecipients(data.leadEmail, memberEmails, paymentSplit), subject, body, html);
   });
 
   return {

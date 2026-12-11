@@ -408,13 +408,24 @@ export async function getEmailDetails(id: string) {
 
   const { data, error } = await getDatabase()
     .from("registrations")
-    .select("registration_code, event_id, lead_email, payment_split, team_members(email)")
+    .select(
+      "registration_code, event_id, lead_email, payment_split, participant_category, verification_status, fee_amount_inr, team_members(email)",
+    )
     .eq("id", wanted)
     .limit(1);
   checkRead(error, "reading who to email");
 
   const row = data?.[0] as unknown as
-    | { registration_code: string; event_id: string; lead_email: string; payment_split: string; team_members: { email: string }[] }
+    | {
+        registration_code: string;
+        event_id: string;
+        lead_email: string;
+        payment_split: string;
+        participant_category: string;
+        verification_status: string;
+        fee_amount_inr: number;
+        team_members: { email: string }[];
+      }
     | undefined;
   if (!row) return null;
 
@@ -423,6 +434,9 @@ export async function getEmailDetails(id: string) {
     eventId: row.event_id,
     leadEmail: row.lead_email,
     paymentSplit: row.payment_split,
+    category: row.participant_category,
+    status: row.verification_status,
+    feeInr: row.fee_amount_inr,
     memberEmails: (row.team_members ?? []).map((member) => member.email),
   };
 }

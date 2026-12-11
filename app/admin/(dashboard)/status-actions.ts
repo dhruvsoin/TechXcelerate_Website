@@ -2,7 +2,8 @@
 
 // Admins and the SuperAdmin handle accommodation requests and queries (PRD section 3).
 // Each action checks the role, then checks the new status against the allowed list.
-// Approving or rejecting a payment or a student ID also emails the participant.
+// The email for an approved or rejected check is sent right after, by /admin/email-result,
+// so these actions answer as soon as the status is saved.
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/components/admin/auth/session";
@@ -12,7 +13,6 @@ import {
   setQueryStatus,
   setVerificationStatus,
 } from "@/components/admin/data/sample-data";
-import { tellParticipant } from "@/components/admin/email-result";
 import {
   accommodationStatuses,
   allowedStatus,
@@ -55,12 +55,10 @@ export async function setQueryStatusAction(formData: FormData): Promise<ActionRe
 
 export async function setVerificationStatusAction(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
-  const saved = await changeStatus(formData, verificationStatuses, setVerificationStatus);
-  return tellParticipant(saved, cleanId(formData.get("id")), "id", formData.get("status"));
+  return changeStatus(formData, verificationStatuses, setVerificationStatus);
 }
 
 export async function setPaymentStatusAction(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
-  const saved = await changeStatus(formData, paymentStatuses, setPaymentStatus);
-  return tellParticipant(saved, cleanId(formData.get("id")), "payment", formData.get("status"));
+  return changeStatus(formData, paymentStatuses, setPaymentStatus);
 }

@@ -19,7 +19,12 @@ export function StatusCell({ action, id, reference, status, words, messageHere, 
   const current = Object.hasOwn(words, status) ? words[status] : undefined;
 
   return (
-    <ActionForm action={action} className="flex flex-col items-start" messageHere={messageHere}>
+    <ActionForm
+      action={action}
+      className="flex flex-col items-start"
+      messageHere={messageHere}
+      thenEmail={Boolean(emails)}
+    >
       <input type="hidden" name="id" value={id} />
       {/* A word that is not in the list is shown exactly as the database has it. */}
       <StatusNow reference={reference} label={current?.label ?? status} tone={current?.tone ?? "grey"} words={words} />

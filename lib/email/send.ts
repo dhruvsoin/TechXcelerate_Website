@@ -19,8 +19,8 @@ export function emailRecipients(leadEmail: string, memberEmails: string[], payme
   return [...new Set(all.map((email) => email.trim().toLowerCase()).filter(Boolean))];
 }
 
-/** True only if the helper says every email went. It never throws. */
-export async function sendEmail(to: string[], subject: string, body: string): Promise<boolean> {
+/** `body` is plain text; `html` is the designed version. True only if every email went. Never throws. */
+export async function sendEmail(to: string[], subject: string, body: string, html?: string): Promise<boolean> {
   const settings = helper();
   if (!settings || to.length === 0) return false;
 
@@ -28,7 +28,7 @@ export async function sendEmail(to: string[], subject: string, body: string): Pr
     const response = await fetch(settings.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: settings.secret, to, subject, body }),
+      body: JSON.stringify({ secret: settings.secret, to, subject, body, html }),
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
     });

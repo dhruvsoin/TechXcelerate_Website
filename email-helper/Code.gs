@@ -28,7 +28,9 @@ function doPost(e) {
 
     // One email each, so nobody sees another person's address.
     people.forEach(function (address) {
-      MailApp.sendEmail({ to: address, subject: data.subject, body: data.body, name: "TechXcelerate 2027" });
+      var mail = { to: address, subject: data.subject, body: data.body, name: "TechXcelerate 2027" };
+      if (data.html) mail.htmlBody = data.html; // the designed version; "body" is the plain-text backup
+      MailApp.sendEmail(mail);
     });
     return answer(true);
   } catch (error) {
