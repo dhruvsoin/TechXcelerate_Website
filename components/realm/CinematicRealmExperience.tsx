@@ -19,7 +19,7 @@ import { preloadRealmRegion } from "./TiledRealmLayer";
 gsap.registerPlugin(ScrollTrigger);
 
 /** Scroll length of the pinned experience, in % of the viewport height. Tune pacing here. */
-export const REALM_SCROLL = { desktop: 1400, mobile: 1000 } as const;
+export const REALM_SCROLL = { desktop: 1050, mobile: 760 } as const;
 
 /** Master timeline segments (timeline time = % of the scroll). */
 const T = { fade: 0, map: 15, panels: 22, travel: 28, finale: 92, end: 100 } as const;
@@ -257,7 +257,7 @@ export default function CinematicRealmExperience() {
           pinSpacer: spacer.current,
           // Lenis already smooths the wheel, so keep this short; on touch (no Lenis smoothing) a
           // little more catch-up irons out finger jitter.
-          scrub: desktop ? true : 0.6,
+          scrub: desktop ? true : 0.25,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => sync(Math.min(T.end, self.progress * TOTAL)),
@@ -363,7 +363,7 @@ export default function CinematicRealmExperience() {
         if (lm) preloadRealmRegion(lm.gx, lm.gy);
         const span = Math.abs(eventAt(i) - Math.min(T.end, st.progress * TOTAL));
         playSfx("chime");
-        scrollTo(yAt(eventAt(i)), { duration: Math.min(3.2, Math.max(1.1, 0.9 + span * 0.05)), easing: easeInOutCubic });
+        scrollTo(yAt(eventAt(i)), { duration: Math.min(2.1, 0.65 + span * 0.03), easing: easeInOutCubic });
       };
       realmActions.inspectZoom = (z, eventIndex) => {
         const target = typeof eventIndex === "number" && EVENTS[eventIndex] ? LANDMARKS[EVENTS[eventIndex].landmark] : null;
@@ -455,7 +455,6 @@ export default function CinematicRealmExperience() {
           <MapLife />
           <AtmosphericEffects />
           <div className="realm-stage-dim" aria-hidden="true" />
-          <div className="realm-parchment-veil" aria-hidden="true" />
 
           <div className="realm-frame" aria-hidden="true">
             <MapOrnaments />

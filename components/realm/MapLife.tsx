@@ -127,20 +127,16 @@ void main() {
       float g = flick * (r * r) / (dot(d, d) + r * r) * (0.9 + 0.85 * isFocus);
       P += vec3(1.0, 0.78, 0.42) * g * 0.62; A += g * 0.62;
     }
-    // Restrained golden under-glow around keep entrance, intensified on hover/active
-    vec2 ed = (uv - u_lm[i]) * px;
-    float eDist = length(ed);
-    float ePool = exp(-eDist / ((14.0 + 8.0 * isFocus) * zoom)) * (0.14 + 0.28 * isFocus);
-    P += vec3(0.95, 0.74, 0.40) * ePool; A += ePool;
   }
 
   // --- lighthouse: a sweeping golden beam over the eastern bay
   vec2 lv = (uv - u_light) * px;
   float ld = length(lv);
   float ang = atan(lv.y, lv.x) - t * 0.82;
-  float beam = pow(max(0.0, cos(ang)), 55.0) * (1.0 - smoothstep(10.0 * zoom, 360.0 * zoom, ld)) * smoothstep(2.0, 2.0 + 10.0 * zoom, ld);
+  float beam = pow(max(0.0, cos(ang)), 55.0) * (1.0 - smoothstep(10.0 * zoom, 135.0 * zoom, ld)) * smoothstep(2.0, 2.0 + 10.0 * zoom, ld);
   float lamp = exp(-ld / (3.0 + 2.2 * zoom)) * (0.72 + 0.28 * sin(t * 5.0));
-  P += vec3(1.0, 0.90, 0.68) * (beam * 0.36 + lamp * 0.92); A += beam * 0.36 + lamp * 0.92;
+  float light = beam * 0.14 + lamp * 0.68;
+  P += vec3(1.0, 0.90, 0.68) * light; A += light;
 
   // --- village chimney smoke: wisps rising and drifting with mountain winds
   vec2 sv = (uv - u_smoke) * px / (24.0 * zoom);
@@ -149,17 +145,10 @@ void main() {
               * smoothstep(0.0, 0.4, rise) * (1.0 - smoothstep(2.6, 4.0, rise));
   float smoke = plume * smoothstep(0.35, 0.8, fbm(sv * 1.6 + vec2(-t * 0.1, t * 0.8))) * 0.48;
 
-  // --- dual drifting cloud/fog shadows & soft veil over mountains, forests, and oceans (45-75s cycles)
-  float f1 = smoothstep(0.48, 0.80, fbm(uv * vec2(2.8, 1.8) + vec2(t * 0.014, t * 0.005)));
-  float f2 = smoothstep(0.50, 0.84, fbm(uv * vec2(4.4, 3.0) + vec2(-t * 0.011, t * 0.008)));
-  float fogGlow = (f1 * 0.065 + f2 * 0.045) * (0.6 + 0.4 * water);
-  float shade = f1 * 0.22;
-
-  A = clamp(A + fogGlow, 0.0, 1.0);
-  P = min(P + vec3(0.58, 0.66, 0.74) * fogGlow, vec3(A));
+  A = clamp(A, 0.0, 1.0);
+  P = min(P, vec3(A));
   vec3 col = P + vec3(0.72, 0.7, 0.68) * smoke * (1.0 - A);
   float a = A + smoke * (1.0 - A);
-  a = a + shade * (1.0 - a);
   gl_FragColor = vec4(col, a);
 }
 `;

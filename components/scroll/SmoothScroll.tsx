@@ -68,6 +68,13 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       wheelMultiplier: 0.55,
       syncTouch: true,
       touchMultiplier: window.matchMedia("(min-width: 1024px)").matches ? 0.6 : 0.68,
+      virtualScroll: (input) => {
+        // Check the current route because the same scroll provider survives navigation.
+        if (/^\/events\/[^/]+\/?$/.test(window.location.pathname)) {
+          input.deltaY *= 1.45;
+        }
+        return true;
+      },
     });
     lenisRef.current = lenis;
     // In-page links (#something) are handled here rather than by Lenis, so they use the registered chapter

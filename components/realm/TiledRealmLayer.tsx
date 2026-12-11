@@ -219,14 +219,10 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
   return (
     <div className="realm-terrain">
       {/* Base Level 1 -> Level 2 progressive layer consumed by MapLife for terrain/coastline sampling */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={baseSrc}
-        alt=""
-        decoding="async"
-        className="realm-world-img"
-        draggable={false}
-      />
+      <picture>
+        <source media="(max-width: 1023px)" srcSet="/realm/realm-map-m.webp" />
+        <img src={baseSrc} alt="" decoding="async" className="realm-world-img" draggable={false} />
+      </picture>
 
       {/* Streamed Level 3 (7680x4290) 8x5 tile grid active during zoom */}
       {visibleTiles.length > 0 && (

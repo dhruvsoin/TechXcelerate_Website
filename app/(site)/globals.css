@@ -761,10 +761,8 @@ body {
    lights ([data-l=atmos]) fade out instead. While the transition runs, the hero's small CSS loops are
    paused (nothing is re-layered, so coming back to the hero needs no big redraw). */
 /* the map waits unseen behind the hero: nothing on it needs to move until the clouds pass */
-html:not([data-realm]) :is(.realm-world, .realm-sunpass) *,
-html[data-realm=""] :is(.realm-world, .realm-sunpass) *,
-html:not([data-realm]) .realm-sunpass,
-html[data-realm=""] .realm-sunpass { animation-play-state: paused !important; }
+html:not([data-realm]) .realm-world *,
+html[data-realm=""] .realm-world * { animation-play-state: paused !important; }
 html[data-realm]:not([data-realm=""]) .realm-intro [data-l="atmos"] *,
 html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   animation-play-state: paused !important;
@@ -803,16 +801,12 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
 .realm-life { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transform: translate3d(var(--plx-x, 0px), var(--plx-y, 0px), 0); transition: opacity 1.2s ease; }
 .realm-life.is-live { opacity: 1; }
 .realm-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: cover; will-change: transform; --inv: 1; }
-.realm-terrain { position: absolute; inset: 0; filter: contrast(1.08) brightness(1.04); }
+.realm-terrain { position: absolute; inset: 0; }
 .realm-world-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 .realm-tile-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .realm-tile { position: absolute; display: block; max-width: none; object-fit: fill; user-select: none; pointer-events: none; opacity: 0; transition: opacity 0.18s ease; }
 .realm-tile[data-loaded="1"] { opacity: 1; }
 .realm-stage-dim { position: absolute; inset: 0; background: #0b0f17; pointer-events: none; }
-.realm-parchment-veil { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle at 50% 48%, #ebd6ad 0%, #c9a76e 48%, #2c1b0e 100%);
-  transition: opacity 0.55s ease; }
-.realm-stage.is-entering-decree .realm-parchment-veil { opacity: 1; }
 .realm-stage.is-entering-decree .realm-nav,
 .realm-stage.is-entering-decree .realm-card,
 .realm-stage.is-entering-decree .realm-progress,
@@ -892,11 +886,11 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
 /* Atmosphere (moves slightly more than terrain for subtle 3D parallax, stays behind interactive labels) */
 .realm-atmos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; transform: translate3d(calc(var(--plx-x, 0px) * 2.1), calc(var(--plx-y, 0px) * 2.1), 0); will-change: transform; }
 .realm-eagles { position: absolute; left: 19%; right: 19%; top: 8%; bottom: 12%; pointer-events: none; }
-@media (max-width: 1023px) { .realm-eagles { left: 4%; right: 4%; } }
-.realm-sunpass { position: absolute; inset: -20%; background: radial-gradient(30% 40% at 50% 50%, rgb(255 214 160 / 0.13), transparent 70%); animation: sunpass 38s ease-in-out infinite alternate; }
-@keyframes sunpass { from { transform: translateX(-25%); } to { transform: translateX(25%); } }
-.realm-mist { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(16 22 27 / 0.55), transparent 20%, transparent 80%, rgb(16 22 27 / 0.6)); }
-.realm-vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgb(8 11 15 / 0.65)); }
+@media (max-width: 1023px) {
+  .realm-eagles { left: 4%; right: 4%; }
+  .realm-camera, .realm-atmos { transform: none; will-change: auto; }
+}
+.realm-vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 50%, transparent 68%, rgb(8 11 15 / 0.24)); }
 
 /* Frame, compass, heading, progress */
 .realm-frame { position: absolute; inset: 0; pointer-events: none; color: #b87333; }

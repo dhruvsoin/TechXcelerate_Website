@@ -142,7 +142,7 @@ const MAP_EAGLES: Flight[] = [
   { cx: 0.50, cy: 0.68, radius: 0.15, size: 0.020, period: 44, phase: 4.1, haze: 0.25, flapEvery: 5.0, mode: "circle", scope: "realm", shadow: true },
 ];
 
-/** Screen-space atmosphere above the map: realistic 3D eagles and passing light. */
+/** Screen-space atmosphere above the map. */
 export function AtmosphericEffects() {
   return (
     <div className="realm-atmos" aria-hidden="true">
@@ -151,8 +151,6 @@ export function AtmosphericEffects() {
         <Eagle flight={MAP_EAGLES[1]} className="lite-hide" />
         <Eagle flight={MAP_EAGLES[2]} className="lite-hide" />
       </div>
-      <div className="realm-sunpass" />
-      <div className="realm-mist" />
       <div className="realm-vignette" />
     </div>
   );
