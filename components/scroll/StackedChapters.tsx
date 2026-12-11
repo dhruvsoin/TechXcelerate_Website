@@ -17,6 +17,15 @@ export default function StackedChapters() {
 
   useEffect(() => {
     const pages = Array.from(document.querySelectorAll<HTMLElement>(".home-flow > section"));
+    const coveredPages = pages.slice(0, -1);
+    const mobile = window.matchMedia("(max-width: 1023px)");
+
+    // Let the browser handle swipe inertia while the touch starts on a stacked chapter.
+    const updateTouchScrolling = () => {
+      pages.forEach((page) => page.toggleAttribute("data-lenis-prevent-touch", mobile.matches));
+    };
+    updateTouchScrolling();
+    mobile.addEventListener("change", updateTouchScrolling);
 
     /** Where each page's top edge is laid out in the document, as if nothing were stuck. */
     const layoutTops = () => {
@@ -45,8 +54,12 @@ export default function StackedChapters() {
     let frame = 0;
     const cover = () => {
       frame = 0;
-      const atTop = pages.map((page) => page.getBoundingClientRect().top <= 1);
-      pages.forEach((page, index) => page.toggleAttribute("data-covered", atTop[index + 1] ?? false));
+      const tops = pages.map((page) => page.getBoundingClientRect().top);
+      coveredPages.forEach((page, index) => {
+        // A few pixels of tolerance avoid toggling effects at a fractional sticky boundary.
+        const edge = page.hasAttribute("data-covered") ? 8 : 1;
+        page.toggleAttribute("data-covered", tops[index + 1] <= edge);
+      });
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(cover);
@@ -66,6 +79,7 @@ export default function StackedChapters() {
 
     return () => {
       resize.disconnect();
+      mobile.removeEventListener("change", updateTouchScrolling);
       window.removeEventListener("resize", updateStacking);
       window.removeEventListener("scroll", schedule);
       if (frame) cancelAnimationFrame(frame);
@@ -74,6 +88,7 @@ export default function StackedChapters() {
         page.style.removeProperty("--stack-top");
         page.style.removeProperty("--stack-height");
         page.removeAttribute("data-covered");
+        page.removeAttribute("data-lenis-prevent-touch");
       });
     };
   }, [registerTarget]);

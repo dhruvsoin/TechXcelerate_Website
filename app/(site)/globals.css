@@ -4361,6 +4361,8 @@ html[data-motion="lite"] .chamber-title-sweep {
 }
 /* Use the small viewport so mobile toolbars don't shift chapters while they are pinned. */
 @media (max-width: 1023px) {
+  .home-flow { overflow-anchor: none; }
+
   .home-flow > section {
     top: min(0px, calc(100svh - var(--stack-height, 100svh))) !important;
   }
@@ -4386,6 +4388,9 @@ html[data-motion="lite"] .chamber-title-sweep {
   pointer-events: none;
   background: linear-gradient(90deg, transparent, rgb(230 207 156 / 0.7) 20%, rgb(201 169 106 / 0.85) 50%, rgb(230 207 156 / 0.7) 80%, transparent);
   box-shadow: 0 -36px 80px 24px rgb(0 0 0 / 0.85);
+}
+@media (max-width: 1023px) {
+  .home-flow > section::before { box-shadow: none; }
 }
 /* chapters far from the screen stop animating (see PauseOffscreen) */
 .home-flow > section:is([data-away], [data-covered]) *,
