@@ -308,7 +308,7 @@ function pathAt(f: number): [number, number] {
 }
 
 /** Detailed wooden merchant sailing ships, castle wind pennants, chimney smoke, & golden road pulses. */
-function makeSprites(canvas: HTMLCanvasElement) {
+function makeSprites(canvas: HTMLCanvasElement, lite: boolean) {
   const ctx = canvas.getContext("2d");
   // 55–88 second round-trip ocean routes across the 4 sea lanes
   const ships = ROUTES.map((r, i) => ({
@@ -320,7 +320,7 @@ function makeSprites(canvas: HTMLCanvasElement) {
   let W = 0, H = 0, dpr = 1;
 
   const resize = (w: number, h: number) => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     W = w;
     H = h;
     canvas.width = Math.round(w * dpr);
@@ -644,39 +644,61 @@ export default function MapLife() {
     const mode = detectMotionMode();
     // Off only when the visitor asked for reduced motion; lower-power devices get a lighter version.
     if (!glCanvas || !spriteCanvas || !stage || mode === "reduced") return;
-    const fx = makeGL(glCanvas, stage, mode === "lite"); // may be null: the sprites still run without WebGL
-    const sprites = makeSprites(spriteCanvas);
-    spriteCanvas.classList.add("is-live");
-
-    const html = document.documentElement;
-    let raf = 0, visible = true, last = performance.now();
+    const lite = mode === "lite" || !window.matchMedia("(min-width: 1024px)").matches;
+    let fx: ReturnType<typeof makeGL> = null;
+    let sprites: ReturnType<typeof makeSprites> | null = null;
+    let raf = 0, visible = false, last = 0, width = 0, height = 0;
+    const frameInterval = lite ? 40 : 30;
     const resize = () => {
-      fx?.resize(stage.clientWidth, stage.clientHeight);
-      sprites.resize(stage.clientWidth, stage.clientHeight);
+      width = stage.clientWidth;
+      height = stage.clientHeight;
+      fx?.resize(width, height);
+      sprites?.resize(width, height);
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(stage);
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
-    io.observe(stage);
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const realm = html.dataset.realm;
-      // only while the map is showing (not behind the clouds), and at ~30 frames a second: the sea and
-      // smoke move slowly, and redrawing them every frame took time away from scrolling
-      if (!visible || document.hidden || !realm || realm === "hero" || realm === "fade" || now - last < 30) return;
+      if (!sprites) {
+        fx = makeGL(glCanvas, stage, lite);
+        sprites = makeSprites(spriteCanvas, lite);
+        spriteCanvas.classList.add("is-live");
+        resize();
+      }
+      if (now - last < frameInterval) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      fx?.draw(now, stage.clientWidth, stage.clientHeight);
+      fx?.draw(now, width, height);
       sprites.draw(now / 1000, dt);
     };
-    raf = requestAnimationFrame(frame);
+
+    const sync = () => {
+      const realm = realmStore.get().stage;
+      const active = visible && !document.hidden && realm !== "hero" && realm !== "fade";
+      if (active && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      } else if (!active && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(stage);
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    io.observe(stage);
+    const unsubscribe = realmStore.subscribe(sync);
+    document.addEventListener("visibilitychange", sync);
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      unsubscribe();
+      document.removeEventListener("visibilitychange", sync);
+      spriteCanvas.classList.remove("is-live");
       fx?.dispose();
     };
   }, []);

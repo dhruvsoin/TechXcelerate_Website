@@ -16,15 +16,14 @@ export default function StackedChapters() {
   const { registerTarget } = useScroll();
 
   useEffect(() => {
-    const pages = () => Array.from(document.querySelectorAll<HTMLElement>(".home-flow > section"));
+    const pages = Array.from(document.querySelectorAll<HTMLElement>(".home-flow > section"));
 
     /** Where each page's top edge is laid out in the document, as if nothing were stuck. */
     const layoutTops = () => {
-      const list = pages();
-      const before = list[0]?.previousElementSibling;
+      const before = pages[0]?.previousElementSibling;
       if (!before) return [];
       let y = before.getBoundingClientRect().bottom + window.scrollY;
-      return list.map((page) => {
+      return pages.map((page) => {
         y += parseFloat(getComputedStyle(page).marginTop) || 0;
         const top = y;
         y += page.offsetHeight;
@@ -34,41 +33,56 @@ export default function StackedChapters() {
 
     const size = () => {
       const vh = window.innerHeight;
-      pages().forEach((page) => page.style.setProperty("--stack-top", `${Math.min(0, vh - page.offsetHeight)}px`));
+      const heights = pages.map((page) => page.offsetHeight);
+      pages.forEach((page, index) => {
+        const top = `${Math.min(0, vh - heights[index])}px`;
+        if (page.style.getPropertyValue("--stack-top") !== top) page.style.setProperty("--stack-top", top);
+      });
     };
 
+    const stacked = window.matchMedia("(min-width: 1024px)");
     let frame = 0;
     const cover = () => {
       frame = 0;
-      const list = pages();
-      list.forEach((page, i) => {
-        const next = list[i + 1];
-        page.toggleAttribute("data-covered", !!next && next.getBoundingClientRect().top <= 1);
-      });
+      if (!stacked.matches) return;
+      const atTop = pages.map((page) => page.getBoundingClientRect().top <= 1);
+      pages.forEach((page, index) => page.toggleAttribute("data-covered", atTop[index + 1] ?? false));
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(cover);
+      if (stacked.matches && !frame) frame = requestAnimationFrame(cover);
+    };
+    const updateStacking = () => {
+      if (stacked.matches) {
+        size();
+        schedule();
+      } else {
+        pages.forEach((page) => {
+          page.style.removeProperty("--stack-top");
+          page.removeAttribute("data-covered");
+        });
+      }
     };
 
-    size();
-    cover();
-    const resize = new ResizeObserver(() => {
-      size();
-      schedule();
-    });
-    pages().forEach((page) => resize.observe(page));
-    window.addEventListener("resize", size);
+    updateStacking();
+    const resizeDesktopStack = () => {
+      if (stacked.matches) updateStacking();
+    };
+    const resize = new ResizeObserver(resizeDesktopStack);
+    pages.forEach((page) => resize.observe(page));
+    stacked.addEventListener("change", updateStacking);
+    window.addEventListener("resize", resizeDesktopStack);
     window.addEventListener("scroll", schedule, { passive: true });
 
-    const unregister = pages().map((page, i) => (page.id ? registerTarget(page.id, () => layoutTops()[i] ?? 0) : () => {}));
+    const unregister = pages.map((page, i) => (page.id ? registerTarget(page.id, () => layoutTops()[i] ?? 0) : () => {}));
 
     return () => {
       resize.disconnect();
-      window.removeEventListener("resize", size);
+      stacked.removeEventListener("change", updateStacking);
+      window.removeEventListener("resize", resizeDesktopStack);
       window.removeEventListener("scroll", schedule);
       if (frame) cancelAnimationFrame(frame);
       unregister.forEach((fn) => fn());
-      pages().forEach((page) => {
+      pages.forEach((page) => {
         page.style.removeProperty("--stack-top");
         page.removeAttribute("data-covered");
       });

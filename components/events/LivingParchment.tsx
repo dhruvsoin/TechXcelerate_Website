@@ -265,7 +265,8 @@ export function LivingParchment() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const particleCount = mode === "lite" ? 26 : 46;
+    const lite = mode === "lite" || !window.matchMedia("(min-width: 1024px)").matches;
+    const particleCount = lite ? 26 : 46;
     const particles = createParticles(particleCount);
 
     let preparedFlags: PreparedFlag[] = [];
@@ -288,7 +289,6 @@ export function LivingParchment() {
     let rafId = 0;
     const startTime = performance.now();
     let lastTime = startTime;
-    let isHidden = document.visibilityState === "hidden";
 
     let targetMouseX = 0.5;
     let targetMouseY = 0.38;
@@ -297,7 +297,7 @@ export function LivingParchment() {
     let hasPointerHover = false;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * dpr);
@@ -314,8 +314,13 @@ export function LivingParchment() {
     };
 
     const onVisibilityChange = () => {
-      isHidden = document.visibilityState === "hidden";
-      if (!isHidden) lastTime = performance.now();
+      if (document.hidden) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(frame);
+      }
     };
 
     resize();
@@ -325,7 +330,7 @@ export function LivingParchment() {
 
     const frame = (now: number) => {
       rafId = window.requestAnimationFrame(frame);
-      if (isHidden || width === 0 || height === 0) return;
+      if (width === 0 || height === 0 || (lite && now - lastTime < 30)) return;
 
       const dt = Math.min((now - lastTime) / 1000, 0.08);
       lastTime = now;
@@ -596,7 +601,7 @@ export function LivingParchment() {
       }
     };
 
-    rafId = window.requestAnimationFrame(frame);
+    onVisibilityChange();
 
     return () => {
       cancelled = true;

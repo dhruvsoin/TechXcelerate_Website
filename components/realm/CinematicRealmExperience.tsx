@@ -84,9 +84,10 @@ export default function CinematicRealmExperience() {
     // ---------- Camera controller (2.5D: transforms on the world layer) ----------
     // cx / cy: where on screen (0–1) the camera's target point sits
     const cam = { u: 0.5, v: 0.5, z: 1.45, cx: 0.5, cy: 0.5 };
+    let vw = stageEl.clientWidth, vh = stageEl.clientHeight;
     let layoutW = 0, layoutBucket = 0;
     const apply = () => {
-      const vw = stageEl.clientWidth, vh = stageEl.clientHeight;
+      if (!vw || !vh) return;
       const W = Math.max(vw, vh * RATIO), H = W / RATIO;
       const s = cam.z;
       realmCamera.u = cam.u;
@@ -132,7 +133,11 @@ export default function CinematicRealmExperience() {
     placeCastle();
     ScrollTrigger.addEventListener("refreshInit", placeCastle);
 
-    const ro = new ResizeObserver(apply);
+    const ro = new ResizeObserver(() => {
+      vw = stageEl.clientWidth;
+      vh = stageEl.clientHeight;
+      apply();
+    });
     ro.observe(stageEl);
 
     const viewport = () => (window.matchMedia("(min-width: 1024px)").matches ? "desktop" : "mobile");
@@ -241,7 +246,11 @@ export default function CinematicRealmExperience() {
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${(desktop ? REALM_SCROLL.desktop : REALM_SCROLL.mobile) / 100 * window.innerHeight + window.innerHeight}`,
+          end: () => {
+            // The phone scene uses 100svh, which stays stable when the browser toolbar moves.
+            const height = desktop ? window.innerHeight : stageEl.clientHeight;
+            return `+=${((desktop ? REALM_SCROLL.desktop : REALM_SCROLL.mobile) / 100 + 1) * height}`;
+          },
           pin: true,
           // The spacer is already in the markup, so GSAP never moves the section in the DOM. Moving it
           // restarted every hero CSS animation, including the whole intro, on each refresh.

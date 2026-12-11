@@ -198,7 +198,7 @@ export default function LivingPhoto() {
     const html = document.documentElement;
     const ctx2d = fxCanvas.getContext("2d");
     let W = 0, H = 0, dpr = 1, texW = 1200;
-    let visible = true, disposed = false, raf = 0, last = performance.now(), spawnAcc = 0;
+    let visible = false, disposed = false, raf = 0, last = 0, spawnAcc = 0;
     const embers: Ember[] = [];
     const mobile = window.matchMedia("(max-width: 1023px)").matches;
     const maxEmbers = mobile || lite ? 5 : 12;
@@ -231,7 +231,7 @@ export default function LivingPhoto() {
       W = frame.offsetWidth;
       H = frame.offsetHeight;
       if (!W || !H) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       fxCanvas.width = Math.round(W * dpr);
       fxCanvas.height = Math.round(H * dpr);
       const s = Math.min(lite ? 0.75 : dpr, texW / Math.max(1, W));
@@ -352,7 +352,7 @@ export default function LivingPhoto() {
     const frameLoop = (now: number) => {
       raf = requestAnimationFrame(frameLoop);
       // ~30 frames a second is plenty for drifting mist and swaying pines
-      if (!visible || document.hidden || html.dataset.realm || now - last < 30) return;
+      if (now - last < (mobile ? 40 : 30)) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const t = now / 1000;
@@ -363,15 +363,32 @@ export default function LivingPhoto() {
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(frame);
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    const sync = () => {
+      const active = visible && !document.hidden && !html.dataset.realm;
+      if (active && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frameLoop);
+      } else if (!active && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
     io.observe(frame);
-    raf = requestAnimationFrame(frameLoop);
+    const realmObserver = new MutationObserver(sync);
+    realmObserver.observe(html, { attributeFilter: ["data-realm"] });
+    document.addEventListener("visibilitychange", sync);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      realmObserver.disconnect();
+      document.removeEventListener("visibilitychange", sync);
       glCanvas.removeEventListener("webglcontextlost", onContextLost);
       if (photo && onPhotoLoad) photo.removeEventListener("load", onPhotoLoad);
       glCanvas.classList.remove("is-live");

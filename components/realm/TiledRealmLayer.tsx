@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { REALM_MAP } from "@/content/realm-map";
 import { realmCamera, subscribeRealmCamera } from "./realm-store";
 
@@ -44,12 +44,11 @@ function getTileSrc(col: number, row: number): string {
   return tileUrl(c, r);
 }
 
-function preloadTileImage(col: number, row: number, priority: "high" | "low" = "low"): void {
+function preloadTileImage(col: number, row: number): void {
   if (typeof window === "undefined") return;
   const key = `${col}_${row}`;
   const cached = PRELOADED_TILE_CACHE.get(key);
   if (cached) {
-    if (priority === "high") cached.fetchPriority = "high";
     PRELOADED_TILE_CACHE.delete(key);
     PRELOADED_TILE_CACHE.set(key, cached);
     return;
@@ -60,7 +59,7 @@ function preloadTileImage(col: number, row: number, priority: "high" | "low" = "
   }
   const img = new window.Image();
   img.decoding = "async";
-  img.fetchPriority = priority;
+  img.fetchPriority = "low";
   img.onerror = () => {
     if (PRELOADED_TILE_CACHE.get(key) === img) PRELOADED_TILE_CACHE.delete(key);
   };
@@ -70,6 +69,7 @@ function preloadTileImage(col: number, row: number, priority: "high" | "low" = "
 
 /** At the very top of the page the map is still hidden behind the hero: its closest zoom level can wait. */
 const behindHero = () => window.scrollY < window.innerHeight * 0.5;
+const usesMobileLayout = () => !window.matchMedia("(min-width: 1024px)").matches;
 
 /** Preloads the 2x2 neighborhood of Level 3 tiles around map coordinates (u, v in 0..1). */
 export function preloadRealmRegion(u: number, v: number): void {
@@ -77,6 +77,10 @@ export function preloadRealmRegion(u: number, v: number): void {
   const { cols, rows } = REALM_MAP.levels.l3;
   const cx = Math.max(0, Math.min(cols - 1, Math.floor(u * cols)));
   const cy = Math.max(0, Math.min(rows - 1, Math.floor(v * rows)));
+  if (usesMobileLayout()) {
+    preloadTileImage(cx, cy);
+    return;
+  }
   const cEnd = Math.min(cols - 1, cx + 1);
   const cStart = Math.max(0, cx - (cEnd === cx ? 1 : 0));
   const rEnd = Math.min(rows - 1, cy + 1);
@@ -84,7 +88,7 @@ export function preloadRealmRegion(u: number, v: number): void {
 
   for (let r = rStart; r <= rEnd; r++) {
     for (let c = cStart; c <= cEnd; c++) {
-      preloadTileImage(c, r, "high");
+      preloadTileImage(c, r);
     }
   }
 }
@@ -97,13 +101,12 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
   const { l1, l2, l3 } = REALM_MAP.levels;
   const [baseSrc, setBaseSrc] = useState<string>(l1.src);
   const [visibleTiles, setVisibleTiles] = useState<TileEntry[]>([]);
-  const [loadedKeys, setLoadedKeys] = useState<Record<string, true>>({});
   const lastRangeRef = useRef("");
   const baseWidth = baseSrc === l2.src ? l2.width : l1.width;
 
   // Smoothly promote Level 1 (1920px overview) -> Level 2 (3840px desktop) after decode
   useEffect(() => {
-    if (!load || isConstrainedDevice()) return;
+    if (!load || usesMobileLayout() || isConstrainedDevice()) return;
     let cancelled = false;
     const hi = new window.Image();
     hi.decoding = "async";
@@ -132,13 +135,17 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
   useEffect(() => {
     if (!load) return;
 
+    let frame = 0;
     const updateVisibleTiles = () => {
+      frame = 0;
       if (behindHero()) return;
       const dpr = window.devicePixelRatio || 1;
       const { ws, hs, tx, ty, vw, vh, z } = realmCamera;
       const effectiveWidth = ws * dpr;
+      const mobile = usesMobileLayout();
 
-      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (effectiveWidth < baseWidth * 0.8 && z < 1.1)) {
+      // Keep the phone overview on the base image. Stream detail as the visitor zooms in.
+      if (ws <= 0 || hs <= 0 || vw <= 0 || vh <= 0 || (z < 1.1 && (mobile || effectiveWidth < baseWidth * 0.8))) {
         if (lastRangeRef.current !== "") {
           lastRangeRef.current = "";
           setVisibleTiles([]);
@@ -158,7 +165,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       const r0 = Math.max(0, Math.floor(vMin * l3.rows));
       const r1 = Math.min(l3.rows - 1, Math.floor(vMax * l3.rows));
 
-      const rangeKey = `${c0},${c1},${r0},${r1}`;
+      const rangeKey = `${c0},${c1},${r0},${r1},${mobile}`;
       if (rangeKey === lastRangeRef.current) return;
       lastRangeRef.current = rangeKey;
 
@@ -166,11 +173,11 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       for (let r = r0; r <= r1; r++) {
         for (let c = c0; c <= c1; c++) {
           const src = getTileSrc(c, r);
-          preloadTileImage(c, r, "high");
           entries.push({ key: `${c}_${r}`, col: c, row: r, src });
         }
       }
       setVisibleTiles(entries);
+      if (mobile) return;
 
       // Fetch surrounding tiles at lower priority after requesting the visible detail.
       const pc0 = Math.max(0, c0 - 1);
@@ -185,21 +192,20 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
           }
         }
       }
-
     };
 
-    updateVisibleTiles();
-    window.addEventListener("scroll", updateVisibleTiles, { passive: true });
-    const unsubscribe = subscribeRealmCamera(updateVisibleTiles);
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(updateVisibleTiles);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    const unsubscribe = subscribeRealmCamera(schedule);
     return () => {
-      window.removeEventListener("scroll", updateVisibleTiles);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
       unsubscribe();
     };
   }, [load, baseWidth, l3.cols, l3.rows]);
-
-  const markLoaded = useCallback((key: string) => {
-    setLoadedKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
-  }, []);
 
   const tileStyleBase = useMemo(() => {
     // 0.02% subpixel overlap prevents hairline gaps at fractional CSS transform scales
@@ -226,7 +232,6 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       {visibleTiles.length > 0 && (
         <div className="realm-tile-layer" aria-hidden="true">
           {visibleTiles.map((t) => {
-            const loaded = Boolean(loadedKeys[t.key]);
             return (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -237,14 +242,12 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
                 fetchPriority="high"
                 draggable={false}
                 className="realm-tile"
-                data-loaded={loaded ? "1" : "0"}
-                onLoad={() => markLoaded(t.key)}
+                onLoad={(event) => { event.currentTarget.dataset.loaded = "1"; }}
                 style={{
                   left: `${((t.col / l3.cols) * 100).toFixed(4)}%`,
                   top: `${((t.row / l3.rows) * 100).toFixed(4)}%`,
                   width: tileStyleBase.wPct,
                   height: tileStyleBase.hPct,
-                  opacity: loaded ? 1 : 0,
                 }}
               />
             );

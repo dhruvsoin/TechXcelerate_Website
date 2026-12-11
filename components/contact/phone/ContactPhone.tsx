@@ -81,7 +81,7 @@ export default function ContactPhone({ asChapter }: { asChapter: boolean }) {
         <span className="cp-red is-l mx-sway wc" aria-hidden="true"><Wave /></span>
         <span className="cp-red is-r mx-sway is-late wc" aria-hidden="true"><Wave /></span>
         {GROUPS.map((group, g) => (
-          <section className="cp-banner mx-in" key={group.id} aria-label={group.words.join(" ")} style={{ "--d": `${0.15 + g * 0.18}s` } as React.CSSProperties}>
+          <section className="cp-banner" key={group.id} aria-label={group.words.join(" ")}>
             <div className="cp-banner-top" aria-hidden="true"><span className={`cp-rod-light mx-sheen${g ? " is-late" : ""}`} /></div>
             <div className="cp-banner-mid">
               <span className="cp-edge is-l" aria-hidden="true" />

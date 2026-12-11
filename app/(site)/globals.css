@@ -803,7 +803,8 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
 .realm-terrain { position: absolute; inset: 0; filter: contrast(1.08) brightness(1.04); }
 .realm-world-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 .realm-tile-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.realm-tile { position: absolute; display: block; max-width: none; object-fit: fill; user-select: none; pointer-events: none; transition: opacity 0.18s ease; }
+.realm-tile { position: absolute; display: block; max-width: none; object-fit: fill; user-select: none; pointer-events: none; opacity: 0; transition: opacity 0.18s ease; }
+.realm-tile[data-loaded="1"] { opacity: 1; }
 .realm-stage-dim { position: absolute; inset: 0; background: #0b0f17; pointer-events: none; }
 .realm-parchment-veil { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0;
   background: radial-gradient(circle at 50% 48%, #ebd6ad 0%, #c9a76e 48%, #2c1b0e 100%);
@@ -4350,6 +4351,13 @@ html[data-motion="lite"] .chamber-title-sweep {
   padding-top: 0;
   /* menu links stop a little early, so the fixed header doesn't cover a chapter's title */
   scroll-margin-top: 4.5rem;
+}
+/* Keep phone chapters in normal flow as the browser toolbar changes the viewport height. */
+@media (max-width: 1023px) {
+  .home-flow > section {
+    position: relative !important;
+    top: auto !important;
+  }
 }
 /* About can rise over the map once ScrollTrigger has added the extra pinned screen. */
 @media (prefers-reduced-motion: no-preference) {
