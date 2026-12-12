@@ -16,3 +16,8 @@
   transform-origin: 0 0;
   pointer-events: none;
 }
+
+@media (max-width: 1023px) {
+  .wc { background-size: 100% 100% !important; }
+  .wc > .wc-s { display: none; }
+}

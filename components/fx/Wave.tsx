@@ -21,6 +21,7 @@ export default function Wave() {
     const flag = first.current?.parentElement;
     if (!flag || detectMotionMode() !== "full") return;
     const bands = Array.from(flag.querySelectorAll<HTMLElement>(":scope > .wc-s"));
+    const mobile = window.matchMedia("(max-width: 1023px)");
     let running: Animation[] = [];
     let seen = false;
     const play = () => running.forEach((a) => (seen ? a.play() : a.pause()));
@@ -30,7 +31,7 @@ export default function Wave() {
       running = [];
       const w = flag.offsetWidth;
       const h = flag.offsetHeight;
-      if (!w || !h) return;
+      if (!w || !h || mobile.matches) return;
       // --wc-amp: sideways travel gained by each twentieth of the flag, as a share of its width
       const amp = parseFloat(getComputedStyle(flag).getPropertyValue("--wc-amp")) || 0.26;
       const reach = (w * amp * 20) / 100;
@@ -50,6 +51,7 @@ export default function Wave() {
 
     const size = new ResizeObserver(build);
     size.observe(flag);
+    mobile.addEventListener("change", build);
     const view = new IntersectionObserver(([entry]) => {
       seen = !!entry?.isIntersecting;
       play();
@@ -57,6 +59,7 @@ export default function Wave() {
     view.observe(flag);
     return () => {
       size.disconnect();
+      mobile.removeEventListener("change", build);
       view.disconnect();
       running.forEach((a) => a.cancel());
     };

@@ -633,7 +633,8 @@ export default function MapLife() {
     const mode = detectMotionMode();
     // Off only when the visitor asked for reduced motion; lower-power devices get a lighter version.
     if (!glCanvas || !spriteCanvas || !stage || mode === "reduced") return;
-    const lite = mode === "lite" || !window.matchMedia("(min-width: 1024px)").matches;
+    const mobile = window.matchMedia("(max-width: 1023px)").matches;
+    const lite = mode === "lite" || mobile;
     let fx: ReturnType<typeof makeGL> = null;
     let sprites: ReturnType<typeof makeSprites> | null = null;
     let raf = 0, visible = false, last = 0, width = 0, height = 0;
@@ -648,7 +649,8 @@ export default function MapLife() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!sprites) {
-        fx = makeGL(glCanvas, stage, lite);
+        // Keep the terrain and moving sprites on phones, without a full-screen lighting pass.
+        if (!mobile) fx = makeGL(glCanvas, stage, lite);
         sprites = makeSprites(spriteCanvas, lite);
         spriteCanvas.classList.add("is-live");
         resize();

@@ -204,7 +204,8 @@ export default function LivingPhoto() {
     const maxEmbers = mobile || lite ? 5 : 12;
 
     // ---------- WebGL ----------
-    const gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: "low-power" });
+    // Phones keep the castle photo and embers without running a second full-scene render.
+    const gl = mobile ? null : glCanvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: "low-power" });
     let uT: WebGLUniformLocation | null = null, uG: WebGLUniformLocation | null = null, uF: WebGLUniformLocation | null = null;
     let glReady = false;
     let vs: WebGLShader | null = null, fs: WebGLShader | null = null, prog: WebGLProgram | null = null;

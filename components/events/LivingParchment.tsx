@@ -265,7 +265,8 @@ export function LivingParchment() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const lite = mode === "lite" || !window.matchMedia("(min-width: 1024px)").matches;
+    const mobile = window.matchMedia("(max-width: 1023px)").matches;
+    const lite = mode === "lite" || mobile;
     const particleCount = lite ? 26 : 46;
     const particles = createParticles(particleCount);
 
@@ -285,6 +286,8 @@ export function LivingParchment() {
     let rafId = 0;
     const startTime = performance.now();
     let lastTime = startTime;
+    let lastScroll = -Infinity;
+    const onScroll = () => { lastScroll = performance.now(); };
 
     let targetMouseX = 0.5;
     let targetMouseY = 0.38;
@@ -322,11 +325,12 @@ export function LivingParchment() {
     resize();
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    if (mobile) window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     const frame = (now: number) => {
       rafId = window.requestAnimationFrame(frame);
-      if (width === 0 || height === 0 || (lite && now - lastTime < 30)) return;
+      if (width === 0 || height === 0 || now - lastScroll < 120 || (lite && now - lastTime < 30)) return;
 
       const dt = Math.min((now - lastTime) / 1000, 0.08);
       lastTime = now;
@@ -604,6 +608,7 @@ export function LivingParchment() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       img?.removeEventListener("load", initFlags);
     };
