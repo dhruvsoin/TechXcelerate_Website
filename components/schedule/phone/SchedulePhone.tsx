@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import type { EventConfig } from "@/types/event";
 import { BoardEmblem, EventEmblem, MetaIcon } from "@/components/schedule/hall/ScheduleEmblems";
 import { metaOf } from "@/components/schedule/eventMeta";
-import { eventRegistrationHref } from "@/content/site";
+import { eventDays, eventRegistrationHref } from "@/content/site";
 import { Embers, Fire, Motes, at } from "@/components/mobile/SceneBits";
 import Raven from "@/components/schedule/Raven";
 import { useScene } from "@/components/mobile/useScene";
@@ -16,8 +16,8 @@ import "./schedule-phone.css";
 const ART = 738; // width of the picture the layers were cut from
 
 const BOARDS = [
-  { side: "online", heading: "Online Events", day: "4", date: "February 2027" },
-  { side: "offline", heading: "Offline Events", day: "5", date: "February 2027" },
+  { side: "online", heading: "Online Events", ...eventDays.online },
+  { side: "offline", heading: "Offline Events", ...eventDays.offline },
 ] as const;
 
 interface Props {
@@ -84,7 +84,7 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
                 </Heading>
               </header>
               <div className="sp-body">
-                <p className="sp-ribbon"><span>{board.day}<sup>th</sup> {board.date}</span></p>
+                <p className="sp-ribbon"><span>{board.day}<sup>th</sup> {board.monthYear}</span></p>
                 <ol className="sp-rows">
                   {events.map((event, n) => (
                     <li className="mx-in" key={event.id} style={{ "--d": `${0.25 + b * 0.15 + n * 0.07}s` } as CSSProperties}>
@@ -93,6 +93,7 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
                         <span className="sp-text">
                           <RowTitle className="sp-name">{String(n + 1).padStart(2, "0")}. {event.name}</RowTitle>
                           <span className="sp-sub">{event.subtitle}</span>
+                          {event.date !== board.date && <span className="sp-sub">{event.date}</span>}
                         </span>
                         <svg className="sp-chevron" viewBox="0 0 12 20" aria-hidden="true">
                           <path d="m2.5 2.5 7 7.5-7 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -119,7 +120,7 @@ export default function SchedulePhone({ online, offline, asChapter }: Props) {
               onClick={(e) => e.stopPropagation()}
             >
               <button type="button" className="sp-sheet-x" onClick={() => setOpen(null)} aria-label="Close">×</button>
-              <p className="sp-sheet-kind">{open.side === "online" ? "Online · 4th February" : "Offline · 5th February"}</p>
+              <p className="sp-sheet-kind">{open.side === "online" ? "Online" : "Offline"} · {open.ev.date}</p>
               <h3 className="sp-sheet-title" id="sp-sheet-title">{open.ev.name}</h3>
               <p className="sp-sheet-sub">{open.ev.subtitle}</p>
               <ul className="sp-sheet-meta">

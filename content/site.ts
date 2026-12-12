@@ -6,6 +6,11 @@
 
 export const TBA = "TBA";
 
+export const eventDays = {
+  online: { day: "4", monthYear: "February 2027", date: "4 February 2027" },
+  offline: { day: "5", monthYear: "February 2027", date: "5 February 2027" },
+} as const;
+
 export const site = {
   name: "TechXcelerate",
   shortName: "TXC",
@@ -34,7 +39,7 @@ export const site = {
       { year: "Today", text: "4th in India and 3rd in Bengaluru among colleges offering BCA" },
     ],
   },
-  venue: TBA,
+  venue: "Bengaluru campus · Rooms to be announced",
   /** Countdown target. The start time is a placeholder until the schedule is confirmed. */
   startsAt: "2027-02-04T09:00:00+05:30",
   stats: [
@@ -46,7 +51,7 @@ export const site = {
   hero: {
     intro: "A Journey Beyond the Ordinary",
     subtitle: "Accelerating to Extraordinary", // the tagline, under the title
-    enter: { label: "Scroll down to enter the Realm", href: "#realm-map" },
+    enter: { href: "#realm-map" },
     register: { label: "Register", href: "/register" },
   },
   social: [] as { label: string; href: string }[],

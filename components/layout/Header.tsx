@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { chapters, navLinks, site } from "@/content/site";
 import { useScroll } from "@/components/scroll/SmoothScroll";
@@ -116,10 +117,11 @@ export default function Header() {
   return (
     <header className={`site-nav ${scrolled ? "site-nav-scrolled" : ""}${open ? " site-nav-open" : ""}`}>
       <div className="site-nav-bar flex h-20 items-center justify-between px-6 sm:px-10 lg:px-[5.5vw]">
-        <a href="#valley" onClick={go("valley")} className="site-nav-home flex items-center gap-3" aria-label={`${site.name} — home`}>
+        <Link href="/" onClick={go("valley")} className="site-nav-home flex items-center gap-3">
           <Logo />
+          <span className="sr-only lg:hidden">{site.name}</span>
           <span className="nav-wordmark max-sm:hidden">{site.name}</span>
-        </a>
+        </Link>
 
         <nav aria-label="Main" className="max-lg:hidden">
           <ul className="flex items-center gap-[clamp(1.5rem,2.6vw,3rem)]">

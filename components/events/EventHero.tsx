@@ -34,7 +34,7 @@ export function EventHero({
         className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mb-3 sm:mb-4 text-[0.68rem] sm:text-xs font-[family-name:var(--font-cinzel)] uppercase tracking-[0.22em]"
         data-decree="hero-meta"
       >
-        <span className="text-[#98702D] font-semibold">{event.domain}</span>
+        <span className="text-[#65401F] font-semibold">{event.domain}</span>
         <span className="text-[#98702D]/60" aria-hidden="true">
           ✦
         </span>

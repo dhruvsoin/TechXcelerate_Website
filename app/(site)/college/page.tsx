@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function CollegePage() {
   return (
-    <main className="min-h-screen bg-[#0b0f17] text-ivory">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#0b0f17] text-ivory">
       <CollegeSection standalone />
     </main>
   );

@@ -1239,6 +1239,11 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   overflow: hidden;
   background-color: #24160c;
 }
+.decree-reading-panel {
+  background-color: #f1d7a5;
+  border: 1px solid rgb(102 63 31 / 0.45);
+  box-shadow: 0 14px 40px rgb(51 27 11 / 0.22);
+}
 
 .decree-stage-img {
   width: 100%;
@@ -4335,7 +4340,7 @@ html[data-motion="lite"] .chamber-title-sweep {
    Every chapter melts into the next through the same dark tone:
    no empty strips between them and no hard edges.
    ============================================================ */
-.home-flow { --seam: #07090d; --seam-size: clamp(48px, 6vw, 96px); background: var(--seam); }
+.home-flow { --seam: #07090d; --seam-size: clamp(48px, 6vw, 96px); background: var(--seam); overflow-x: clip; }
 
 /* Load desktop scenery near its chapter instead of alongside the hero. */
 @media (scripting: enabled) {

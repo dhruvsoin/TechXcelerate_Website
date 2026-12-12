@@ -69,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${decorative.variable} ${display.variable} ${spectralSc.variable} ${serif.variable} ${ebGaramond.variable} ${unifraktur.variable} ${sans.variable} antialiased`}
     >
       <body className="min-h-full bg-navy-950 text-ivory">
-        <a href="#valley" className="skip-link">
+        <a href="#main-content" className="skip-link">
           Skip to content
         </a>
         <SmoothScroll>

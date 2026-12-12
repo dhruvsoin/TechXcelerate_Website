@@ -10,7 +10,7 @@ import { ALL_EVENTS } from "@/content/events";
 
 export default function Home() {
   return (
-    <main className="home-flow">
+    <main id="main-content" tabIndex={-1} className="home-flow">
       <CinematicRealmExperience />
       <AboutScene asChapter />
       <SevenBannersSection />

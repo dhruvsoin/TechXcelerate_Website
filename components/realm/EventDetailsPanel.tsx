@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EVENTS, isTBA } from "@/content/events";
 import { LANDMARKS } from "@/content/realm-map";
 import { eventRegistrationHref } from "@/content/site";
-import { realmActions, useRealm } from "./realm-store";
+import { realmActions, realmStore, useRealm } from "./realm-store";
 import { playSfx } from "@/components/sound/realm-audio";
 
 function register() {
@@ -21,14 +21,32 @@ export default function EventDetailsPanel() {
   const arrived = useRealm((s) => s.arrived);
   const open = useRealm((s) => s.detailsOpen);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const detailsButtonRef = useRef<HTMLButtonElement>(null);
   const ev = active >= 0 ? EVENTS[active] : null;
 
   useEffect(() => {
-    if (!open) return;
-    dialogRef.current?.querySelector<HTMLElement>("button, a")?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && realmActions.closeDetails();
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const trigger = detailsButtonRef.current;
+    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]"));
+    focusable()[0]?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        realmActions.closeDetails();
+      } else if (e.key === "Tab") {
+        const items = focusable();
+        const edge = e.shiftKey ? items[0] : items.at(-1);
+        if (document.activeElement !== edge && dialog.contains(document.activeElement)) return;
+        e.preventDefault();
+        (e.shiftKey ? items.at(-1) : items[0])?.focus({ preventScroll: true });
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (trigger?.isConnected && !realmStore.get().transitionSlug) trigger.focus({ preventScroll: true });
+    };
   }, [open]);
 
   if (!ev) return null;
@@ -59,7 +77,7 @@ export default function EventDetailsPanel() {
           <Link href={`/events/${ev.slug}`} prefetch={arrived} onClick={handleEnterPage} className="realm-btn-line">
             Event Page
           </Link>
-          <button type="button" className="realm-btn-line" onClick={realmActions.openDetails}>
+          <button ref={detailsButtonRef} type="button" className="realm-btn-line" onClick={realmActions.openDetails}>
             Details
           </button>
         </div>

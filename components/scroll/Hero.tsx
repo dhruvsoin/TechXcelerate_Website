@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { site } from "@/content/site";
@@ -163,7 +164,6 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
     >
       {/* On the hero page the menu and sound button also wait for the title. A style element rather than
           body:has(#valley), which made the browser restyle the whole page whenever anything was added. */}
-      <style>{".site-nav, .sound-toggle { animation: wm-gild-in 0.8s ease 2.3s backwards; }"}</style>
       {/* ---------- Background photograph + photo-locked WebGL & occluded eagles ---------- */}
       <div data-l="bg" aria-hidden="true" className="absolute inset-0 -z-10">
         <div className="photo-stage camera-push">
@@ -271,7 +271,7 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
             <span className="block opacity-85">
               {site.organiser.university}
               <span aria-hidden="true" className="max-lg:hidden"> · </span>
-              <span className="max-lg:block">Venue {site.venue}</span>
+              <span className="max-lg:block">{site.venue}</span>
             </span>
           </p>
 
@@ -282,13 +282,11 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
             <Countdown to={site.startsAt} />
           </div>
 
-          <div
-            className="reveal hero-ctas flex items-center justify-center gap-8"
-            style={{ "--i": 4.3 } as React.CSSProperties}
-          >
-            <a href={site.hero.enter.href} onClick={(e) => (playSfx("compass"), go(site.hero.enter.href)(e))} className="enter-cue" aria-label={site.hero.enter.label}>
-              <span className="enter-cue-kicker" aria-hidden="true">Scroll down</span>
-              <span className="enter-cue-row" aria-hidden="true">
+          <div className="hero-ctas flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <Link href={site.hero.register.href} prefetch={false} className="realm-btn-gold">{site.hero.register.label}</Link>
+            <a href={site.hero.enter.href} onClick={(e) => (playSfx("compass"), go(site.hero.enter.href)(e))} className="enter-cue">
+              <span className="enter-cue-kicker">Scroll down</span>{" "}
+              <span className="enter-cue-row">
                 <span className="enter-cue-title">To enter the Realm</span>
               </span>
               <span className="enter-cue-diamonds" aria-hidden="true">

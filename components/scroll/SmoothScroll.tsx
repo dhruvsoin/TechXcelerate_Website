@@ -123,13 +123,16 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     el.focus({ preventScroll: true });
   }, []);
 
-  // the page's own links: true when the target exists and the scroll has been started
-  goRef.current = (hash: string) => {
-    const id = hash.replace(/^#/, "");
-    if (!targets.has(id) && !document.getElementById(id)) return false;
-    scrollTo(hash);
-    return true;
-  };
+  useEffect(() => {
+    goRef.current = (hash: string) => {
+      // Let the browser move keyboard focus straight to the skip link destination.
+      if (hash === "#main-content") return false;
+      const id = hash.replace(/^#/, "");
+      if (!targets.has(id) && !document.getElementById(id)) return false;
+      scrollTo(hash);
+      return true;
+    };
+  }, [scrollTo]);
 
   const registerTarget = useCallback((name: string, getY: () => number) => {
     targets.set(name, getY);

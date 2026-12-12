@@ -4,7 +4,7 @@ import SilverSweep from "@/components/scroll/SilverSweep";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { EventConfig } from "@/types/event";
-import { eventRegistrationHref } from "@/content/site";
+import { eventDays, eventRegistrationHref } from "@/content/site";
 import { BoardEmblem, BoardFoot, EventEmblem, MetaIcon, TitleDivider } from "./ScheduleEmblems";
 import { metaOf } from "../eventMeta";
 import Raven from "../Raven";
@@ -12,8 +12,8 @@ import Wave from "@/components/fx/Wave";
 import "./schedule-hall.css";
 
 const BOARDS = [
-  { side: "online", heading: "Online Events", day: "4", date: "February 2027" },
-  { side: "offline", heading: "Offline Events", day: "5", date: "February 2027" },
+  { side: "online", heading: "Online Events", ...eventDays.online },
+  { side: "offline", heading: "Offline Events", ...eventDays.offline },
 ] as const;
 
 
@@ -44,7 +44,7 @@ const HallScenery = memo(function HallScenery() {
   );
 });
 
-function Board({ side, heading, day, date, events, titleTag }: (typeof BOARDS)[number] & { events: EventConfig[]; titleTag: "h3" | "h2" }) {
+function Board({ side, heading, day, monthYear, date, events, titleTag }: (typeof BOARDS)[number] & { events: EventConfig[]; titleTag: "h3" | "h2" }) {
   const Heading = titleTag;
   const RowTitle = titleTag === "h3" ? "h4" : "h3";
   return (
@@ -55,7 +55,7 @@ function Board({ side, heading, day, date, events, titleTag }: (typeof BOARDS)[n
         <span className="sh-head-light" aria-hidden="true" />
         <span className="sh-head-emblem"><BoardEmblem side={side} /></span>
         <Heading className="sh-head-title" id={`sh-board-${side}`}>{heading}</Heading>
-        <p className="sh-ribbon"><span>{day}<sup>th</sup> {date}</span></p>
+        <p className="sh-ribbon"><span>{day}<sup>th</sup> {monthYear}</span></p>
         <span className="sh-drape is-l wc" aria-hidden="true"><Wave /></span>
         <span className="sh-drape is-r wc" aria-hidden="true"><Wave /></span>
       </header>
@@ -71,6 +71,7 @@ function Board({ side, heading, day, date, events, titleTag }: (typeof BOARDS)[n
                 </Link>
               </RowTitle>
               <p className="sh-sub">{ev.subtitle}</p>
+              {ev.date !== date && <p className="sh-sub">{ev.date}</p>}
               <p className="sh-actions">
                 <Link href={`/events/${ev.slug}`} aria-label={`View ${ev.name} details and timings`}>Details</Link>
                 <Link href={eventRegistrationHref(ev.slug)} aria-label={`Register for ${ev.name}`}>Register</Link>

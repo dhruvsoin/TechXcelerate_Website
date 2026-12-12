@@ -9,23 +9,21 @@ import Eagle, { type Flight } from "@/components/scroll/scene/Eagle";
 
 /** The world layer: map image, golden pathway and markers. Moved by the camera controller. */
 export function RealmWorld() {
-  // The map is hidden behind the hero at first, so its several MB must not compete with the hero:
-  // load it shortly after the page has finished loading (ready before most visitors scroll, so it doesn't
-  // stutter the transition), or on the visitor's first interaction if that comes sooner.
+  // Start preparing the artwork when visitors leave the hero or follow a map deep link.
   const [load, setLoad] = useState(false);
   useEffect(() => {
-    const events = ["scroll", "wheel", "touchstart", "pointerdown", "keydown"] as const;
-    let timer = 0;
-    const start = () => setLoad(true);
-    const wait = () => (timer = window.setTimeout(start, 800));
-    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
-    if (window.scrollY > 0 || window.location.hash) start();
-    else if (document.readyState === "complete") wait();
-    else window.addEventListener("load", wait, { once: true });
+    const start = () => {
+      if (window.scrollY <= 0 && window.location.hash !== "#realm-map") return;
+      setLoad(true);
+      window.removeEventListener("scroll", start);
+      window.removeEventListener("hashchange", start);
+    };
+    window.addEventListener("scroll", start, { passive: true });
+    window.addEventListener("hashchange", start);
+    start();
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("load", wait);
-      events.forEach((e) => window.removeEventListener(e, start));
+      window.removeEventListener("scroll", start);
+      window.removeEventListener("hashchange", start);
     };
   }, []);
 

@@ -23,7 +23,7 @@ export function EventGuidelines({ event }: { event: EventConfig }) {
               key={i}
               className="flex items-baseline gap-4 border-b decree-ink-rule pb-3.5 last:border-b-0 last:pb-0"
             >
-              <span className="font-[family-name:var(--font-cinzel)] text-sm font-bold text-[#98702D] shrink-0 min-w-[2.2rem]">
+              <span className="font-[family-name:var(--font-cinzel)] text-sm font-bold text-[#65401F] shrink-0 min-w-[2.2rem]">
                 {toRoman(i + 1)}.
               </span>
               <span className="decree-body-ink">
