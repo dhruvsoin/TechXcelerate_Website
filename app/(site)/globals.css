@@ -43,6 +43,10 @@ html.lenis.lenis-stopped:not(.lenis-autoToggle) { overflow: hidden; }
 body {
   font-family: var(--font-sans);
 }
+body:has(.decree-root) {
+  --decree-paper: #f1d7a5;
+  background-color: var(--decree-paper);
+}
 :focus-visible {
   outline: 1.5px solid var(--color-gold-bright);
   outline-offset: 4px;
@@ -796,6 +800,7 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
 
 /* ---------- Map stage ---------- */
 .realm-stage { z-index: 1; overflow: hidden; background: #10161b; }
+.realm-stage[data-lenis-prevent-touch] { overscroll-behavior: auto; }
 .realm-camera { position: absolute; inset: 0; transform: translate3d(var(--plx-x, 0px), var(--plx-y, 0px), 0); will-change: transform; }
 /* Live map effects (sea glints, surf, cloud shadows, canopy, lights, lighthouse, smoke): locked to camera parallax */
 .realm-life { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transform: translate3d(var(--plx-x, 0px), var(--plx-y, 0px), 0); transition: opacity 1.2s ease; }
@@ -889,6 +894,7 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
 @media (max-width: 1023px) {
   .realm-eagles { left: 4%; right: 4%; }
   .realm-camera, .realm-atmos { transform: none; will-change: auto; }
+  .realm-path-glow { display: none; }
 }
 .realm-vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 50%, transparent 68%, rgb(8 11 15 / 0.24)); }
 
@@ -1227,6 +1233,7 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   position: relative;
   min-height: 100dvh;
   overflow-x: clip;
+  background-color: var(--decree-paper);
   color: var(--decree-ink);
   font-family: var(--decree-font-body);
 }
@@ -1237,12 +1244,7 @@ html[data-realm]:not([data-realm=""]) .realm-intro .photo-stage {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background-color: #24160c;
-}
-.decree-reading-panel {
-  background-color: #f1d7a5;
-  border: 1px solid rgb(102 63 31 / 0.45);
-  box-shadow: 0 14px 40px rgb(51 27 11 / 0.22);
+  background-color: var(--decree-paper);
 }
 
 .decree-stage-img {

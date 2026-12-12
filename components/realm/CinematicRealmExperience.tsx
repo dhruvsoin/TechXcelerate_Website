@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -12,11 +13,20 @@ import { notifyRealmCamera, realmActions, realmCamera, realmStore, useRealm, typ
 import EventNavigation from "./EventNavigation";
 import { playSfx, realmAudio } from "@/components/sound/realm-audio";
 import EventDetailsPanel from "./EventDetailsPanel";
-import MapLife from "./MapLife";
 import { AtmosphericEffects, CompassRose, MapOrnaments, MobileRealmNav, RealmProgressIndicator, RealmWorld } from "./RealmMap";
 import { preloadRealmRegion } from "./TiledRealmLayer";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const MapLife = dynamic(() => import("./MapLife"), { ssr: false });
+const DESKTOP_MAP = "(min-width: 1024px)";
+const isDesktopMap = () => window.matchMedia(DESKTOP_MAP).matches;
+const subscribeDesktopMap = (notify: () => void) => {
+  const viewport = window.matchMedia(DESKTOP_MAP);
+  viewport.addEventListener("change", notify);
+  return () => viewport.removeEventListener("change", notify);
+};
+const serverDesktopMap = () => false;
 
 /** Scroll length of the pinned experience, in % of the viewport height. Tune pacing here. */
 export const REALM_SCROLL = { desktop: 1050, mobile: 760 } as const;
@@ -52,6 +62,7 @@ export default function CinematicRealmExperience() {
   const spacer = useRef<HTMLDivElement>(null);
   const enteredOnce = useRef(false);
   const transitioning = useRealm((s) => s.transitionSlug);
+  const desktopEffects = useSyncExternalStore(subscribeDesktopMap, isDesktopMap, serverDesktopMap);
   const router = useRouter();
   const { scrollTo, registerTarget } = useScroll();
 
@@ -140,7 +151,7 @@ export default function CinematicRealmExperience() {
     });
     ro.observe(stageEl);
 
-    const viewport = () => (window.matchMedia("(min-width: 1024px)").matches ? "desktop" : "mobile");
+    const viewport = () => (isDesktopMap() ? "desktop" : "mobile");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       // Simple, accessible version: static map, instant focus on click, every event reachable.
@@ -292,8 +303,7 @@ export default function CinematicRealmExperience() {
           .fromTo(burn, { top: "100%" }, { top: "0%", duration: CUT.at - 0.3 - from, ease: "none" }, from)
           .fromTo(burn, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: "none" }, from)
           .to(burn, { autoAlpha: 0, duration: 0.5, ease: "none" }, CUT.at - 0.8)
-          .to(intro, { autoAlpha: 0, duration: 0.3 }, CUT.at - 0.3)
-          .fromTo(q(".realm-stage-dim"), { opacity: 0.55 }, { opacity: 0, duration: 4 }, CUT.at);
+          .to(intro, { autoAlpha: 0, duration: 0.3 }, CUT.at - 0.3);
       }
       // …while the clouds stream past one after another: each starts small in the middle, grows and
       // flies off to its side, so there is always cloud ahead and nothing ever stops or turns back
@@ -448,17 +458,16 @@ export default function CinematicRealmExperience() {
           id="realm-map"
           className={`realm-stage ${transitioning ? "is-entering-decree" : ""}`}
           data-transition={transitioning ? "entering" : undefined}
+          data-lenis-prevent-touch={desktopEffects ? undefined : ""}
         >
           <div className="realm-camera">
             <RealmWorld />
           </div>
-          <MapLife />
-          <AtmosphericEffects />
-          <div className="realm-stage-dim" aria-hidden="true" />
+          {desktopEffects && <><MapLife /><AtmosphericEffects /></>}
+          <div className="realm-stage-dim" aria-hidden="true" hidden={!desktopEffects} />
 
           <div className="realm-frame" aria-hidden="true">
-            <MapOrnaments />
-            <CompassRose />
+            {desktopEffects && <><MapOrnaments /><CompassRose /></>}
           </div>
 
           <h2 className="sr-only">The Realm of TechXcelerate</h2>

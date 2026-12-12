@@ -136,6 +136,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     if (!load) return;
 
     let frame = 0;
+    let settleTimer = 0;
     const updateVisibleTiles = () => {
       frame = 0;
       if (behindHero()) return;
@@ -195,6 +196,12 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     };
 
     const schedule = () => {
+      // Keep the sharp base artwork in view while swipes move between tile ranges.
+      if (usesMobileLayout()) {
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(updateVisibleTiles, 120);
+        return;
+      }
       if (!frame) frame = requestAnimationFrame(updateVisibleTiles);
     };
     schedule();
@@ -202,6 +209,7 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
     const unsubscribe = subscribeRealmCamera(schedule);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
       window.removeEventListener("scroll", schedule);
       unsubscribe();
     };

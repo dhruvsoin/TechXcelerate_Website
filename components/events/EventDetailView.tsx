@@ -177,8 +177,8 @@ export function EventDetailView({ event }: { event: EventConfig }) {
       {/* Subtle top scrim so the fixed site header stays legible over parchment */}
       <div className="decree-nav-scrim" aria-hidden="true" />
 
-      <main id="main-content" tabIndex={-1} className="relative z-10 min-h-dvh pt-24 sm:pt-32 pb-20 sm:pb-28 px-4 sm:px-10 md:px-16">
-        <article className="decree-reading-panel mx-auto max-w-[840px] px-4 py-7 sm:p-8">
+      <main id="main-content" tabIndex={-1} className="relative z-10 min-h-dvh pt-32 sm:pt-36 pb-20 sm:pb-28 px-7 sm:px-14 md:px-20">
+        <article className="mx-auto max-w-[780px]">
           <EventHero event={event} onRegister={handleRegister} />
 
           <div data-decree="section">
