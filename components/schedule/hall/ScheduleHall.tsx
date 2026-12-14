@@ -1,7 +1,7 @@
 "use client";
 
 import SilverSweep from "@/components/scroll/SilverSweep";
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
 import type { EventConfig } from "@/types/event";
 import { eventDays, eventRegistrationHref } from "@/content/site";
@@ -44,7 +44,9 @@ const HallScenery = memo(function HallScenery() {
   );
 });
 
-function Board({ side, heading, day, monthYear, date, events, titleTag }: (typeof BOARDS)[number] & { events: EventConfig[]; titleTag: "h3" | "h2" }) {
+type SelectEvent = (e: MouseEvent<HTMLAnchorElement>, event: EventConfig) => void;
+
+function Board({ side, heading, day, monthYear, date, events, titleTag, onSelect }: (typeof BOARDS)[number] & { events: EventConfig[]; titleTag: "h3" | "h2"; onSelect: SelectEvent }) {
   const Heading = titleTag;
   const RowTitle = titleTag === "h3" ? "h4" : "h3";
   return (
@@ -66,14 +68,14 @@ function Board({ side, heading, day, monthYear, date, events, titleTag }: (typeo
             <span className="sh-badge" aria-hidden="true"><EventEmblem id={ev.id} /></span>
             <div className="sh-copy">
               <RowTitle className="sh-name">
-                <Link href={`/events/${ev.slug}`}>
+                <Link href={`/events/${ev.slug}`} onClick={(e) => onSelect(e, ev)} prefetch={false} aria-haspopup="dialog">
                   <span className="sh-number">{String(index + 1).padStart(2, "0")}.</span> {ev.name}
                 </Link>
               </RowTitle>
               <p className="sh-sub">{ev.subtitle}</p>
               {ev.date !== date && <p className="sh-sub">{ev.date}</p>}
               <p className="sh-actions">
-                <Link href={`/events/${ev.slug}`} aria-label={`View ${ev.name} details and timings`}>Details</Link>
+                <Link href={`/events/${ev.slug}`} onClick={(e) => onSelect(e, ev)} prefetch={false} aria-haspopup="dialog" aria-label={`Details for ${ev.name}`}>Details</Link>
                 <Link href={eventRegistrationHref(ev.slug)} aria-label={`Register for ${ev.name}`}>Register</Link>
               </p>
             </div>
@@ -96,7 +98,7 @@ function Board({ side, heading, day, monthYear, date, events, titleTag }: (typeo
 }
 
 /** Desktop schedule (1024px and up). Smaller screens keep the stacked panels in ScheduleView. */
-export default function ScheduleHall({ online, offline, asChapter }: { online: EventConfig[]; offline: EventConfig[]; asChapter: boolean }) {
+export default function ScheduleHall({ online, offline, asChapter, onSelect }: { online: EventConfig[]; offline: EventConfig[]; asChapter: boolean; onSelect: SelectEvent }) {
   const ref = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
   const [live, setLive] = useState(false);
@@ -133,7 +135,7 @@ export default function ScheduleHall({ online, offline, asChapter }: { online: E
 
         <div className="sh-boards">
           {BOARDS.map((board) => (
-            <Board key={board.side} {...board} events={board.side === "online" ? online : offline} titleTag={boardTag} />
+            <Board key={board.side} {...board} events={board.side === "online" ? online : offline} titleTag={boardTag} onSelect={onSelect} />
           ))}
         </div>
 

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { site } from "@/content/site";
@@ -282,8 +281,7 @@ export default function Hero({ scrollParallax = true }: HeroProps) {
             <Countdown to={site.startsAt} />
           </div>
 
-          <div className="hero-ctas flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <Link href={site.hero.register.href} prefetch={false} className="realm-btn-gold">{site.hero.register.label}</Link>
+          <div className="hero-ctas flex justify-center">
             <a href={site.hero.enter.href} onClick={(e) => (playSfx("compass"), go(site.hero.enter.href)(e))} className="enter-cue">
               <span className="enter-cue-kicker">Scroll down</span>{" "}
               <span className="enter-cue-row">

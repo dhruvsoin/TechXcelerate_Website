@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { EventConfig } from "@/types/event";
 import { realmAudio } from "@/components/sound/realm-audio";
 import ScheduleHall from "./hall/ScheduleHall";
 import SchedulePhone from "./phone/SchedulePhone";
+import ScheduleEventDialog from "./ScheduleEventDialog";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,6 +29,15 @@ export default function ScheduleView({
   asChapter?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLAnchorElement>(null);
+  const [selected, setSelected] = useState<EventConfig | null>(null);
+
+  const showEvent = (e: MouseEvent<HTMLAnchorElement>, event: EventConfig) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    opener.current = e.currentTarget;
+    setSelected(event);
+  };
 
   const onlineEvents = sortByOrder(events, ONLINE_ORDER);
   const offlineEvents = sortByOrder(events, OFFLINE_ORDER);
@@ -66,9 +76,13 @@ export default function ScheduleView({
       className="schedule-section bg-[#05090D] text-[#E9E1CF]"
     >
       {/* 1024px and up */}
-      <ScheduleHall online={onlineEvents} offline={offlineEvents} asChapter={asChapter} />
+      <ScheduleHall online={onlineEvents} offline={offlineEvents} asChapter={asChapter} onSelect={showEvent} />
       {/* phones and tablets */}
-      <SchedulePhone online={onlineEvents} offline={offlineEvents} asChapter={asChapter} />
+      <SchedulePhone online={onlineEvents} offline={offlineEvents} asChapter={asChapter} onSelect={showEvent} />
+      {selected && <ScheduleEventDialog event={selected} onClose={() => {
+        setSelected(null);
+        opener.current?.focus({ preventScroll: true });
+      }} />}
 
       {/* Subtle Official Notice Preserving Existing FR-03 Disclosure on Desktop & All Sizes */}
       <div className="schedule-footnote-bar">

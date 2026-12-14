@@ -1,0 +1,46 @@
+/* The page stack stays in normal compositor flow. Only these ornaments animate. */
+.chapter-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+  perspective: 800px;
+}
+
+.chapter-transition-leaf,
+.chapter-transition-coin {
+  position: absolute;
+  opacity: 0;
+}
+
+.chapter-transition-leaf {
+  inset: 28% auto 0 0;
+  width: min(52%, 48rem);
+  transform-origin: left center;
+  border: 1px solid #b7926266;
+  border-radius: 0 10px 0 0;
+  background: linear-gradient(90deg, #100e12, #342822 88%, #a8865f);
+}
+
+.chapter-transition-coin {
+  display: none;
+  top: 72%;
+  left: calc(50% - 23px);
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 4px double #ffe1a1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f5ce7e, #a46734);
+  color: #382014;
+  font: 26px/1 Georgia, serif;
+}
+
+@media (max-width: 1023px) {
+  .chapter-transition-leaf { display: none; }
+  .chapter-transition-coin { display: grid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-transition { display: none; }
+}
