@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Cinzel, Cinzel_Decorative, Geist } from 'next/font/google';
+import WebsiteAnalytics from '@/components/layout/WebsiteAnalytics';
 import SmoothScroll from '@/components/scroll/SmoothScroll';
 import '../(site)/globals.css';
 import '@/components/mobile/site-phone.css';
@@ -30,6 +31,7 @@ export default function FormsLayout({ children }: { children: React.ReactNode })
   return (
     <html lang="en" className={`${display.variable} ${decorative.variable} ${sans.variable} antialiased`}>
       <body className="min-h-screen bg-navy-950 text-ivory">
+        <WebsiteAnalytics />
         <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>

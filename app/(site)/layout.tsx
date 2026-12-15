@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cinzel, Cinzel_Decorative, Cormorant_Garamond, EB_Garamond, Geist, Spectral_SC, UnifrakturCook } from "next/font/google";
 import SmoothScroll from "@/components/scroll/SmoothScroll";
 import Header from "@/components/layout/Header";
+import WebsiteAnalytics from "@/components/layout/WebsiteAnalytics";
 import SoundToggle from "@/components/scroll/SoundToggle";
 import { site } from "@/content/site";
 import "./globals.css";
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${decorative.variable} ${display.variable} ${spectralSc.variable} ${serif.variable} ${ebGaramond.variable} ${unifraktur.variable} ${sans.variable} antialiased`}
     >
       <body className="min-h-full bg-navy-950 text-ivory">
+        <WebsiteAnalytics />
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
