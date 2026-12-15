@@ -1,5 +1,4 @@
 @media (prefers-reduced-motion: no-preference) {
-  .about-constellation[data-constellation]::after,
   .about-constellation > p[data-constellation]::after {
     content: "";
     position: absolute;
@@ -14,16 +13,12 @@
       radial-gradient(circle at 85% 72%, #edc781 0 1px, transparent 3px),
       radial-gradient(circle at 72% 86%, #f9e6b7 0 1px, transparent 4px),
       radial-gradient(circle at 36% 78%, #edc781 0 1px, transparent 3px);
-    animation: about-constellation-stars 890ms cubic-bezier(.2, .7, .25, 1);
+    animation: about-constellation-stars 1650ms cubic-bezier(.2, .7, .25, 1);
   }
 
   .about-constellation > p[data-constellation] {
     position: relative;
-  }
-
-  .about-constellation[data-constellation] > p,
-  .about-constellation > p[data-constellation] {
-    animation: about-constellation-focus 640ms cubic-bezier(.2, .7, .25, 1) 130ms backwards;
+    animation: about-constellation-focus 1200ms cubic-bezier(.2, .7, .25, 1) 160ms backwards;
   }
 }
 
@@ -34,6 +29,6 @@
 }
 
 @keyframes about-constellation-focus {
-  from { opacity: .22; filter: blur(6px); }
-  to { opacity: 1; filter: none; }
+  from { opacity: .48; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }

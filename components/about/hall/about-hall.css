@@ -11,7 +11,13 @@
 }
 
 /* the cap only bites on ultrawide screens */
-.ab-stage { position: relative; width: min(100%, max(1280px, 190svh)); margin: 0 auto; padding-top: 4.5rem; overflow: hidden; isolation: isolate; container: ab / inline-size; }
+.ab {
+  --chamber-width: max(1280px, 190svh);
+  --chamber-wall-left: url(/about/hall/wall-l.webp);
+  --chamber-wall-right: url(/about/hall/wall-r.webp);
+  --chamber-wall-shade: rgb(21 16 14 / 0.35);
+}
+.ab-stage { position: relative; width: min(100%, var(--chamber-width)); margin: 0 auto; padding-top: 4.5rem; overflow: hidden; isolation: isolate; container: ab / inline-size; }
 
 /* ---------------------------------------------------------------- scenery */
 .ab-env { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }

@@ -9,7 +9,13 @@
   .sd { display: block; position: relative; overflow: hidden; background: #060607; }
 }
 /* the cap only bites on ultrawide screens, where a full-width chamber would be absurdly tall */
-.sd-stage { position: relative; width: min(100%, max(1280px, 195svh)); margin: 0 auto; container-type: inline-size; overflow: hidden; }
+.sd {
+  --chamber-width: max(1280px, 195svh);
+  --chamber-wall-left: url(/domains/side-l.webp);
+  --chamber-wall-right: url(/domains/side-r.webp);
+  --chamber-wall-shade: rgb(12 20 27 / 0.38);
+}
+.sd-stage { position: relative; width: min(100%, var(--chamber-width)); margin: 0 auto; container-type: inline-size; overflow: hidden; }
 .sd-defs { position: absolute; }
 
 /* ---------------------------------------------------------------- chamber */

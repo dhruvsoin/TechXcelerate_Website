@@ -396,22 +396,24 @@ export default function CinematicRealmExperience() {
       let plxRaf = 0;
       let targetPx = 0, targetPy = 0, curPx = 0, curPy = 0;
       const canHover = desktop && window.matchMedia("(hover: hover)").matches;
-      const onPointerMove = (e: PointerEvent) => {
-        if (!canHover || e.pointerType !== "mouse") return;
-        targetPx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-        targetPy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      };
       const tickPlx = () => {
-        plxRaf = window.requestAnimationFrame(tickPlx);
-        if (!canHover || document.hidden || !html.dataset.realm || html.dataset.realm === "hero") return;
-        curPx += (targetPx - curPx) * 0.08;
-        curPy += (targetPy - curPy) * 0.08;
+        plxRaf = 0;
+        if (document.hidden || !html.dataset.realm || html.dataset.realm === "hero") return;
+        const settled = Math.abs(targetPx - curPx) < 0.005 && Math.abs(targetPy - curPy) < 0.005;
+        curPx = settled ? targetPx : curPx + (targetPx - curPx) * 0.08;
+        curPy = settled ? targetPy : curPy + (targetPy - curPy) * 0.08;
         stageEl.style.setProperty("--plx-x", `${(-curPx * 5).toFixed(2)}px`);
         stageEl.style.setProperty("--plx-y", `${(-curPy * 4).toFixed(2)}px`);
+        if (!settled) plxRaf = window.requestAnimationFrame(tickPlx);
+      };
+      const onPointerMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        targetPx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        targetPy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+        if (!plxRaf) plxRaf = window.requestAnimationFrame(tickPlx);
       };
       if (canHover) {
-        window.addEventListener("pointermove", onPointerMove, { passive: true });
-        plxRaf = window.requestAnimationFrame(tickPlx);
+        stageEl.addEventListener("pointermove", onPointerMove, { passive: true });
       }
 
       const onKeyDown = (e: KeyboardEvent) => {
@@ -434,7 +436,7 @@ export default function CinematicRealmExperience() {
         window.clearTimeout(hashTimer);
         window.cancelAnimationFrame(plxRaf);
         window.removeEventListener("hashchange", syncRealmHash);
-        window.removeEventListener("pointermove", onPointerMove);
+        stageEl.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("keydown", onKeyDown);
         window.removeEventListener("realm-inspect-zoom", onInspectEvent);
         unreg();

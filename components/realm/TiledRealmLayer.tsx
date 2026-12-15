@@ -205,12 +205,10 @@ export default function TiledRealmLayer({ load }: TiledRealmLayerProps) {
       if (!frame) frame = requestAnimationFrame(updateVisibleTiles);
     };
     schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
     const unsubscribe = subscribeRealmCamera(schedule);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
-      window.removeEventListener("scroll", schedule);
       unsubscribe();
     };
   }, [load, baseWidth, l3.cols, l3.rows]);

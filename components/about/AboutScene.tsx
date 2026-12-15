@@ -22,18 +22,16 @@ export default function AboutScene({ asChapter = false }: { asChapter?: boolean 
     const section = sectionRef.current;
     if (!section || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
 
+    const threshold = 0.4;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.15) continue;
-        const paragraph = entry.target;
-        const copy = paragraph.parentElement;
-        const animationTarget = copy?.classList.contains("ap-copy") ? paragraph : copy;
-        animationTarget?.setAttribute("data-constellation", "");
-        observer.unobserve(paragraph);
+        if (!entry.isIntersecting || entry.intersectionRatio < threshold) continue;
+        entry.target.setAttribute("data-constellation", "");
+        observer.unobserve(entry.target);
       }
-    }, { threshold: 0.15 });
+    }, { threshold, rootMargin: "-48px 0px -8% 0px" });
 
-    section.querySelectorAll(".ab-copy.about-constellation > p:first-of-type, .ap-copy.about-constellation > p")
+    section.querySelectorAll(".about-constellation > p")
       .forEach((paragraph) => observer.observe(paragraph));
     return () => observer.disconnect();
   }, []);

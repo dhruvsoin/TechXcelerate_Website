@@ -8,6 +8,17 @@ import { useEffect } from "react";
  */
 export default function PauseOffscreen() {
   useEffect(() => {
+    const home = document.querySelector<HTMLElement>(".home-flow");
+    if (!home) return;
+    let scrollIdle = 0;
+    const resumeAmbience = () => home.removeAttribute("data-scrolling");
+    const onScroll = () => {
+      if (!home.hasAttribute("data-scrolling")) home.setAttribute("data-scrolling", "");
+      window.clearTimeout(scrollIdle);
+      scrollIdle = window.setTimeout(resumeAmbience, 150);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.target.toggleAttribute("data-away", !e.isIntersecting)),
       { rootMargin: "25% 0px" },
@@ -19,11 +30,14 @@ export default function PauseOffscreen() {
         approach.unobserve(entry.target);
       }
     }, { rootMargin: "100% 0px" });
-    document.querySelectorAll(".home-flow > section").forEach((section) => {
+    home.querySelectorAll(":scope > section").forEach((section) => {
       io.observe(section);
       approach.observe(section);
     });
     return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(scrollIdle);
+      resumeAmbience();
       io.disconnect();
       approach.disconnect();
     };
