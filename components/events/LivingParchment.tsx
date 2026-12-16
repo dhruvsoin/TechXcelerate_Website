@@ -286,8 +286,7 @@ export function LivingParchment() {
     let rafId = 0;
     const startTime = performance.now();
     let lastTime = startTime;
-    let lastScroll = -Infinity;
-    const onScroll = () => { lastScroll = performance.now(); };
+    let resumeTimer = 0;
 
     let targetMouseX = 0.5;
     let targetMouseY = 0.38;
@@ -312,13 +311,31 @@ export function LivingParchment() {
       targetMouseY = e.clientY / height;
     };
 
+    const resumeDrawing = () => {
+      if (document.hidden || rafId || resumeTimer) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(frame);
+    };
+
+    const pauseDrawing = () => {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    const onScroll = () => {
+      if (rafId) pauseDrawing();
+      window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        resumeTimer = 0;
+        resumeDrawing();
+      }, 120);
+    };
+
     const onVisibilityChange = () => {
       if (document.hidden) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      } else if (!rafId) {
-        lastTime = performance.now();
-        rafId = window.requestAnimationFrame(frame);
+        pauseDrawing();
+      } else {
+        resumeDrawing();
       }
     };
 
@@ -330,7 +347,7 @@ export function LivingParchment() {
 
     const frame = (now: number) => {
       rafId = window.requestAnimationFrame(frame);
-      if (width === 0 || height === 0 || now - lastScroll < 120 || (lite && now - lastTime < 30)) return;
+      if (width === 0 || height === 0 || (lite && now - lastTime < 30)) return;
 
       const dt = Math.min((now - lastTime) / 1000, 0.08);
       lastTime = now;
@@ -605,7 +622,8 @@ export function LivingParchment() {
 
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(rafId);
+      pauseDrawing();
+      window.clearTimeout(resumeTimer);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("scroll", onScroll);

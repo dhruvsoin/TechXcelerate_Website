@@ -97,17 +97,23 @@ export default function CinematicRealmExperience() {
     const cam = { u: 0.5, v: 0.5, z: 1.45, cx: 0.5, cy: 0.5 };
     let vw = stageEl.clientWidth, vh = stageEl.clientHeight;
     let layoutW = 0, layoutBucket = 0;
+    let lastTransform = "";
+    let lastInverseScale = "";
+    let lastPath: number | undefined;
     const apply = () => {
       if (!vw || !vh) return;
       const W = Math.max(vw, vh * RATIO), H = W / RATIO;
       const s = cam.z;
-      realmCamera.u = cam.u;
-      realmCamera.v = cam.v;
       let tx = vw * cam.cx - cam.u * W * s, ty = vh * cam.cy - cam.v * H * s;
       tx = Math.min(0, Math.max(vw - W * s, tx));
       ty = Math.min(0, Math.max(vh - H * s, ty));
-      Object.assign(realmCamera, { z: s, tx, ty, ws: W * s, hs: H * s, vw, vh });
-      notifyRealmCamera();
+      const ws = W * s, hs = H * s;
+      if (realmCamera.u !== cam.u || realmCamera.v !== cam.v || realmCamera.z !== s ||
+          realmCamera.tx !== tx || realmCamera.ty !== ty || realmCamera.ws !== ws ||
+          realmCamera.hs !== hs || realmCamera.vw !== vw || realmCamera.vh !== vh) {
+        Object.assign(realmCamera, { u: cam.u, v: cam.v, z: s, tx, ty, ws, hs, vw, vh });
+        notifyRealmCamera();
+      }
       // Sharp *and* smooth zoom: finer 1/8-octave layout buckets keep scale(r) within ±4.4%
       // so the 5504px map renders virtually 1:1 with DOM pixels even when zoomed in closely.
       const bucket = Math.pow(2, Math.round(Math.log2(s) * 8) / 8);
@@ -119,10 +125,19 @@ export default function CinematicRealmExperience() {
         world.style.setProperty("--stroke", String(1792 / layoutW)); // 1 screen px in path units
       }
       const r = (W * s) / layoutW;
-      world.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${r.toFixed(5)})`;
-      world.style.setProperty("--inv", (1 / r).toFixed(5)); // markers keep their size
+      const transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${r.toFixed(5)})`;
+      const inverseScale = (1 / r).toFixed(5);
+      if (lastTransform !== transform) {
+        world.style.transform = lastTransform = transform;
+      }
+      if (lastInverseScale !== inverseScale) {
+        world.style.setProperty("--inv", inverseScale); // markers keep their size
+        lastInverseScale = inverseScale;
+      }
     };
     const setPath = (p: number) => {
+      if (lastPath === p) return;
+      lastPath = p;
       livePaths.forEach((l) => (l.style.strokeDashoffset = String(1 - p)));
       realmCamera.path = p;
       realmAudio?.path(p);

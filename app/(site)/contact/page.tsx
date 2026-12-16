@@ -1,18 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/content/metadata";
 import { site } from "@/content/site";
 import ContactView from "@/components/contact/ContactView";
 
-export const metadata: Metadata = {
+export const metadata = publicMetadata("/contact", {
   title: `The Raven Tower — Contact | ${site.name} 2027`,
   description: `Contact the student and faculty coordinators for ${site.name} 2027 (${site.dates}).`,
-  openGraph: {
-    title: `The Raven Tower — Contact | ${site.name} 2027`,
-    description: `Official student and faculty coordinator contacts for ${site.name} 2027 at Kristu Jayanti (Deemed to be University).`,
-    type: "website",
-    siteName: `${site.name} 2027`,
-    locale: "en_IN",
-  },
-};
+  socialDescription: `Official student and faculty coordinator contacts for ${site.name} 2027 at Kristu Jayanti (Deemed to be University).`,
+});
 
 export default function ContactPage() {
   return (

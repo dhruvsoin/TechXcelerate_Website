@@ -1,19 +1,13 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/content/metadata";
 import { ALL_EVENTS } from "@/content/events";
 import ScheduleView from "@/components/schedule/ScheduleView";
 
-export const metadata: Metadata = {
+export const metadata = publicMetadata("/schedule", {
   title: "Schedule & Timeline | TechXcelerate 2027",
   description:
     "Official competition schedule and timeline for TechXcelerate 2027 (4–5 February 2027) at Kristu Jayanti (Deemed to be University).",
-  openGraph: {
-    title: "Schedule & Timeline | TechXcelerate 2027",
-    description: "4–5 February 2027 competition dates, modes, durations, and schedule status for all 10 TechXcelerate 2027 events.",
-    type: "website",
-    siteName: "TechXcelerate 2027",
-    locale: "en_IN",
-  },
-};
+  socialDescription: "4–5 February 2027 competition dates, modes, durations, and schedule status for all 10 TechXcelerate 2027 events.",
+});
 
 export default function SchedulePage() {
   return (

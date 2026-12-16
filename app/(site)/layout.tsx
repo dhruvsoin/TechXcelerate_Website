@@ -1,9 +1,10 @@
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
 import { Cinzel, Cinzel_Decorative, Cormorant_Garamond, EB_Garamond, Geist, Spectral_SC, UnifrakturCook } from "next/font/google";
 import SmoothScroll from "@/components/scroll/SmoothScroll";
 import Header from "@/components/layout/Header";
 import WebsiteAnalytics from "@/components/layout/WebsiteAnalytics";
 import SoundToggle from "@/components/scroll/SoundToggle";
+import { publicMetadata } from "@/content/metadata";
 import { site } from "@/content/site";
 import "./globals.css";
 import "@/components/mobile/site-phone.css";
@@ -54,10 +55,10 @@ const unifraktur = UnifrakturCook({
   weight: "700",
 });
 
-export const metadata: Metadata = {
+export const metadata = publicMetadata("/", {
   title: `${site.name} 2027 · ${site.label}`,
   description: `${site.name}: ${site.tagline}. The ${site.label} of the ${site.organiser.department}, ${site.organiser.university}. ${site.dates}.`,
-};
+});
 
 export const viewport: Viewport = {
   themeColor: "#0b0f17",

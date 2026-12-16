@@ -29,7 +29,7 @@ export default function PauseOffscreen() {
         entry.target.setAttribute("data-near-art", "");
         approach.unobserve(entry.target);
       }
-    }, { rootMargin: "100% 0px" });
+    }, { rootMargin: `${window.innerHeight}px 0px` });
     home.querySelectorAll(":scope > section").forEach((section) => {
       io.observe(section);
       approach.observe(section);

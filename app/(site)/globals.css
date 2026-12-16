@@ -90,13 +90,11 @@ body:has(.decree-root) {
   background: linear-gradient(180deg, rgb(11 15 23 / 0.92), rgb(11 15 23 / 0.55) 70%, transparent);
 }
 .nav-wordmark {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.82rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--color-ivory);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+  display: block;
+  width: clamp(9rem, 17vw, 13.5rem);
+  height: auto;
+  /* Offset part of the transparent padding in the hero artwork. */
+  margin-inline-start: -0.375rem;
 }
 .nav-link {
   position: relative;
@@ -4372,14 +4370,14 @@ html[data-motion="lite"] .chamber-title-sweep {
   }
 }
 
-/* Load desktop scenery near its chapter instead of alongside the hero. */
+/* Load chapter scenery near its chapter instead of alongside the hero. */
 @media (scripting: enabled) {
-  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage),
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage, .mx-env),
   .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh)::before,
   .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh)::after,
-  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage) *,
-  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage) *::before,
-  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage) *::after {
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage, .mx-env) *,
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage, .mx-env) *::before,
+  .home-flow > section:not([data-near-art]) :is(.ab, .sd, .sh, .contact-stage, .mx-env) *::after {
     background-image: none !important;
   }
 }

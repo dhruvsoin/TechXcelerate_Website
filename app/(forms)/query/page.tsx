@@ -1,4 +1,10 @@
 import { QueryForm } from '@/components/forms/QueryForm';
+import { publicMetadata } from '@/content/metadata';
+
+export const metadata = publicMetadata('/query', {
+  title: 'Submit a Query | TechXcelerate 2027',
+  description: 'Send a question to the TechXcelerate 2027 team.',
+});
 
 export default function QueryPage() {
   return (

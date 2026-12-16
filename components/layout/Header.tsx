@@ -117,10 +117,11 @@ export default function Header() {
   return (
     <header className={`site-nav ${scrolled ? "site-nav-scrolled" : ""}${open ? " site-nav-open" : ""}`}>
       <div className="site-nav-bar flex h-20 items-center justify-between px-6 sm:px-10 lg:px-[5.5vw]">
-        <Link href="/" onClick={go("valley")} className="site-nav-home flex items-center gap-3">
+        <Link href="/" onClick={go("valley")} aria-label={site.name} className="site-nav-home flex items-center">
           <Logo />
-          <span className="sr-only lg:hidden">{site.name}</span>
-          <span className="nav-wordmark max-sm:hidden">{site.name}</span>
+          {/* Reuse the hero artwork so the header and hero share the same image request. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/hero/wordmark.webp" alt="" className="nav-wordmark" width={2320} height={542} draggable={false} />
         </Link>
 
         <nav aria-label="Main" className="max-lg:hidden">
@@ -196,10 +197,17 @@ export default function Header() {
 /** Placeholder monogram until the vector logo arrives (PRD §10). */
 function Logo() {
   return (
-    <svg viewBox="0 0 40 40" className="size-10 text-gold" aria-hidden="true">
-      <rect x="7" y="7" width="26" height="26" transform="rotate(45 20 20)" fill="none" stroke="currentColor" strokeWidth="1.1" />
-      <rect x="10.5" y="10.5" width="19" height="19" transform="rotate(45 20 20)" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="0.8" />
-      <text x="20" y="24.4" textAnchor="middle" fontSize="11" fill="currentColor" style={{ fontFamily: "var(--font-cinzel)", fontWeight: 600, letterSpacing: "0.04em" }}>
+    <svg viewBox="0 0 40 40" className="size-10" aria-hidden="true">
+      <defs>
+        <linearGradient id="nav-logo-copper" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#e2b383" />
+          <stop offset="0.48" stopColor="#bc824d" />
+          <stop offset="1" stopColor="#9a6039" />
+        </linearGradient>
+      </defs>
+      <rect x="7" y="7" width="26" height="26" transform="rotate(45 20 20)" fill="none" stroke="url(#nav-logo-copper)" strokeWidth="1.1" />
+      <rect x="10.5" y="10.5" width="19" height="19" transform="rotate(45 20 20)" fill="none" stroke="url(#nav-logo-copper)" strokeOpacity="0.55" strokeWidth="0.8" />
+      <text x="20" y="24.4" textAnchor="middle" fontSize="11" fill="url(#nav-logo-copper)" style={{ fontFamily: "var(--font-cinzel)", fontWeight: 600, letterSpacing: "0.04em" }}>
         TX
       </text>
     </svg>

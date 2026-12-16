@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { publicMetadata } from "@/content/metadata";
 import { notFound } from "next/navigation";
 import { ALL_EVENTS, getEventBySlug } from "@/content/events";
 import EventDetailView from "@/components/events/EventDetailView";
@@ -29,22 +30,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = event.shortDescription;
 
   return {
-    title,
-    description,
+    ...publicMetadata(`/events/${event.slug}`, { title, description }),
     keywords: event.seo.keywords,
-    openGraph: {
-      title,
-      description,
-      type: "website",
-      siteName: "TechXcelerate 2027",
-      locale: "en_IN",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-    robots: { index: true, follow: true },
   };
 }
 

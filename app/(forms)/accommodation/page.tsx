@@ -1,4 +1,10 @@
 import { AccommodationForm } from '@/components/forms/AccommodationForm';
+import { publicMetadata } from '@/content/metadata';
+
+export const metadata = publicMetadata('/accommodation', {
+  title: 'Accommodation Request | TechXcelerate 2027',
+  description: 'Request accommodation for TechXcelerate 2027.',
+});
 
 export default function AccommodationPage() {
   return (

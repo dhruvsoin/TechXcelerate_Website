@@ -2,6 +2,12 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { RegistrationForm } from '@/components/forms/RegistrationForm';
 import { eventIdFromWebsite } from '@/config/events';
+import { publicMetadata } from '@/content/metadata';
+
+export const metadata = publicMetadata('/register', {
+  title: 'Event Registration | TechXcelerate 2027',
+  description: 'Register for TechXcelerate 2027 competitions on 4–5 February 2027.',
+});
 
 type Search = Promise<{ [key: string]: string | string[] | undefined }>;
 
